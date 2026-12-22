@@ -16,7 +16,7 @@ The working agreement in `instructions/` is separate from all three, and changes
 |---|---|
 | Skills | any harness that reads Agent Skills; tested with Claude Code and Codex CLI |
 | Scripts and hooks | Linux, bash 4.4+, git, Python 3.11+, `jq` |
-| `Explore` agent | `bubblewrap`, Landlock (Linux 5.13+) and unprivileged user namespaces, which Ubuntu 24.04 and later restrict through AppArmor; without them it refuses every command and says why |
+| `Explore` agent | `bubblewrap`, Landlock (Linux 5.13+) and unprivileged user namespaces, which Ubuntu 24.04 and later restrict through AppArmor; without them it refuses every command and says why. Where only nested namespaces are refused, a command is refused if a listed socket or pipe vanishes before it starts. On Ubuntu 26.04, `timeout` does not work inside it |
 | web review agents, `app-ui-design` | better with [`agent-browser`](https://github.com/vercel-labs/agent-browser), [`impeccable`](https://github.com/pbakaus/impeccable) and the marketplace's `web-design-guidelines` and `modern-web-guidance`; each says what it does without them |
 | `sysres` | Linux, Claude Code 2.1.287+; GPU figures need amdgpu, CI state needs `gh` |
 | `hyprland-windows`, `open-project-terminal` | Hyprland; the second also kitty |

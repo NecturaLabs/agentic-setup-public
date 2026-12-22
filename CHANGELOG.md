@@ -3,6 +3,13 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.1.1 — 2026-12-22
+
+### Fixed
+
+- The `Explore` sandbox left a named pipe readable when it was moved, with a link in its place, between the check and the start of the command.
+- The sandbox's test suite passes on systems that refuse nested user namespaces, and says which cases it could not run there.
+
 ## 6.1.0 — 2026-12-22
 
 ### Added
