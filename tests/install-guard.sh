@@ -13,7 +13,7 @@ REPO_ROOT=${SCRIPT_DIR%/*}
 INSTALL=$REPO_ROOT/scripts/install.sh
 UNINSTALL=$REPO_ROOT/scripts/uninstall.sh
 DOCTOR=$REPO_ROOT/scripts/doctor.sh
-SKILLS=(agent-instructions agent-orchestration independent-review testing debugging project-setup project-docs memory-hygiene estimate-time open-project-terminal backlog-maintenance agent-sync hyprland-windows app-ui-design self-control open-source-repo contributor-pr plain-writing codex-lanes antigravity-lanes)
+SKILLS=(agent-instructions agent-orchestration independent-review testing debugging project-setup project-docs memory-hygiene estimate-time open-project-terminal backlog-maintenance agent-sync hyprland-windows app-ui-design self-control open-source-repo contributor-pr plain-writing codex-lanes antigravity-lanes claude-lanes)
 
 PASS=0
 FAIL=0

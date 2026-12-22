@@ -3,6 +3,17 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.1.0 — 2026-12-22
+
+### Added
+
+- `claude-lanes`: running `claude -p` from another agent or a script, with the permissions it needs and a check that it really did the work.
+- Antigravity (`agy`): the installer links the working agreement for it, the doctor reports it, and `agent-sync` generates its agents and syncs when a session starts. Antigravity does not load skills that only a project enables.
+
+### Changed
+
+- The README uses lists, because narrow table columns broke skill names in two.
+
 ## 6.0.0 — 2026-12-22
 
 First release.

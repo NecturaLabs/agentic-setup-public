@@ -17,7 +17,7 @@ unreadable `sealed` folder: `chmod -R u+rwx` them before removing them.
 
 ## Results
 
-No full run has been recorded for 6.0.0. The skills not listed here are unmeasured on this version.
+No full run has been recorded for 6.0.0 or later. The skills not listed here are unmeasured on this version.
 
 ### 2026-12-22: six skills
 
