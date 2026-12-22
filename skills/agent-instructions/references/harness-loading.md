@@ -4,6 +4,7 @@
 
 - Claude Code (2.1.278) — verified
 - Codex (0.155.1)
+- Antigravity CLI (1.6.1)
 - Skills: precedence and name collisions
 - The practical rule
 - Confirming what actually loaded
@@ -11,7 +12,7 @@
 Where an instruction file lives decides whether it loads at all, and how much of it survives
 decides whether the back half of a long file is ever seen. Both failures are silent — no error, no
 warning, just guidance that was never read. This reference states what was verified by running it
-(Claude Code 2.1.278 and 2.1.280, Codex 0.155.1) separately from what is inferred, so a claim here
+(Claude Code 2.1.278 and 2.1.280, Codex 0.155.1, Antigravity CLI 1.6.1) separately from what is inferred, so a claim here
 can be traced back to which kind of evidence backs it. Verify against the harness's own docs and,
 where possible, its own diagnostic output before relying on a fact here for a version this wasn't
 checked against.
@@ -69,6 +70,25 @@ checked against.
   instructions. Re-check this against the installed version before relying on it, since it is a
   property of the implementation rather than of a documented contract.
 
+## Antigravity CLI (1.6.1)
+
+Verified by reading the request `agy` sends, with a local stub in place of the model:
+
+- **Verified:** four global files load, all of them: `AGENTS.md` and `GEMINI.md` in `~/.gemini/config` and
+  in `~/.gemini`. Symlinks are followed, and a file that several of them link to loads once.
+- **Verified:** a file is cut at a line break before 24,000 bytes, and `<truncated N bytes>` takes the
+  place of the rest. The model sees that line; the user sees nothing.
+- **Verified:** the project's `AGENTS.md` loads beside the global ones, from the working directory and
+  each parent folder up to the repository root, and nothing below the working directory.
+- **Verified:** it lists the skills in `~/.agents/skills`, symlinks included, and those in a project's
+  `.agents/skills`, except links that lead out of the project, which it ignores even in a trusted
+  folder.
+- **From its docs, not tested here:** at each project level it also reads `GEMINI.md`,
+  `.agents/AGENTS.md`, `.agents/GEMINI.md` and `.agents/rules/*.md`. The rules that always apply share
+  20,000 tokens; over that, the largest files become a path and a description that the agent can read
+  on demand. A Markdown link with `@` before it pulls another file in, which counts toward the 24,000
+  bytes; a plain `@path` only names a file.
+
 ## Skills: precedence and name collisions
 
 Routing entries and skill names interact with what each harness already ships. Verified on Claude
@@ -92,6 +112,8 @@ Code 2.1.280 and Codex 0.155.1.
   `[[skills.config]]` entry in `config.toml` with the skill's `path` and `enabled = false` disables
   one, system skills included; `codex debug prompt-input` prints the skill roots and the list the
   model actually sees.
+- **Antigravity** (1.6.1): a skill under `~/.gemini` wins over one of the same name in `~/.agents/skills` (its
+  release notes). It lists a linked plugin skill under its bare name (verified).
 - **Names differ by install, verified on Claude Code 2.1.281 and Codex 0.156.1.** A plugin skill is
   `plugin:name` in Claude Code; a personal skill in `~/.claude/skills` is bare. Codex lists a skill
   linked from any plugin checkout — a directory whose `.claude-plugin/plugin.json` names a plugin
@@ -127,6 +149,8 @@ record of what it resolved:
 - **Codex** prints the model-visible input with `codex debug prompt-input`, run from the working
   directory in question: its `AGENTS.md instructions` block is the chain as actually concatenated,
   and its skill list is what the model can load. Verified on 0.156.1.
+- **Antigravity** answers `agy -p "/skills"` with the skills it found and starts no agent turn. Verified on
+  1.6.1.
 
 Where neither is available, a prompted check ("summarize your current instructions") is a weaker
 fallback — it reflects the model's account, not the loader's, and a silently dropped file will not

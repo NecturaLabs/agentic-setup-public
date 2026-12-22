@@ -26,11 +26,11 @@ and with it this script touches no skill link.
                 checkout's instructions/global-agents.md. The policy lives in
                 neither harness's directory; each gets an adapter instead:
                 <prefix>/.claude/CLAUDE.md holding only '@~/.agents/AGENTS.md',
-                and, for each of Codex and OpenCode that is there (its config
-                folder exists or its command is on PATH),
-                <codex home>/AGENTS.md and <prefix>/.config/opencode/AGENTS.md
-                symlinked to the canonical file, so there is never a second
-                independently maintained copy. Anything already present that
+                and, for each of Codex, OpenCode and Antigravity that is there
+                (its config folder exists or its command is on PATH),
+                <codex home>/AGENTS.md, <prefix>/.config/opencode/AGENTS.md and
+                <prefix>/.gemini/config/AGENTS.md symlinked to the canonical
+                file, so there is never a second independently maintained copy. Anything already present that
                 would conflict is left untouched and reported.
   --replace-global
                 Only with --global-agents. Replace a conflicting file after
@@ -249,6 +249,8 @@ fi
 if [ "$PREFIX_GIVEN" -eq 0 ] && [ -n "${CODEX_HOME:-}" ]; then
   CODEX_HOME_DIR=$CODEX_HOME
 fi
+# Not ~/.gemini itself: the older Gemini CLI uses that folder too.
+AGY_DIR=$PREFIX/.gemini/config
 
 claude_present=0
 codex_present=0
@@ -341,10 +343,12 @@ done
 #   <opencode config>/AGENTS.md  (<prefix>/.config/opencode, or $XDG_CONFIG_HOME/opencode)
 #                                the same symlink for OpenCode, which otherwise falls back to
 #                                ~/.claude/CLAUDE.md and gets only its import line
+#   <prefix>/.gemini/config/AGENTS.md
+#                                the same symlink for Antigravity, unless another of the global
+#                                files it loads already is one
 #
-# The policy lives in neither harness's directory. Both harnesses are peer consumers of it and
-# each gets an adapter; adding a third harness later means adding a third adapter, not moving the
-# policy. The canonical file is a copy of the source, never a link into this checkout: a link
+# The policy lives in no harness's directory. The harnesses are peer consumers of it and each gets
+# an adapter; adding another harness later means adding an adapter, not moving the policy. The canonical file is a copy of the source, never a link into this checkout: a link
 # would make `git pull` silently rewrite the user's own policy.
 
 GLOBAL_ACTIONS=()
@@ -515,8 +519,11 @@ bootstrap_global_agents() {
   local claude_adapter=$PREFIX/.claude/CLAUDE.md
   local codex_adapter=$CODEX_HOME_DIR/AGENTS.md
   local opencode_adapter=$OPENCODE_DIR/AGENTS.md
+  # Antigravity loads all four of these, each target once, so a link at any of them will do.
+  local agy_files=("$AGY_DIR"/{AGENTS,GEMINI}.md "$PREFIX"/.gemini/{AGENTS,GEMINI}.md)
+  local agy_adapter=${agy_files[0]}
   local want
-  local rc=0 c_can c_cla c_cod c_ope conflicts=() blockers=()
+  local rc=0 c_can c_cla c_cod c_ope c_agy conflicts=() blockers=()
 
   # Fixed before anything is inspected, so every backup path this run could need is decided up
   # front rather than at the moment each write happens. AGENTSKILLS_INSTALL_STAMP pins it, for
@@ -542,9 +549,14 @@ bootstrap_global_agents() {
   printf '  canonical : %s\n' "$canonical"
   # An adapter for a harness that is not there would make its config folder, which then reads as
   # the harness being installed.
-  local has_codex=0 has_opencode=0
+  local has_codex=0 has_opencode=0 has_agy=0
   { [ -d "$CODEX_HOME_DIR" ] || command -v codex >/dev/null 2>&1; } && has_codex=1
   { [ -d "$OPENCODE_DIR" ] || command -v opencode >/dev/null 2>&1; } && has_opencode=1
+  { [ -d "$AGY_DIR" ] || command -v agy >/dev/null 2>&1; } && has_agy=1
+  local entry path bk
+  for path in "${agy_files[@]}"; do
+    if [ "$(readlink -f -- "$path" 2>/dev/null || true)" = "$canonical" ]; then agy_adapter=$path; break; fi
+  done
   printf '  adapters  : %s -> %s\n' "$claude_adapter" "$want"
   if [ "$has_codex" -eq 1 ]; then
     printf '              %s -> symlink\n' "$codex_adapter"
@@ -556,16 +568,21 @@ bootstrap_global_agents() {
   else
     printf '  left out  : OpenCode (no %s and no opencode on PATH)\n' "$OPENCODE_DIR"
   fi
+  if [ "$has_agy" -eq 1 ]; then
+    printf '              %s -> symlink\n' "$agy_adapter"
+  else
+    printf '  left out  : Antigravity (no %s and no agy on PATH)\n' "$AGY_DIR"
+  fi
   [ "$REPLACE_GLOBAL" -eq 1 ] && printf '  mode      : --replace-global (conflicts are backed up, then replaced)\n'
   [ "$DRY_RUN" -eq 1 ] && printf '  mode      : dry run (nothing will be changed)\n'
 
   c_can=$(classify_canonical "$src" "$canonical")
   c_cla=$(classify_claude_adapter "$claude_adapter" "$want")
-  c_cod=absent c_ope=absent
+  c_cod=absent c_ope=absent c_agy=absent
   [ "$has_codex" -eq 1 ] && c_cod=$(classify_link_adapter "$codex_adapter" "$canonical")
   [ "$has_opencode" -eq 1 ] && c_ope=$(classify_link_adapter "$opencode_adapter" "$canonical")
+  [ "$has_agy" -eq 1 ] && c_agy=$(classify_link_adapter "$agy_adapter" "$canonical")
 
-  local entry path bk
   local -a replacing=()
   # Classification and destination are passed as separate arguments rather than packed into one
   # string: a reason is free prose and must never have to avoid a separator character.
@@ -579,6 +596,7 @@ bootstrap_global_agents() {
   record_dest "$c_cla" "$claude_adapter"
   record_dest "$c_cod" "$codex_adapter"
   record_dest "$c_ope" "$opencode_adapter"
+  record_dest "$c_agy" "$agy_adapter"
 
   # The policy's modules sit beside its source under policy/ and install the way the canonical file does.
   local module module_dst c_mod
@@ -636,6 +654,13 @@ bootstrap_global_agents() {
   if [ -e "${codex_adapter%/*}/AGENTS.override.md" ]; then
     g_note "${codex_adapter%/*}/AGENTS.override.md takes precedence over $codex_adapter for Codex; left untouched, but it shadows the canonical policy"
   fi
+  if [ "$has_agy" -eq 1 ]; then
+    for path in "${agy_files[@]}"; do
+      if [ "$path" != "$agy_adapter" ] && [ -f "$path" ] && [ -s "$path" ] && [ ! "$path" -ef "$canonical" ]; then
+        g_note "$path also loads in Antigravity, beside the policy; left untouched"
+      fi
+    done
+  fi
 
   case $c_can in
     create) apply_canonical "$src" "$canonical" create || rc=1 ;;
@@ -666,6 +691,11 @@ bootstrap_global_agents() {
     create) apply_link_adapter "$opencode_adapter" "$canonical" create || rc=1 ;;
     ok) g_note "$opencode_adapter already points at $canonical; left alone" ;;
     conflict\|*) apply_link_adapter "$opencode_adapter" "$canonical" replace || rc=1 ;;
+  esac
+  case $c_agy in
+    create) apply_link_adapter "$agy_adapter" "$canonical" create || rc=1 ;;
+    ok) g_note "$agy_adapter already points at $canonical; left alone" ;;
+    conflict\|*) apply_link_adapter "$agy_adapter" "$canonical" replace || rc=1 ;;
   esac
 
   printf '%s\n' "${GLOBAL_ACTIONS[@]/#/  }"

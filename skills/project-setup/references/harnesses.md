@@ -9,9 +9,10 @@ and what each already has enabled. Ask when it is not clear which harness leads.
 | Codex CLI and app | `AGENTS.md`, global in `~/.codex/AGENTS.md` | `~/.agents/skills`, a project's `.agents/skills`, its own plugins; MCP servers in `~/.codex/config.toml` |
 | OpenCode | `AGENTS.md`, global in `~/.config/opencode/AGENTS.md` | `~/.agents/skills`, a project's `.agents/skills`; `opencode.json` |
 | Hermes | `~/.hermes/SOUL.md`, which it may write itself, so give it a copy and never a link | folders listed in `skills.external_dirs` |
+| Antigravity CLI (`agy`) | `AGENTS.md` and `GEMINI.md`, global in `~/.gemini/config/AGENTS.md` | `~/.agents/skills`, a project's `.agents/skills` (it ignores links there that lead out of the project), its own plugins; `~/.gemini/config/` |
 
-Where the user runs this repository's advanced hooks, `codex-agents-sync` generates Codex agents from Claude Code's,
-`agents-skills-sync` links plugin skills for Codex and OpenCode, and `hermes-soul-sync` refreshes the Hermes copy. Without them,
+Where the user runs this repository's advanced hooks, `codex-agents-sync` generates Codex and Antigravity agents from Claude
+Code's, `agents-skills-sync` links plugin skills for Codex, OpenCode and Antigravity, and `hermes-soul-sync` refreshes the Hermes copy. Without them,
 each harness is set up on its own.
 
 ## Install sources

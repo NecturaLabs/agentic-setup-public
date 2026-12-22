@@ -1,0 +1,11 @@
+{
+  "agents-sync": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "~/.claude/hooks/agents-sync-run.sh --antigravity",
+        "timeout": 10
+      }
+    ]
+  }
+}

@@ -110,8 +110,12 @@ The two harnesses discover `AGENTS.md` differently, and both behaviors matter wh
   `~/.claude/CLAUDE.md` without it. Its skills come from `~/.agents/skills`, which the
   `agents-skills-sync` hook keeps linked to Claude Code's installed plugin skills; in a project it
   also links the plugins only that project enables into its `.agents/skills`, each listed in git's `info/exclude`.
+- **Antigravity** (verified on 1.6.1) reads `AGENTS.md` and `GEMINI.md` in `~/.gemini/config` and in `~/.gemini`,
+  all of them, and a file that several link to once; `~/.gemini/config/AGENTS.md` is a link to the
+  canonical file. It cuts a file after 24,000 bytes. It reads the same `~/.agents/skills`, but no link
+  in a project's `.agents/skills` that leads out of the project.
 
-`scripts/doctor.sh` reports all three, including the byte size of the resolved global file against the
+`scripts/doctor.sh` reports all four, including the byte size of the resolved global file against the
 Codex budget.
 
 ## Native capabilities first
