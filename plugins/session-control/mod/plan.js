@@ -40,17 +40,18 @@ function text(value, field) {
   return null
 }
 
-const words = (model) => model.replace('[1m]', '').split('-')
+// The words of a name with a space around each, so that one name is found in another only as whole words.
+const words = (name) => ` ${(name.replace('[1m]', '').toLowerCase().match(/[a-z0-9]+/g) ?? []).join(' ')} `
 
-// The families, such as "fable", that the user wants to be asked about.
+// The family, such as "fable", or the id that the user wants to be asked about.
 export function needsApproval(model, list) {
-  const families = String(list ?? '').split(',').map((f) => f.trim().toLowerCase()).filter(Boolean)
-  return families.find((family) => words(model).includes(family)) ?? null
+  const families = String(list ?? '').split(',').map((f) => f.trim().toLowerCase())
+  return families.find((family) => words(family).trim() && words(model).includes(words(family))) ?? null
 }
 
 // Returns { plan } or { error }. `args` holds the tool's arguments alone.
 export function parse(args, approvalList) {
-  const refuse = (why) => ({ error: `Nothing is planned: ${why}.` })
+  const refuse = (why) => ({ error: `This call plans nothing: ${why}.` })
   const unknown = Object.keys(args).find((key) => !FIELDS.includes(key))
   if (unknown !== undefined) return refuse(`${JSON.stringify(unknown.slice(0, 40))} is not one of ${FIELDS.join(', ')}`)
   const { rename, compact, model, effort, reload_plugins: reload, resume, user_approved: approved } = args

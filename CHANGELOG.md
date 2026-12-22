@@ -3,6 +3,20 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.2.0 — 2026-12-22
+
+### Added
+
+- Session control for Codex and OpenCode: the agent can compact, rename or switch its own session there too, and then carries on. Codex gets an MCP server and OpenCode a plugin. Both are opt-in; the [installation guide](docs/installation.md#session-control) says how to add them.
+
+### Changed
+
+- `self-control` and the compaction policy cover all three harnesses.
+
+### Fixed
+
+- `session-control` for Claude Code (0.1.1): a refused call says when the plan made before it still runs, and `SELF_SWITCH_NEEDS_APPROVAL` accepts a whole model id, which it silently ignored.
+
 ## 6.1.1 — 2026-12-22
 
 ### Fixed

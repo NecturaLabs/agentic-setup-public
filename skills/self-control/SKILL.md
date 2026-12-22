@@ -1,16 +1,21 @@
 ---
 name: self-control
-description: Lets the main agent of a Claude Code session run its own session commands instead of asking the user to type them. It compacts its context (/compact), names its session (/rename), switches its model or reasoning effort (/model, /effort) and reloads plugins (/reload-plugins) with one tool that acts after the turn, then resumes the work with a message the agent wrote to itself. Use when the agent decides to compact itself, when its session needs a name or a better one, when its model or effort should change, when it needs a plugin version it just updated, or when the user asks it to do one of these itself. Not for choosing a subagent's model (agent-orchestration), and not for installing or updating plugins (agent-sync).
-compatibility: Claude Code 2.1.354 or later (the version it was tested on) with the session-control plugin of this marketplace. In any other harness or version it says what to ask the user to type.
+description: Lets the main agent of a Claude Code, Codex or OpenCode session run its own session commands instead of asking the user to type them. It compacts its context (/compact), names its session (/rename), switches its model or reasoning effort (/model, /effort) and, in Claude Code, reloads plugins (/reload-plugins) with one tool that acts after the turn, then resumes the work with a message the agent wrote to itself. Use when the agent decides to compact itself, when its session needs a name or a better one, when its model or effort should change, when it needs a plugin version it just updated, or when the user asks it to do one of these itself. Not for choosing a subagent's model (agent-orchestration), and not for installing or updating plugins (agent-sync).
+compatibility: Claude Code 2.1.354 or later with the session-control plugin of this marketplace, Codex 0.179.0 on its shared server, or OpenCode 2.6.6, each with the session-control file of this repository (the versions it was tested on). Anywhere else it says what to do without the tool.
 ---
 
 # Self-control
 
-Claude Code documents no tool with which an agent runs its session's own commands. The `session-control` plugin adds one: the tool
-`mcp__session-control__after_turn`. Its description lists the fields and limits. It plans the steps, and they run once the turn has
-ended, in this order: rename, compact, effort, model, reload plugins, then the `resume` message.
+No harness documents a tool with which an agent runs its session's own commands. `session-control` adds one:
 
-**No such tool?** Load it by name if the harness defers tools. If it is not there, or the harness is not Claude Code:
+- **Claude Code:** `mcp__session-control__after_turn`.
+- **Codex:** `after_turn` of the MCP server `session-control`; in code mode `tools.mcp__session_control__after_turn(…)`.
+- **OpenCode:** `session_control_after_turn`.
+
+Its description lists the fields and limits. It plans the steps, and they run once the turn has ended: rename, compact, model and
+effort, in Claude Code also a reload of the plugins, then the `resume` message.
+
+**No such tool, or it says that it cannot reach this session?** Load it by name if the harness defers tools. If that does not help:
 
 - **Compaction:** don't ask for one. Keep the checklist current and carry on; the harness compacts by itself when the context is full.
   Only when the user asks whether to compact, or says they will, give them the command with what the summary must keep, and
@@ -18,7 +23,8 @@ ended, in this order: rename, compact, effort, model, reload plugins, then the `
 - **Rename, model, effort, reload:** give the user the command in full, for example `/effort medium`, if the work needs it.
 
 A step the tool reports as not run is handled the same way.
-With Claude Code 2.1.354 or later, tell the user once that `/plugin install session-control@necturalabs` and `/reload-plugins` add it.
+Tell the user once how to add it: with Claude Code 2.1.354 or later `/plugin install session-control@necturalabs` and `/reload-plugins`; for
+Codex and OpenCode, the section "Session control" of the repository's installation guide.
 
 ## When to use it
 
@@ -34,7 +40,7 @@ With Claude Code 2.1.354 or later, tell the user once that `/plugin install sess
 - `resume` is the only thing that wakes the session. Name the file that holds the state and the exact next step: "Re-read checklist.md
   and continue with step 4."
 - `compact` is what the summary must keep: the user's open requests in their own words, the checklist path, running job and agent ids,
-  uncommitted files, the next step.
+  uncommitted files, the next step. Codex writes its summary without instructions, so there this text comes back to you with `resume`.
 
 ## Switch the model or effort
 
@@ -42,16 +48,22 @@ The first request after a switch usually reads the whole conversation again with
 
 - Nobody is asked about that cost, as a person who types `/model` or `/effort` is. So weigh it yourself. With `compact` in the same call,
   the compaction runs first and little is left to read; in a long conversation that is usually the better choice.
-- Only your own requests in this session change. Subagents that inherit the model get the session's own, so name a model for them
-  when it matters. New sessions start with the user's saved defaults.
+- New sessions start with the user's saved defaults.
+- If the tool answers that the user wants to be asked about a model, ask, and set `user_approved` only after they agree.
+- Don't switch a very long conversation to a model with a smaller context window; compact in the same call.
+
+**In Codex and OpenCode** the session itself is switched, as if the user had done it: the model picker shows it, subagents may inherit it, and
+it holds until someone chooses another. To go back, name the old model and effort.
+
+**In Claude Code** only your own requests in this session change:
+
+- Subagents that inherit the model get the session's own, so name a model for them when it matters.
 - The switch lasts through compaction and reloads. It ends when the user chooses a model or effort, and with `/clear`, `/resume`, `/branch` or
   the end of Claude Code. To end it yourself, switch to the session's own model.
-- Don't switch a very long conversation to a model with a smaller context window; compact in the same call. If the model gives no answer, the
-  session's own takes over and you are told.
-- If the tool answers that the user wants to be asked about a model, ask, and set `user_approved` only after they agree.
+- If the model gives no answer, the session's own takes over and you are told.
+- Your system prompt, `/model` and `$CLAUDE_EFFORT` keep naming the session's own.
 
-After the switch, go by the resume message: it names the model and effort now in use, or says why a step failed. Your system prompt, `/model` and
-`$CLAUDE_EFFORT` keep naming the session's own.
+After the switch, go by the resume message: it names the model and effort now in use, or says why a step failed.
 
 ## Name the session
 
@@ -59,19 +71,19 @@ Follow the user's convention. Without one, use lowercase words joined by hyphens
 `atlas-optimizations`. Rename when the name is missing, generic or no longer fits the work, and pick one that no other running session
 has. A rename alone needs no `resume`.
 
-## Reload plugins
+## Reload plugins (Claude Code)
 
 Use it when the work needs a plugin that was just installed or updated, not routinely: a reload that changes the MCP tools costs the
 prompt cache too.
 
 ## When a plan does not run
 
-- A message or command from the user, or an interruption, cancels what has not run yet. The next message says what was done and what was
-  not. The user's message comes first; plan again only if it still makes sense.
-- While a permission prompt or a dialog is open, also a background agent's, the plan waits, and never answers one.
-  After ten minutes it gives up the steps that are left.
-- A step that fails or takes too long does not stop the others. The resume message always comes and says what became of each. Don't retry
-  blindly.
+- A message from the user, in Claude Code also a command, or an interruption cancels what has not run yet. You are told what was done and what was
+  not, at the latest with your next request. The user's message comes first; plan again only if it still makes sense.
+- The plan never answers a permission prompt or a dialog. In Claude Code it waits while one is open, also a background agent's, and
+  gives up the steps that are left after ten minutes.
+- A step that fails or takes too long does not stop the others. The resume message says what became of each. Don't retry blindly.
+- A call that is refused changes nothing: if you had made a plan before it, that one still runs, and the tool says so.
 
 ## Output
 

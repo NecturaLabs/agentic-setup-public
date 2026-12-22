@@ -301,8 +301,8 @@ export function register(on) {
     if ((await $.session.surfaces()).length === 0) return { deny: 'Nothing is planned: this is a run without an interface (claude -p or a program), which can end with this turn.' }
     if (unread) return { deny: 'Nothing is planned: the user has just sent a message that you have not read yet. Read it first, then decide again.' }
     const { plan, error } = parse(args, await $.env.get('SELF_SWITCH_NEEDS_APPROVAL'))
-    if (error) return { deny: error }
     const { value: old } = await $.state.get(PLAN)
+    if (error) return { deny: old ? `${error} The plan you made before still stands.` : error }
     if (old?.doing) return { deny: `Nothing is planned: the ${old.doing} step of the plan before is still running.` }
     await $.state.set(PLAN, { id, ...plan })
     return { result: planned(plan, !!old) }

@@ -51,7 +51,7 @@ Each loads only when a task matches it. Claude Code and Codex list them as `nect
 - [`claude-lanes`](skills/claude-lanes/SKILL.md): running `claude -p` from another agent or a script without it stopping short unnoticed
 - [`codex-lanes`](skills/codex-lanes/SKILL.md): running `codex exec` from another agent without it hanging
 - [`antigravity-lanes`](skills/antigravity-lanes/SKILL.md): running Google's `agy` from another agent without it ending silent or empty
-- [`self-control`](skills/self-control/SKILL.md): letting the main agent compact, rename or switch its own session (Claude Code, with a plugin from here)
+- [`self-control`](skills/self-control/SKILL.md): letting the main agent compact, rename or switch its own session (Claude Code, Codex and OpenCode, with an add-on from here)
 - [`agent-sync`](skills/agent-sync/SKILL.md): sharing one setup between Claude Code, Codex, Antigravity, OpenCode and Hermes (needs the advanced hooks)
 
 ### Linux desktop
@@ -78,7 +78,7 @@ The advanced profile goes further:
 
 - Its `Explore` agent runs commands without asking, inside a read-only sandbox.
 - Its hooks update tools unattended.
-- Its `session-control` plugin lets the agent compact its own session or switch its model without asking you, the cost question included.
+- Its `session-control` add-on lets the agent compact its own session or switch its model without asking you, the cost question included.
 
 The [installation guide](docs/installation.md#advanced) says what each one does. Report problems as [SECURITY.md](SECURITY.md) describes.
 

@@ -12,3 +12,12 @@ sandbox_mode = "workspace-write"
 
 [shell_environment_policy]
 inherit = "core"
+
+# Lets the agent compact, rename or switch its own session, without asking you. Copy session-control.py to ~/.codex first, and
+# leave this table out if you don't want that (docs/installation.md, "Session control").
+[mcp_servers.session-control]
+command = "sh"
+args = ["-c", 'exec python3 -I "${CODEX_HOME:-$HOME/.codex}/session-control.py"']
+env_vars = ["CODEX_HOME"]
+# env = { SELF_SWITCH_NEEDS_APPROVAL = "astra" } # models the agent may switch to only after you agreed
+default_tools_approval_mode = "approve"

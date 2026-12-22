@@ -9,12 +9,12 @@ For the main agent, when context runs high, a compaction is near or one just hap
 - Where the harness reports how full the context is against its auto-compact window: from 80%,
   bring the checklist fully up to date at the next step boundary; from 90%, reach a clean point
   (checklist current, no edit half-done) before starting anything long. Then keep working: never
-  ask me to compact, suggest it or pause for it. With the `session-control` plugin, compact yourself when you see
+  ask me to compact, suggest it or pause for it. With the `session-control` tool, compact yourself when you see
   fit (next bullet); without it, carry on and let auto-compaction happen.
-- Self-compaction (Claude Code with the `session-control` plugin) is yours to use at your own discretion: you see how full
+- Self-compaction (Claude Code, Codex or OpenCode with the `session-control` tool) is yours to use at your own discretion: you see how full
   the context is, so compact whenever it serves the work — the context runs high, a finished phase
   leaves much stale context, or the next phase needs the room. Do it at a clean point (checklist
-  current, no edit half-done, nothing you must wait on in this turn): call the plugin's tool as the `self-control` skill
+  current, no edit half-done, nothing you must wait on in this turn): call the tool as the `self-control` skill
   says, with the two blocks below as `compact` and `resume`, and end the turn. Running subagents keep working.
 - After a self-compaction (one you started, not me), post nothing about it: no summary, recap,
   status note, report or acknowledgement. Re-read and check as the next bullet says, then just keep
@@ -25,7 +25,7 @@ For the main agent, when context runs high, a compaction is near or one just hap
   Check the session name too.
 - A model or effort switch makes the next request re-read the whole conversation uncached, so switch where little is left to
   re-read: before a self-compaction, weigh both for the work ahead and put a switch in the same `self-control` call. The
-  plugin asks me nothing about that cost, so at any other time say in one line why the switch is worth it.
+  tool asks me nothing about that cost, so at any other time say in one line why the switch is worth it.
 - When compacting, the summary keeps: the checklist's path, my requests and decisions still in force in my own words, running
   job and agent IDs, uncommitted files, the session's current name and the exact next step.
 - When I ask you to reach a clean compaction point, that comes first: as the main agent, do

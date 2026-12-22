@@ -71,6 +71,8 @@ refuses('an approval that is no boolean', { model: 'fable', user_approved: 'yes'
 refuses('an approval that is false', { model: 'fable', user_approved: false, ...R }, 'user_approved', 'fable')
 accepts('a listed family the user agreed to', { model: 'fable', user_approved: true, ...R }, 'fable')
 accepts('a family that is not listed', { model: 'haiku', ...R }, 'fable')
+refuses('an id that is listed whole', { model: 'claude-fable-5-2', ...R }, 'user_approved', 'claude-fable-5-2')
+accepts('an id that only shares a part of a word', { model: 'claude-opus-5-6', ...R }, 'opu, opus-5-7')
 check('no list, no question', needsApproval('fable', undefined) === null && needsApproval('fable', ' , ') === null)
 
 const costs = (args) => planned(parse({ ...args, ...R }).plan, false).includes('without the prompt cache')

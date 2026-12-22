@@ -76,6 +76,8 @@ run_suite "hyprwin-guard" bash "$REPO_ROOT/tests/hyprwin-guard.sh"
 run_suite "job-dirs-guard" python3 -B -I "$REPO_ROOT/tests/job-dirs-guard.py"
 run_suite "codex-agents-sync-guard" python3 -B -I "$REPO_ROOT/tests/codex-agents-sync-guard.py"
 run_suite "session-control-guard" bash "$REPO_ROOT/tests/session-control-guard.sh"
+run_suite "codex-session-control-guard" python3 -B -I "$REPO_ROOT/tests/codex-session-control-guard.py"
+run_suite "opencode-session-control-guard" bash "$REPO_ROOT/tests/opencode-session-control-guard.sh"
 run_suite "agent-model-guard" bash "$REPO_ROOT/tests/agent-model-guard.sh"
 run_suite "private-data-guard" bash "$REPO_ROOT/tests/private-data-guard.sh"
 wait

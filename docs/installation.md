@@ -20,7 +20,7 @@ The working agreement in `instructions/` is separate from all three, and changes
 | web review agents, `app-ui-design` | better with [`agent-browser`](https://github.com/vercel-labs/agent-browser), [`impeccable`](https://github.com/pbakaus/impeccable) and the marketplace's `web-design-guidelines` and `modern-web-guidance`; each says what it does without them |
 | `sysres` | Linux, Claude Code 2.1.287+; GPU figures need amdgpu, CI state needs `gh` |
 | `hyprland-windows`, `open-project-terminal` | Hyprland; the second also kitty |
-| `self-control` | the `session-control` plugin and Claude Code 2.1.354+, in any terminal; without them it tells you what to type |
+| `self-control` | [session control](#session-control) for Claude Code 2.1.354+, Codex 0.179.0 or OpenCode 2.6.6, in any terminal; without it, it tells you what to type |
 | `setup/bin/heavy-job.sh` | Linux with a systemd user session; it caps a job's memory in proportion to the machine (4 GB on a 16 GB one, 12 GB on 64), which `--cap 10G` raises for a big build, and a waiting job gives up after an hour (`JOB_WAIT_MAX_S`) |
 
 macOS and Windows are untested. The skills are plain Markdown and should load there; the scripts are written for Linux.
@@ -100,6 +100,9 @@ approvals and the workspace sandbox on. The OpenCode file hides claude.ai skills
 For OpenCode, copy `setup/opencode/plugins/agents-sync.js` to `~/.config/opencode/plugins/`: it runs the same skill sync when
 OpenCode opens a folder.
 
+[Session control](#session-control) for Codex and OpenCode is a file each, in the same two folders. It lets the agent compact or switch its
+session without asking you, so copy it only if you want that.
+
 For Antigravity, merge [`setup/antigravity/hooks.json`](../setup/antigravity/hooks.json) into `~/.gemini/config/hooks.json`. This
 keeps the hooks you have there, and it can be repeated:
 
@@ -120,7 +123,7 @@ To undo Advanced:
    `mcp__session-control__after_turn` permission, and `session-control@necturalabs`, `sysres@necturalabs` and `necturalabs@necturalabs` with their marketplace entry if you are dropping those too. Do this first, or the next session syncs
    again.
 2. Delete the files you copied into `~/.claude/hooks`, `~/.claude/agents` and `~/.agents/bin`, OpenCode's
-   `plugins/agents-sync.js`, and the `agents-sync` entry in `~/.gemini/config/hooks.json`.
+   `plugins/agents-sync.js` and `plugins/session-control.js`, `~/.codex/session-control.py` with its `[mcp_servers.session-control]` table, and the `agents-sync` entry in `~/.gemini/config/hooks.json`.
 3. Delete what the hooks made:
    - the links in `~/.agents/skills` that point into `~/.claude/plugins`, and `~/.agents/skills/.agents-skills-sync.json`;
    - in each project you opened, the same kind of links in `.agents/skills` and `.opencode/plugins`, and the marked block in
@@ -132,6 +135,11 @@ To undo Advanced:
 Servers that `tools.sh` built stay until you delete them.
 
 ### Session control
+
+It exists for Claude Code, [Codex](#codex) and [OpenCode](#opencode). We found no way to compact or switch an Antigravity session from
+outside, so there is none for that.
+
+#### Claude Code
 
 The `session-control` plugin is a [mod](https://code.claude.com/docs/en/plugins/mods/overview): code that runs inside Claude Code with
 your permissions. It works without the rest of the advanced profile: `/plugin install session-control@necturalabs`, then
@@ -174,6 +182,42 @@ message that follows lists what was done. Subagents cannot use it, and it refuse
   hold for the plugin too.
 
 To remove it: `claude plugin uninstall session-control@necturalabs`. It keeps no files of its own.
+
+#### Codex
+
+[`setup/codex/session-control.py`](../setup/codex/session-control.py) is a small MCP server with one tool, `after_turn`. It needs only Python
+and asks the shared Codex server that runs your session to rename, compact or switch it, over that server's local socket. Codex marks this
+interface as experimental; it was tested with 0.179.0.
+
+```bash
+cp setup/codex/session-control.py ~/.codex/
+```
+
+Then merge the `[mcp_servers.session-control]` table of [`setup/codex/config.toml`](../setup/codex/config.toml) and start a new session.
+`default_tools_approval_mode = "approve"` lets the agent use the tool without asking you; leave that line out to be asked.
+
+- **It needs the shared server.** Codex starts it by itself, but not for `codex exec`, the desktop app, or a `codex` with `-c`, `--profile` or
+  `--no-daemon`. There the tool changes nothing and tells the agent to carry on. Arch Linux's `openai-codex` package always adds a `-c`, so
+  start `/usr/lib/openai-codex/bin/codex` instead and put `check_for_update_on_startup = false` in `config.toml`.
+- **Your input wins.** A message from you, or Esc, cancels what has not run. If you chose a model or effort in the meantime, it stays.
+- **A switch is a real one.** The session shows the new model and effort and keeps them until someone chooses others. `config.toml` stays as it
+  is, so new sessions start with your defaults. A model has to be in Codex's own list, and an effort has to be one of that model's.
+- **Codex takes no instructions for its summary.** What the agent wanted to keep comes back to it in the message that follows.
+
+#### OpenCode
+
+```bash
+mkdir -p ~/.config/opencode/plugins
+cp setup/opencode/plugins/session-control.js ~/.config/opencode/plugins/
+```
+
+This plugin adds the tool `session_control_after_turn` in every session, tested with OpenCode 2.6.6. The steps run inside OpenCode as the turn
+ends, and the points above hold here too, apart from the first and the last: the summary does get the agent's instructions. An effort is one of the
+model's variants.
+
+For both, `SELF_SWITCH_NEEDS_APPROVAL` works as in Claude Code: one or more words of a model's name, such as `astra`. For Codex, set it in the
+`env` line of the table above. OpenCode's background service keeps the environment that it was started with, so after setting the variable there run
+`opencode service restart`.
 
 ### MCP servers
 
