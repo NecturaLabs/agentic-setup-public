@@ -63,6 +63,7 @@ system refuses it (the AppArmor profile Ubuntu 25.04 and later ship for bwrap
 does), bwrap covers them, and a path that is gone by then fails the command.
 """
 import ctypes
+import errno
 import hashlib
 import json
 import os
@@ -272,13 +273,15 @@ NEW_USER_AND_MOUNTS = 0x10000000 | 0x00020000
 
 
 def cover(path):
-    """Mounts /dev/null over the socket or named pipe at `path`. Anything else there now, or nothing,
-    needs no cover."""
+    """Mounts /dev/null over the socket or named pipe that `path` leads to: one that was moved can have
+    a link in its place. Anything else there now, or nothing, needs no cover."""
     for _ in range(100):
         try:
-            target = os.open(path, os.O_PATH | os.O_NOFOLLOW)
-        except (FileNotFoundError, NotADirectoryError, PermissionError):
-            return  # out of the command's reach as well, which has no more rights than this process
+            target = os.open(path, os.O_PATH)
+        except OSError as exc:
+            if exc.errno in (errno.ENOENT, errno.ENOTDIR, errno.ELOOP, errno.EACCES, errno.EPERM):
+                return  # out of the command's reach as well, which has no more rights than this process
+            raise
         try:
             mode = os.fstat(target).st_mode
             if not (stat.S_ISSOCK(mode) or stat.S_ISFIFO(mode)):

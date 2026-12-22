@@ -20,11 +20,15 @@ PY=$(command -v python3)
 
 PASS=0
 FAIL=0
+NOT_RUN=0
 ok()  { PASS=$((PASS + 1)); printf 'PASS  %s\n' "$1"; }
 bad() { FAIL=$((FAIL + 1)); printf 'FAIL  %s -- %s\n' "$1" "$2"; }
 check() {
   if [ "$2" = "$3" ]; then ok "$1"; else bad "$1" "expected '$2', got '$3'"; fi
 }
+
+# A case this machine cannot have: never left out in silence.
+not_run() { NOT_RUN=$((NOT_RUN + 1)); printf 'NOT RUN  %s -- %s\n' "$1" "$2"; }
 
 if ! command -v bwrap >/dev/null 2>&1; then
   bad "bwrap-installed" "bubblewrap is required (Arch: pacman -S bubblewrap; Ubuntu: apt-get install bubblewrap)"
@@ -44,12 +48,48 @@ cleanup() {
   [ -z "$SOCKDIR" ] || rm -rf -- "$SOCKDIR"
 }
 trap cleanup EXIT
+# For sockets, a short path of its own: AF_UNIX paths stop at 108 bytes, and a longer one never binds.
+SOCKDIR=$(mktemp -d /tmp/eg.XXXXXX)
 WORK=$SANDBOX/repo
 mkdir -p "$WORK/src"
 printf 'fn main() {}\n// TODO: find me\n' > "$WORK/src/main.rs"
 printf 'keep\n' > "$WORK/keep.txt"
 git -C "$WORK" init -q && git -C "$WORK" -c user.email=t@t -c user.name=t add -A \
   && git -C "$WORK" -c user.email=t@t -c user.name=t commit -qm init
+
+# --- Which way this machine hides the host's sockets and pipes -----------------------------------------
+# The sandbox's launcher covers them in a user namespace within bwrap's, or, where the system refuses that
+# one (as Ubuntu's AppArmor profile for bwrap does), bwrap covers them, and then fails when one is gone.
+# Found out here without the hook, whose choice is checked against it below.
+REAL_BWRAP=$(command -v bwrap)
+if refusal=$("$REAL_BWRAP" --ro-bind / / --dev /dev --proc /proc --unshare-user -- \
+  unshare --map-root-user --mount mount --bind /dev/null /etc/passwd 2>&1); then
+  COVERED_BY=launcher
+  printf 'PATH  nested user namespaces work here: the launcher hides sockets and pipes\n'
+else
+  COVERED_BY=bwrap
+  printf 'PATH  nested user namespaces are refused here (%s): bwrap hides sockets and pipes\n' "$refusal"
+  # A socket of some other program that goes between the hook and the start would fail any check below,
+  # by design. So this stands before bwrap and leaves out the paths that are not this suite's.
+  printf 'PATH  the checks below have bwrap hide the paths this suite made, not those of other programs\n'
+  mkdir -p "$SANDBOX/own-paths"
+  cat > "$SANDBOX/own-paths/bwrap" <<EOF
+#!$PY -I
+import os, sys
+real, own = "$REAL_BWRAP", ("$SANDBOX/", "$SOCKDIR/")
+EOF
+  cat >> "$SANDBOX/own-paths/bwrap" <<'EOF'
+args, kept = sys.argv[1:], []
+while args and args[0] != "--":
+    if args[:2] == ["--ro-bind", "/dev/null"] and not args[2].startswith(own):
+        del args[:3]
+    else:
+        kept.append(args.pop(0))
+os.execv(real, [real, *kept, *args])
+EOF
+  chmod +x "$SANDBOX/own-paths/bwrap"
+  PATH=$SANDBOX/own-paths:$PATH
+fi
 
 event() {
   "$PY" -I -c 'import json,sys; print(json.dumps({"tool_name":"Bash","tool_input":{"command":sys.argv[1],"description":"d"}}))' "$1"
@@ -60,7 +100,9 @@ rewrite() {
   out=$(event "$1" | "$PY" -I "$GUARD")
   case $out in
     *'"permissionDecision": "deny"'*) echo DENY ;;
-    *) printf '%s' "$out" | "$PY" -I -c 'import json,sys; print(json.load(sys.stdin)["hookSpecificOutput"]["updatedInput"]["command"])' ;;
+    # Encoded as a harness does, which has no lone surrogates: any program's pipe can have a name that is no UTF-8.
+    *) printf '%s' "$out" | "$PY" -I -c 'import json,sys
+sys.stdout.buffer.write(json.load(sys.stdin)["hookSpecificOutput"]["updatedInput"]["command"].encode("utf-8", "replace"))' ;;
   esac
 }
 # Runs a command the way Explore would after the hook: rewritten, from inside the repo.
@@ -140,8 +182,6 @@ check "sandbox-cannot-reach-outside" "unreachable" "$(grep -q connected <<<"$out
 kill "$LISTENER" 2>/dev/null; wait "$LISTENER" 2>/dev/null
 
 # --- Unix sockets are hidden: a read-only mount does not stop connect() -------------------------
-# A short path of its own: AF_UNIX paths stop at 108 bytes, and a longer one never binds.
-SOCKDIR=$(mktemp -d /tmp/eg.XXXXXX)
 SOCK=$SOCKDIR/agent.sock
 "$PY" -I -c '
 import socket, sys
@@ -157,6 +197,13 @@ try: socket.socket(socket.AF_UNIX).connect(sys.argv[1]); print(\"connected\")
 except OSError: print(\"blocked\")' "
 check "host-reaches-socket" "connected" "$(bash -c "$probe $SOCK")"
 check "sandbox-cannot-reach-socket" "blocked" "$(run "$probe $SOCK")"
+# The launcher is given the paths after the command, bwrap as mounts before it.
+case $(rewrite 'ls') in
+  *" --ro-bind /dev/null $SOCK "*" --inside ls "*) chosen=bwrap ;;
+  *" --inside ls "*"$SOCK"*) chosen=launcher ;;
+  *) chosen=neither ;;
+esac
+check "hides-the-way-this-machine-allows" "$COVERED_BY" "$chosen"
 for s in "/run/user/$(id -u)/bus" /run/docker.sock; do
   [ -S "$s" ] && check "sandbox-cannot-reach $s" "blocked" "$(run "$probe $s")"
 done
@@ -225,24 +272,30 @@ sys.stdin.readline()
 print(os.read(fd, 4096).decode() if select.select([fd], [], [], 0)[0] else "drained", end="", flush=True)
 ' "$SANDBOX/held pipe" < <(until [ -e "$SANDBOX/pipe-done" ]; do sleep 0.1; done; echo go) > "$SANDBOX/pipe-got" & PIPER=$!
 for _ in $(seq 1 50); do [ -s "$SANDBOX/pipe-got" ] && break; sleep 0.1; done
-run "timeout 2 bash -c 'echo injected > \"$SANDBOX/held pipe\"'" >/dev/null
-run "timeout 2 python3 -I -c 'import os,sys; os.write(os.open(sys.argv[1], os.O_WRONLY | os.O_NONBLOCK), b\"injected\")' '$SANDBOX/held pipe'" >/dev/null
-check "held-pipe-not-read" "" "$(run "timeout 1 cat '$SANDBOX/held pipe' 2>/dev/null")"
+run "echo injected > '$SANDBOX/held pipe'" >/dev/null
+run "python3 -I -c 'import os,sys; os.write(os.open(sys.argv[1], os.O_WRONLY | os.O_NONBLOCK), b\"injected\")' '$SANDBOX/held pipe'" >/dev/null
+# Says what it got, or why not. No `timeout` in the sandbox: uutils' starts nothing without socketpair(),
+# and a command that never ran would look like a refusal.
+readpipe="python3 -I -c 'import errno,os,sys
+try: print(os.read(os.open(sys.argv[1], os.O_RDONLY | os.O_NONBLOCK), 99))
+except OSError as e: print(errno.errorcode[e.errno])'"
+check "held-pipe-not-read" "EACCES" "$(run "$readpipe '$SANDBOX/held pipe'")"
 touch "$SANDBOX/pipe-done"; wait "$PIPER"; PIPER=
 check "held-pipe-untouched" "up for the service " "$(tr '\n' ' ' < "$SANDBOX/pipe-got")"
-latecmd=$(rewrite "timeout 2 bash -c 'echo injected > \"$SANDBOX/late pipe\"' 2>&1; echo rc=\$?")
+latecmd=$(rewrite "echo injected > '$SANDBOX/late pipe'")
 mkfifo "$SANDBOX/late pipe"
 timeout 4 cat "$SANDBOX/late pipe" > "$SANDBOX/late-got" & PIPER=$!
 sleep 0.2
 out=$(cd "$WORK" && timeout 20 bash -c "$latecmd" </dev/null 2>&1)
-check "late-pipe-refused" "1" "$(grep -c 'Permission denied' <<<"$out")"
+check "late-pipe-refused" "1" "$(grep -c 'late pipe: Permission denied' <<<"$out" | grep -x 1 || echo "$out")"
 kill "$PIPER" 2>/dev/null; wait "$PIPER" 2>/dev/null; PIPER=
 check "late-pipe-got-nothing" "" "$(cat "$SANDBOX/late-got")"
 
 # --- Paths that change between the hook and the start of the command -----------------------------------
-# Sockets and pipes come and go on a busy desktop. One that is gone when the sandbox starts must not fail
-# the command, and must not cost the others their cover (/dev/null, a character device). Each case makes
-# its files, runs the hook, changes them, then runs the rewritten command.
+# Sockets and pipes come and go on a busy desktop. Where the launcher covers them, one that is gone when
+# the sandbox starts must not fail the command, and must not cost the others their cover (/dev/null, a
+# character device). Where bwrap does, the command is refused instead, never run with one uncovered.
+# Each case makes its files, runs the hook, changes them, then runs the rewritten command.
 cat > "$SANDBOX/changes.py" <<'EOF'
 import json, os, shutil, socket, subprocess, sys
 guard, root, work = sys.argv[1:]
@@ -262,11 +315,16 @@ def case(name, make, command, change=lambda d: None):
     event = json.dumps({"tool_name": "Bash", "tool_input": {"command": f"cd '{d}' 2>/dev/null; echo ran; {command}"}})
     hook = subprocess.run([sys.executable, "-I", guard], input=event, capture_output=True, text=True, timeout=30)
     rewritten = json.loads(hook.stdout)["hookSpecificOutput"]["updatedInput"]["command"]
-    rewritten = rewritten.encode("utf-8", "replace")  # as a harness does, which has no lone surrogates
+    rewritten = rewritten.encode("utf-8", "replace")  # as rewrite() does
     change(d)
     done = subprocess.run(["bash", "-c", rewritten], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True, errors="replace", cwd=work, timeout=30)
-    print(f"{name}={' '.join(done.stdout.split())}:{done.returncode}", flush=True)
+    refused = (done.returncode == 1 and d in done.stdout and "\nran\n" not in "\n" + done.stdout
+               and done.stdout.startswith(("bwrap: ", "the host's sockets and pipes could not be hidden: ")))
+    print(f"{name}=" + ("refused" if refused else f"{' '.join(done.stdout.split())}:{done.returncode}"), flush=True)
+    while held:
+        end = held.pop()
+        os.close(end) if isinstance(end, int) else end.close()
 
 def replace(maker):
     def change(d):
@@ -277,41 +335,74 @@ KIND = "stat -c %F -- *; "
 CONNECT = """python3 -I -c 'import socket
 try: socket.socket(socket.AF_UNIX).connect("x"); print("connected")
 except OSError: print("blocked")'"""
+READ = """python3 -I -c 'import errno,os
+try: print(os.read(os.open("x", os.O_RDONLY | os.O_NONBLOCK), 99))
+except OSError as e: print(errno.errorcode[e.errno])'"""
 one_socket, one_pipe = lambda d: sock(f"{d}/x"), lambda d: pipe(f"{d}/x")
-if sys.argv[0].endswith("changes.py"):
-    case("socket-gone", one_socket, "ls", lambda d: os.unlink(f"{d}/x"))
-    case("pipe-gone", one_pipe, "ls", lambda d: os.unlink(f"{d}/x"))
-    case("folder-gone", one_socket, "true", shutil.rmtree)
-    case("folder-becomes-file", one_socket, "true", lambda d: (shutil.rmtree(d), write(d)))
-    case("becomes-file", one_socket, "cat x", replace(write))
-    case("becomes-folder", one_socket, "ls -d x", replace(os.mkdir))
-    case("becomes-link", one_socket, "readlink x", replace(lambda x: os.symlink("/etc", x)))
-    case("becomes-socket", one_socket, KIND + CONNECT, replace(sock))
-    case("becomes-pipe", one_socket, KIND + "timeout 1 cat x 2>/dev/null; true", replace(pipe))
-    # One goes and another comes: those that stayed keep their cover, and the new one is out of reach.
-    case("others-stay-hidden", lambda d: (sock(f"{d}/a"), pipe(f"{d}/b"), sock(f"{d}/c")), KIND + CONNECT,
-         lambda d: (os.unlink(f"{d}/a"), sock(f"{d}/x")))
-    # The names a file can have: none may be altered on the way, or it would be taken for one that is gone.
-    case("odd-names", lambda d: (pipe(os.fsencode(d) + b"/\xff\xc3\xa9 \n'\"p"), pipe(f"{d}/\u00e9\u20ac"), sock(f"{d}/a  b")), KIND)
-    # What covers a pipe stays: the command has no capability, and no namespace of its own lifts it.
-    case("cover-stays", one_pipe, """grep ^Cap /proc/self/status | grep -vc ':.0*$'; python3 -I -c 'import ctypes
+case("socket-gone", one_socket, "ls", lambda d: os.unlink(f"{d}/x"))
+case("pipe-gone", one_pipe, "ls", lambda d: os.unlink(f"{d}/x"))
+case("folder-gone", one_socket, "true", shutil.rmtree)
+case("folder-becomes-file", one_socket, "true", lambda d: (shutil.rmtree(d), write(d)))
+case("becomes-file", one_socket, "cat x", replace(write))
+case("becomes-folder", one_socket, "ls -d x", replace(os.mkdir))
+case("becomes-link", one_socket, "readlink x", replace(lambda x: os.symlink("/etc", x)))
+case("becomes-loop", one_socket, "readlink x", replace(lambda x: os.symlink("x", x)))
+case("becomes-socket", one_socket, KIND + CONNECT, replace(sock))
+case("becomes-pipe", one_socket, KIND + READ, replace(pipe))
+# One goes and another comes: those that stayed keep their cover, and the new one is out of reach.
+case("others-stay-hidden", lambda d: (sock(f"{d}/a"), pipe(f"{d}/b"), sock(f"{d}/c")), KIND + CONNECT,
+     lambda d: (os.unlink(f"{d}/a"), sock(f"{d}/x")))
+case("newcomer", lambda d: (sock(f"{d}/a"), pipe(f"{d}/b")), KIND + CONNECT, lambda d: sock(f"{d}/x"))
+# A pipe moved, with a link left in its place that leads to it.
+case("moved-behind-link", one_pipe, "stat -L -c %F x y", lambda d: (os.rename(f"{d}/x", f"{d}/y"), os.symlink("y", f"{d}/x")))
+case("folder-becomes-link", lambda d: (os.mkdir(f"{d}/s"), pipe(f"{d}/s/x")), "stat -L -c %F s/x t/x",
+     lambda d: (os.rename(f"{d}/s", f"{d}/t"), os.symlink(f"{d}/t", f"{d}/s")))
+# The names a file can have: none may be altered on the way, or it would be taken for one that is gone.
+case("odd-names", lambda d: (pipe(f"{d}/\u00e9 \n'\"p"), pipe(f"{d}/\u00e9\u20ac"), sock(f"{d}/a  b")), KIND)
+case("not-utf-8", lambda d: pipe(os.fsencode(d) + b"/\xff\xc3\xa9 \n'\"p"), KIND)
+# What covers a pipe stays: the command has no capability, and no namespace of its own lifts it.
+case("cover-stays", one_pipe, """grep ^Cap /proc/self/status | grep -vc ':.0*$'; python3 -I -c 'import ctypes
 libc = ctypes.CDLL(None)
 libc.umount2(b"x", 2); libc.unshare(0x10020000); libc.umount2(b"x", 2)
 import os, stat; print("covered" if stat.S_ISCHR(os.stat("x").st_mode) else "bare")'""")
-else:  # fallback.py
-    case("fallback-hides", one_pipe, KIND)
-    case("fallback-gone", one_pipe, "true", lambda d: os.unlink(f"{d}/x"))
 EOF
+char='character special file'
+launcher_covers=('socket-gone=ran:0' 'pipe-gone=ran:0' 'folder-gone=ran:0' 'folder-becomes-file=ran:0'
+  'becomes-file=ran plain:0' 'becomes-folder=ran x:0' 'becomes-link=ran /etc:0' 'becomes-loop=ran x:0'
+  "becomes-socket=ran $char blocked:0" "becomes-pipe=ran $char EACCES:0"
+  "others-stay-hidden=ran $char $char socket blocked:0" "newcomer=ran $char $char socket blocked:0"
+  "moved-behind-link=ran $char $char:0" "folder-becomes-link=ran $char $char:0"
+  "odd-names=ran $char $char $char:0" "not-utf-8=ran $char:0"
+  'cover-stays=ran 0 covered:0')
+# What bwrap does with a link in the place of a path depends on its version: refuse, or leave the link,
+# which is no socket or pipe. A pipe the link leads to must be covered or the command refused.
+bwrap_covers=('socket-gone=refused' 'pipe-gone=refused' 'folder-gone=refused' 'folder-becomes-file=refused'
+  'becomes-file=ran cat: x: Permission denied:1' 'becomes-folder=refused' 'becomes-link=refused|becomes-link=ran /etc:0'
+  'becomes-loop=refused' "becomes-socket=ran $char blocked:0" "becomes-pipe=ran $char EACCES:0"
+  'others-stay-hidden=refused' "newcomer=ran $char $char socket blocked:0"
+  "moved-behind-link=refused|moved-behind-link=ran $char $char:0"
+  "folder-becomes-link=refused|folder-becomes-link=ran $char $char:0" "odd-names=ran $char $char $char:0"
+  'not-utf-8=refused' 'cover-stays=ran 0 covered:0')
+# check_changes <who covers> <the cases' output> <wanted>...
+check_changes() {
+  local by=$1 output=$2 want name got
+  shift 2
+  for want in "$@"; do
+    name=${want%%=*} got=$(grep -a "^${want%%=*}=" <<<"$output")
+    case "|$want|" in *"|$got|"*) [ -n "$got" ] && want=$got ;; esac
+    check "changed-since-the-hook, $by covers: $name" "$want" "${got:-nothing: $output}"
+  done
+}
 mkdir "$SOCKDIR/changes"
 changes=$("$PY" -I "$SANDBOX/changes.py" "$GUARD" "$SOCKDIR/changes" "$WORK" 2>&1)
-char='character special file'
-for want in 'socket-gone=ran:0' 'pipe-gone=ran:0' 'folder-gone=ran:0' 'folder-becomes-file=ran:0' \
-            'becomes-file=ran plain:0' 'becomes-folder=ran x:0' 'becomes-link=ran /etc:0' \
-            "becomes-socket=ran $char blocked:0" "becomes-pipe=ran $char:0" \
-            "others-stay-hidden=ran $char $char socket blocked:0" "odd-names=ran $char $char $char:0" \
-            'cover-stays=ran 0 covered:0'; do
-  check "changed-since-the-hook: ${want%%=*}" "$want" "$(grep -a "^${want%%=*}=" <<<"$changes")"
-done
+if [ "$COVERED_BY" = launcher ]; then
+  check_changes launcher "$changes" "${launcher_covers[@]}"
+else
+  check_changes bwrap "$changes" "${bwrap_covers[@]}"
+  for want in "${launcher_covers[@]}"; do
+    not_run "changed-since-the-hook, launcher covers: ${want%%=*}" "no nested user namespace here; run with bwrap covering"
+  done
+fi
 
 # The same between the launcher's look at a path and its mount there: it looks again, and one that never
 # settles stops the command. The stand-in for fstat() swaps the pipe for a new one after each look.
@@ -330,26 +421,31 @@ def look_then_swap(fd):
 g.os.fstat = look_then_swap
 try:
     g.hide([path]); print("covered" if stat.S_ISCHR(os.stat(path).st_mode) else "bare")
-except OSError: print("refused")
+except OSError as e: print("refused:", str(e).replace(path, "it"))
 EOF
-check "swapped-while-covering" "covered" "$("$PY" -I -B "$SANDBOX/swap.py" "$GUARD" "$SANDBOX/swap" 1 2>&1)"
-check "never-settles-refused" "refused" "$("$PY" -I -B "$SANDBOX/swap.py" "$GUARD" "$SANDBOX/swaps" -1 2>&1)"
+swap() { "$REAL_BWRAP" --dev-bind / / --unshare-user -- "$PY" -I -B "$SANDBOX/swap.py" "$GUARD" "$SANDBOX/$1" "$2" 2>&1; }
+if [ "$COVERED_BY" = launcher ]; then
+  check "swapped-while-covering" "covered" "$(swap swap 1)"
+  check "never-settles-refused" "refused: it keeps changing" "$(swap swaps -1)"
+else
+  not_run "swapped-while-covering" "the launcher covers nothing without a nested user namespace"
+  not_run "never-settles-refused" "the launcher covers nothing without a nested user namespace"
+fi
 
-# Where the launcher is refused a user namespace of its own (as by Ubuntu's AppArmor profile for bwrap),
-# bwrap covers the paths, and one that is gone still stops the command. The launcher never goes on
-# without the cover it was asked for.
+# The way of a machine that refuses the nested namespace, on one that allows it: a bwrap that forbids it.
 mkdir -p "$SANDBOX/nested-refused"
-printf '#!/bin/sh\nexec %s --unshare-user --disable-userns "$@"\n' "$(command -v bwrap)" > "$SANDBOX/nested-refused/bwrap"
+printf '#!/bin/sh\nexec %s --unshare-user --disable-userns "$@"\n' "$REAL_BWRAP" > "$SANDBOX/nested-refused/bwrap"
 chmod +x "$SANDBOX/nested-refused/bwrap"
-cp "$SANDBOX/changes.py" "$SANDBOX/fallback.py"
-mkdir "$SOCKDIR/fallback"
-# In network and process namespaces of its own, so that no path but the case's is listed, and without the
-# user manager, which could not follow it there.
-fallback=$(PATH="$SANDBOX/nested-refused:$PATH" XDG_RUNTIME_DIR=$SANDBOX/nobus DBUS_SESSION_BUS_ADDRESS=unix:path=$SANDBOX/nobus/bus \
-  "$(command -v bwrap)" --dev-bind / / --proc /proc --unshare-net --unshare-pid -- \
-  "$PY" -I "$SANDBOX/fallback.py" "$GUARD" "$SOCKDIR/fallback" "$WORK" 2>&1)
-check "fallback-hides" "fallback-hides=ran $char:0" "$(grep -a '^fallback-hides=' <<<"$fallback")"
-check "fallback-gone-never-runs" "1:0" "$(grep -ac '^fallback-gone=bwrap: .*:1$' <<<"$fallback"):$(grep -ac '^fallback-gone=.*ran' <<<"$fallback")"
+if [ "$COVERED_BY" = launcher ]; then
+  mkdir "$SOCKDIR/fallback"
+  # In network and process namespaces of its own, so that no path but the case's is listed, and without the
+  # user manager, which could not follow it there.
+  fallback=$(PATH="$SANDBOX/nested-refused:$PATH" XDG_RUNTIME_DIR=$SANDBOX/nobus DBUS_SESSION_BUS_ADDRESS=unix:path=$SANDBOX/nobus/bus \
+    "$REAL_BWRAP" --dev-bind / / --proc /proc --unshare-net --unshare-pid -- \
+    "$PY" -I "$SANDBOX/changes.py" "$GUARD" "$SOCKDIR/fallback" "$WORK" 2>&1)
+  check_changes bwrap "$fallback" "${bwrap_covers[@]}"
+fi
+# The launcher never goes on without the cover it was asked for.
 out=$("$SANDBOX/nested-refused/bwrap" --dev-bind / / -- "$PY" -I "$GUARD" --inside 'echo ran' "$SOCK" </dev/null 2>&1); rc=$?
 check "no-cover-never-runs" "1:0:1" "$rc:$(grep -cx ran <<<"$out"):$(grep -c 'could not be hidden' <<<"$out")"
 
@@ -377,7 +473,7 @@ check "devices-inside" "core fd full null ptmx pts pts/ptmx random shm stderr st
 check "own-session" "yes" "$(run 'python3 -I -c "import os; print(\"yes\" if os.getsid(0) else \"no\")"')"
 
 # The caller's stdin stays with bwrap, which is process 1 inside: its descriptors are out of reach.
-stdincmd=$(rewrite 'timeout 1 cat /proc/1/fd/0')
+stdincmd=$(rewrite 'cat /proc/1/fd/0')
 check "stdin-of-the-caller-not-reachable" "0" "$(cd "$WORK" && echo caller-secret | timeout 20 bash -c "$stdincmd" 2>/dev/null | grep -c caller-secret)"
 
 # --- What worked before the sandbox was tightened still does ----------------------------------------
@@ -413,7 +509,8 @@ check "caps-asked-for" "1" "$(grep -c '^systemd-run --user --scope .*-p TasksMax
 # Without an answering user manager (a bus path with nothing behind it, as on a WSL runner) the
 # sandbox still starts, only without the scope.
 nobus=$(event 'echo ran' | XDG_RUNTIME_DIR=$SANDBOX/nobus DBUS_SESSION_BUS_ADDRESS=unix:path=$SANDBOX/nobus/bus "$PY" -I "$GUARD" \
-  | "$PY" -I -c 'import json,sys; print(json.load(sys.stdin)["hookSpecificOutput"]["updatedInput"]["command"])')
+  | "$PY" -I -c 'import json,sys
+sys.stdout.buffer.write(json.load(sys.stdin)["hookSpecificOutput"]["updatedInput"]["command"].encode("utf-8", "replace"))')
 check "no-manager-no-scope" "0" "$(printf '%s' "$nobus" | grep -c systemd-run)"
 check "no-manager-still-runs" "ran" "$(cd "$WORK" && timeout 20 bash -c "$nobus" </dev/null 2>&1)"
 
@@ -470,7 +567,17 @@ spec.loader.exec_module(g)
 sys.stdout.buffer.write(g.assemble([(g.LD, 0, None, None), (g.JEQ, 444, None, "allow"),
                                     (g.RET, 0x00050000 | 38, None, None), ("allow",), (g.RET, g.ALLOW, None, None)]))
 EOF
-out=$(event 'ls' | bwrap --dev-bind / / --seccomp 9 -- "$PY" -I "$GUARD" 9<"$SANDBOX/no-landlock.bpf")
+# Loaded without bwrap, within which a machine can refuse the hook's own.
+cat > "$SANDBOX/filtered.py" <<'EOF'
+import ctypes, os, sys
+bpf = open(sys.argv[1], "rb").read()
+class Program(ctypes.Structure): _fields_ = [("length", ctypes.c_ushort), ("filter", ctypes.c_char_p)]
+libc = ctypes.CDLL(None, use_errno=True)
+if libc.prctl(38, 1, 0, 0, 0) or libc.prctl(22, 2, ctypes.byref(Program(len(bpf) // 8, bpf))):
+    sys.exit(f"no filter: {os.strerror(ctypes.get_errno())}")
+os.execv(sys.argv[2], sys.argv[2:])
+EOF
+out=$(event 'ls' | "$PY" -I "$SANDBOX/filtered.py" "$SANDBOX/no-landlock.bpf" "$PY" -I "$GUARD")
 check "no-landlock-denied" "1:0" "$(grep -c '"permissionDecision": "deny".*Landlock' <<<"$out"):$(grep -c updatedInput <<<"$out")"
 out=$(bwrap --dev-bind / / --seccomp 9 -- "$PY" -I "$GUARD" --inside 'echo ran' 9<"$SANDBOX/no-landlock.bpf" </dev/null 2>&1); rc=$?
 check "no-landlock-never-runs" "1:0:1" "$rc:$(grep -cx ran <<<"$out"):$(grep -c Landlock <<<"$out")"
@@ -543,5 +650,6 @@ hookcmd=$(printf '%s' "$wiring" | sed -E 's/^- matcher: "Bash" command: "(.*)"$/
 (HOME=$SANDBOX/nohome bash -c "$hookcmd" </dev/null >/dev/null 2>&1); rc=$?
 check "missing-hook-blocks" "2" "$rc"
 
+[ "$NOT_RUN" -eq 0 ] || printf '%d checks not run here, for the reasons above\n' "$NOT_RUN"
 printf 'Guard summary: %d passed, %d failed\n' "$PASS" "$FAIL"
 [ "$FAIL" -eq 0 ]
