@@ -36,4 +36,6 @@ Claude Code 2.1.354, Opus, three runs per case, `--ablation none` (with the plug
   carries the file. Only that case was run again.
 - `debugging-contextual` had the same fault. With the evidence in the prompt it still failed: the model diagnosed a bug that was
   one item in a list without the skill. The skill's description now covers that, and all five cases were run again.
-- `testing-negative` is open. The skill correctly stayed out, but the judge failed the answer for going beyond an explanation.
+- `testing-negative` is open: it failed again in all three runs on 6.2.0. The skill correctly stays out each time, so routing works. The judge
+  fails the answer because it also names what the test does not cover and suggests a test for it. The prompt asks what the test covers, so
+  either the prompt or that criterion has to change.
