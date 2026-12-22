@@ -71,7 +71,7 @@ these hooks do before you turn them on, and delete the entries you don't want:
 |---|---|---|
 | `agent-model-guard.py` | names each subagent after its model and effort, and corrects a contradicting `model` | the spawn request |
 | `agents-skills-sync.py` | links enabled plugins' skills into `~/.agents/skills` and a project's `.agents/skills` | links it made itself, in a project's `.opencode/plugins` too when a plugin the project enables ships an OpenCode file, which OpenCode then runs as code, and one marked block in its `.git/info/exclude` |
-| `codex-agents-sync.py` | where Codex is installed, generates Codex agents from yours, on Codex's own default model unless `CODEX_AGENTS_MODEL` names one (export it in your shell profile, so that syncs started by other harnesses see it too) | the files it generated in `~/.codex/agents/`; it reports one of yours with the same name and leaves it |
+| `codex-agents-sync.py` | where Codex is installed, generates Codex agents from yours, on Codex's own default model unless `CODEX_AGENTS_MODEL` names one (export it in your shell profile, so that syncs started by other harnesses see it too); where Antigravity is, the same for it with `AGY_AGENTS_MODEL`, without the workers that differ only in model and effort, since its agents have no effort setting | the files it generated in `~/.codex/agents/` and `~/.gemini/config/agents/`; it reports one of yours with the same name and leaves it |
 | `hermes-soul-sync.py` | keeps Hermes' copy of the working agreement | `~/.hermes/SOUL.md` |
 | `agent-tools-update-check.py` | once a day, updates every marketplace, every user plugin and the `tools.sh` servers you installed | the network; **it installs new third-party code unattended** |
 | `setup-research.py` | once a week, downloads public changelogs into a digest and, once you agree to a pass, has the agent propose changes to your setup from it | the network; the digest is text from other people |
@@ -100,18 +100,32 @@ approvals and the workspace sandbox on. The OpenCode file hides claude.ai skills
 For OpenCode, copy `setup/opencode/plugins/agents-sync.js` to `~/.config/opencode/plugins/`: it runs the same skill sync when
 OpenCode opens a folder.
 
+For Antigravity, merge [`setup/antigravity/hooks.json`](../setup/antigravity/hooks.json) into `~/.gemini/config/hooks.json`. This
+keeps the hooks you have there, and it can be repeated:
+
+```bash
+mkdir -p ~/.gemini/config
+touch ~/.gemini/config/hooks.json
+jq -s add ~/.gemini/config/hooks.json setup/antigravity/hooks.json > ~/.gemini/config/hooks.json.new &&
+  mv ~/.gemini/config/hooks.json.new ~/.gemini/config/hooks.json
+```
+
+It starts the same sync in the background when a session begins, so what it links shows from the session's second message.
+Antigravity ignores the links in a project's `.agents/skills`, because they lead out of the project: the skills of a plugin
+that only a project enables reach the other harnesses, not this one.
+
 To undo Advanced:
 
 1. In `~/.claude/settings.json`, remove the `hooks` entries and environment variables you merged, the
    `mcp__session-control__after_turn` permission, and `session-control@necturalabs`, `sysres@necturalabs` and `necturalabs@necturalabs` with their marketplace entry if you are dropping those too. Do this first, or the next session syncs
    again.
-2. Delete the files you copied into `~/.claude/hooks`, `~/.claude/agents` and `~/.agents/bin`, and OpenCode's
-   `plugins/agents-sync.js`.
+2. Delete the files you copied into `~/.claude/hooks`, `~/.claude/agents` and `~/.agents/bin`, OpenCode's
+   `plugins/agents-sync.js`, and the `agents-sync` entry in `~/.gemini/config/hooks.json`.
 3. Delete what the hooks made:
    - the links in `~/.agents/skills` that point into `~/.claude/plugins`, and `~/.agents/skills/.agents-skills-sync.json`;
    - in each project you opened, the same kind of links in `.agents/skills` and `.opencode/plugins`, and the marked block in
      `.git/info/exclude`;
-   - the generated agents in `~/.codex/agents` (each carries the hook's marker);
+   - the generated agents in `~/.codex/agents` and `~/.gemini/config/agents` (each carries the hook's marker);
    - `~/.hermes/SOUL.md`, if you use Hermes and want your own back, with the sync's files beside it;
    - `~/.local/state/agentic-setup-public` and `~/.cache/explore-readonly-guard`.
 
@@ -236,7 +250,7 @@ bash scripts/install.sh --global-agents [<file>]      # default: instructions/gl
 bash scripts/install.sh --global-agents <file> --replace-global
 ```
 
-The Codex and OpenCode rows apply only where that harness is installed; the run says which it left out.
+The Codex, OpenCode and Antigravity rows apply only where that harness is installed; the run says which it left out.
 
 | Path | What it becomes | Why |
 |---|---|---|
@@ -244,14 +258,18 @@ The Codex and OpenCode rows apply only where that harness is installed; the run 
 | `<prefix>/.claude/CLAUDE.md` | Regular file containing exactly `@~/.agents/AGENTS.md` | Claude Code's `AGENTS.md` discovery walks the working directory's ancestors, so it never reaches a user-scope file; the import is what loads it. Verified on 2.1.278: a `CLAUDE.md` import resolves both `@~/…` and absolute paths. Delete this once native user-scope loading lands. |
 | `<codex home>/AGENTS.md` | Symlink to the canonical file | Codex reads `$CODEX_HOME/AGENTS.md` through its own code path. Linking rather than copying is what keeps one maintained source instead of two that drift. |
 | `<opencode config>/AGENTS.md` | Symlink to the canonical file | OpenCode (2.1.4) reads `~/.config/opencode/AGENTS.md` (`$XDG_CONFIG_HOME/opencode`) and otherwise falls back to `~/.claude/CLAUDE.md`, whose import line it does not follow. |
+| `<prefix>/.gemini/config/AGENTS.md` | Symlink to the canonical file | Antigravity (1.6.1) reads `AGENTS.md` and `GEMINI.md` in `~/.gemini/config` and in `~/.gemini`, all of them. A link at any of the four counts as done; another file of yours there loads too, so the run names it and leaves it. |
 
-**The policy lives in no harness's directory.** Claude Code, Codex and OpenCode are peer consumers
+Antigravity cuts a rules file after 24,000 bytes and tells the model how much is missing. The agreement here is about 6,000;
+if yours grows past the limit, `doctor.sh` warns, and moving detail into `policy/` modules fixes it.
+
+**The policy lives in no harness's directory.** Claude Code, Codex, OpenCode and Antigravity are peer consumers
 of one neutral file, each reached through its own adapter, so adding a harness means adding an
 adapter rather than relocating the policy. Hermes is the exception: its only global slot is
 `~/.hermes/SOUL.md`, a file Hermes may write, so it gets a separate copy, not a link. There is no `~/.claude/AGENTS.md` in
 this layout.
 
-**Only the Codex and OpenCode adapters are symlinks.** The canonical file and the Claude
+**Only the Codex, OpenCode and Antigravity adapters are symlinks.** The canonical file and the Claude
 adapter must both be regular files. A symlink at either is a conflict even when the bytes behind
 it are exactly what would have been written, because the point of copying the canonical policy is
 that nothing outside the user's own file decides what loads on every task — a link into a
@@ -292,18 +310,19 @@ Refusal rules, all of which hold with `--dry-run` and without it:
 `doctor.sh` reports the same surface read-only: whether a canonical policy exists at
 `~/.agents/AGENTS.md` and is a regular file rather than a symlink, whether `CLAUDE.md` is a
 regular file holding exactly the neutral import, whether the Codex file resolves to the canonical
-one or has become a separate copy, and whether an override is shadowing it. It never repairs any
-of them.
+one or has become a separate copy, and whether an override is shadowing it. For Antigravity it
+says which file leads to the policy, which others load beside it, and whether the policy is over the size
+limit. It never repairs any of them.
 
 ### Remove the agreement
 
 `uninstall.sh` leaves it alone, since you may have edited it. These commands take it out. They keep a `CLAUDE.md` with anything of
-your own in it, remove the Codex and OpenCode files only where they lead to it, and move the agreement instead of deleting it:
+your own in it, remove the Codex, OpenCode and Antigravity files only where they lead to it, and move the agreement instead of deleting it:
 
 ```bash
 if [ "$(cat ~/.claude/CLAUDE.md)" = '@~/.agents/AGENTS.md' ]; then rm ~/.claude/CLAUDE.md
 else echo 'CLAUDE.md has more in it: delete the line @~/.agents/AGENTS.md by hand'; fi
-for link in ~/.codex/AGENTS.md ~/.config/opencode/AGENTS.md; do if [ "$link" -ef ~/.agents/AGENTS.md ]; then rm "$link"; fi; done
+for link in ~/.codex/AGENTS.md ~/.config/opencode/AGENTS.md ~/.gemini/{,config/}{AGENTS,GEMINI}.md; do if [ "$link" -ef ~/.agents/AGENTS.md ]; then rm "$link"; fi; done
 mkdir -p ~/agreement-removed && mv ~/.agents/AGENTS.md ~/.agents/policy ~/agreement-removed/
 ```
 

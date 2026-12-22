@@ -2,10 +2,11 @@
 
 Each Claude agent becomes a Codex TOML with the effort mapped, the worker's tier stated and its
 preloaded skills named; no model is named unless CODEX_AGENTS_MODEL is set; agents that lean on a
-Claude-only feature are skipped; a file is rewritten only when its content changes, and a file the
-hook did not make is never touched; the user setup is left alone without Codex; both modes run
-against a sandbox home or project, never the real ~/.codex; and every agent this repository ships
-converts.
+Claude-only feature are skipped; for Antigravity each becomes a Markdown agent with its tools
+translated, and the workers that differ only in tier and effort are skipped; a file is rewritten
+only when its content changes, and a file the hook did not make is never touched; a harness that is
+not there gets nothing; both modes run against a sandbox home or project, never the real one; and
+every agent this repository ships converts.
 """
 
 import importlib.util
@@ -26,6 +27,7 @@ sys.dont_write_bytecode = True  # the suite never writes inside scripts/ or test
 # The caller's own settings must not decide what these tests see.
 os.environ.pop("CODEX_AGENTS_MODEL", None)
 os.environ.pop("CODEX_HOME", None)
+os.environ.pop("AGY_AGENTS_MODEL", None)
 _spec = importlib.util.spec_from_file_location("codex_agents_sync", SCRIPT)
 sync = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(sync)
@@ -161,6 +163,64 @@ class Convert(unittest.TestCase):
         self.assertIsNone(sync.convert(hooked))
 
 
+def agy_of(text: str) -> tuple[dict[str, str], str]:
+    """Convert one agent file for Antigravity; return its frontmatter by key, and its body."""
+    converted = sync.convert_agy(text)
+    assert converted is not None
+    head, _, body = converted[1].removeprefix(f"---\n{sync.MARKER}").partition("\n---\n")
+    return dict(line.split(": ", 1) for line in head.splitlines()), body
+
+
+class ConvertForAntigravity(unittest.TestCase):
+    def test_the_whole_file(self):
+        self.assertEqual(
+            sync.convert_agy(AGENT.replace("- raster-art", "- plugin:raster-art")),
+            (
+                "capture-checker",
+                f"---\n{sync.MARKER}name: capture-checker\n"
+                f'description: "{DESCRIPTION}"\n'
+                "tools: [read_file, run_command, manage_task]\n"
+                "mainAgent: false\nsubagent: true\n---\n\n"
+                "Load these skills before you start: `game-capture`, `raster-art`.\n\n"
+                "Look at every frame.\n",
+            ),
+        )
+
+    def test_tools(self):
+        everything = "[read_file, edit_file, write_file, run_command, manage_task, search_web]"
+        for listed, tools in (
+            ("tools: Read, Grep, Glob, WebFetch, SendMessage\n", "[read_file, search_web]"),
+            ("tools:\n  - Read\n  - Bash(git diff:*)\n", "[read_file, run_command, manage_task]"),
+            ('tools: ["Read", "Write"]\n', "[read_file, write_file]"),
+            ("tools: Read, mcp__server__*\n", "[read_file]"),
+            ("tools: mcp__server__Write\n", "[]"),
+            ("", everything),
+            ("tools: '*'\n", everything),
+            ("disallowedTools: Write, Edit\n", "[read_file, run_command, manage_task, search_web]"),
+        ):
+            with self.subTest(listed=listed):
+                agent, _ = agy_of(AGENT.replace("tools: Read, Bash\n", listed))
+                self.assertEqual(agent["tools"], tools)
+
+    def test_a_model_is_named_only_when_the_user_sets_one(self):
+        self.assertNotIn("model", agy_of(AGENT)[0])
+        with unittest.mock.patch.dict(os.environ, {"AGY_AGENTS_MODEL": "mine"}):
+            self.assertEqual(agy_of(AGENT)[0]["model"], '"mine"')
+
+    def test_a_description_beyond_the_basic_plane_stays_valid_yaml(self):
+        agent, _ = agy_of(AGENT.replace(DESCRIPTION, "Checks \U0001f3ae capture."))
+        self.assertEqual(agent["description"], '"Checks \U0001f3ae capture."')
+
+    def test_what_only_claude_runs_and_bare_workers_are_skipped(self):
+        for before, after in (
+            ("model: sonnet", "model: fable"),
+            ("model: sonnet\n", "model: haiku\nhooks:\n  PreToolUse:\n    - x\n"),
+            (DESCRIPTION, "Delegated worker (Sonnet) at high effort, for steps."),
+        ):
+            with self.subTest(after=after):
+                self.assertIsNone(sync.convert_agy(AGENT.replace(before, after)))
+
+
 class Sync(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(dir=os.environ.get("RUNNER_TEMP") or None)
@@ -275,6 +335,55 @@ class Sync(unittest.TestCase):
                 self.assertFalse((self.root / ".codex").exists())
                 self.assertFalse((self.root / "no-codex").exists())
 
+    def install_agy(self) -> Path:
+        home = self.root / ".gemini" / "config"
+        home.mkdir(parents=True)
+        return home
+
+    def test_antigravity_gets_the_agents_whether_or_not_codex_is_there(self):
+        target = self.install_agy() / "agents" / "capture-checker.md"
+        first = self.run_cli("--global")
+        self.assertEqual(
+            (first.returncode, first.stdout),
+            (0, "codex-agents-sync: wrote capture-checker for Antigravity\n"),
+        )
+        self.assertFalse((self.root / ".codex").exists())
+        before = target.stat().st_mtime_ns
+        self.install_codex()
+        self.assertEqual(
+            self.run_cli("--global").stdout, "codex-agents-sync: wrote capture-checker\n"
+        )
+        self.assertEqual(self.run_cli("--global").stdout, "")
+        self.assertEqual(target.stat().st_mtime_ns, before)
+
+    def test_an_antigravity_agent_of_the_users_is_left_alone_and_reported_once(self):
+        agents = self.install_agy() / "agents"
+        mine = "---\nname: capture-checker\ndescription: mine\n---\n"
+        for path in ("capture-checker.md", "capture-checker/agent.md"):
+            with self.subTest(path=path):
+                target = agents / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(mine, encoding="utf-8")
+                result = self.run_cli("--global")
+                self.assertEqual(result.returncode, 0)
+                self.assertIn(f"left {target}", result.stdout)
+                self.assertNotIn("wrote", result.stdout)
+                self.assertEqual(target.read_text(encoding="utf-8"), mine)
+                self.assertEqual([p for p in agents.rglob("*.md")], [target])
+                self.assertEqual(self.run_cli("--global").stdout, "")
+                target.unlink()
+
+    def test_project_mode_writes_antigravity_agents_only_where_the_user_has_it(self):
+        project = self.root / "proj"
+        (project / ".claude" / "agents").mkdir(parents=True)
+        (project / ".claude" / "agents" / "a.md").write_text(AGENT, encoding="utf-8")
+        self.assertEqual(self.run_cli("--project", str(project)).returncode, 0)
+        self.assertFalse((project / ".agents").exists())
+        home = self.install_agy()
+        self.assertEqual(self.run_cli("--project", str(project)).returncode, 0)
+        self.assertTrue((project / ".agents" / "agents" / "capture-checker.md").is_file())
+        self.assertFalse((home / "agents").exists())
+
     def test_codex_home_is_where_the_user_setup_goes(self):
         home = self.root / "codex home"
         home.mkdir()
@@ -288,6 +397,8 @@ class Sync(unittest.TestCase):
         result = self.run_cli("--global")
         self.assertEqual(result.returncode, 1)
         self.assertIn("bad.md: no name or description", result.stderr)
+        self.install_agy()
+        self.assertEqual(self.run_cli("--global").stderr, result.stderr)  # named once for both
         self.assertTrue((self.root / ".codex" / "agents" / "capture-checker.toml").is_file())
 
     def test_a_mode_is_required(self):
@@ -310,6 +421,21 @@ class ShippedAgents(unittest.TestCase):
             self.assertTrue(agent["developer_instructions"].strip())
             names.add(name)
         self.assertLessEqual({"source-verifier", "researcher"}, names)
+
+    def test_the_shipped_agents_with_a_role_of_their_own_reach_antigravity(self):
+        texts = [src.read_text(encoding="utf-8") for src in sorted(SHIPPED.glob("*.md"))]
+        converted = [sync.convert_agy(text) for text in texts]
+        self.assertEqual(
+            [agent[0] for agent in converted if agent],
+            [
+                "app-user-simulator",
+                "app-visual-auditor",
+                "frontend-ux-reviewer",
+                "frontend-visual-reviewer",
+                "researcher",
+                "source-verifier",
+            ],
+        )
 
     def test_a_shipped_agent_with_skills_tells_codex_to_load_them(self):
         agent = toml_of((SHIPPED / "app-visual-auditor.md").read_text(encoding="utf-8"))

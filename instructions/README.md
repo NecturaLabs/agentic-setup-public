@@ -23,6 +23,6 @@ bash scripts/install.sh --global-agents
 ```
 
 This copies `global-agents.md` to `~/.agents/AGENTS.md` and `policy/` to `~/.agents/policy/`, creates the Claude Code adapter
-`~/.claude/CLAUDE.md` (`@~/.agents/AGENTS.md`) and, where Codex or OpenCode is installed, links `~/.codex/AGENTS.md` or
-`~/.config/opencode/AGENTS.md` to the policy. It links no skill. It refuses to overwrite anything it does not recognise (`--replace-global` backs the old file up first). See
+`~/.claude/CLAUDE.md` (`@~/.agents/AGENTS.md`) and, where Codex, OpenCode or Antigravity is installed, links `~/.codex/AGENTS.md`,
+`~/.config/opencode/AGENTS.md` or `~/.gemini/config/AGENTS.md` to the policy. It links no skill. It refuses to overwrite anything it does not recognise (`--replace-global` backs the old file up first). See
 [docs/installation.md](../docs/installation.md).

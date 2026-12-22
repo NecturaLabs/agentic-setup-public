@@ -1,4 +1,4 @@
-// Runs Claude Code's skill, Codex agent and SOUL syncs (~/.claude/hooks/agents-sync-run.sh) when OpenCode opens
+// Runs Claude Code's skill, agent and SOUL syncs (~/.claude/hooks/agents-sync-run.sh) when OpenCode opens
 // a directory, so its shared and per-project skills never wait for a Claude Code session. It runs
 // before setup returns, so the links exist when OpenCode reads its skills.
 import { execFileSync } from 'node:child_process';

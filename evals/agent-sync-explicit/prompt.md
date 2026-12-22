@@ -7,4 +7,4 @@ runs: 3
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-Run the agent sync now so Codex, OpenCode and Hermes pick up the plugins I just enabled.
+Run the agent sync now so Codex, OpenCode, Hermes and Antigravity pick up the plugins I just enabled.

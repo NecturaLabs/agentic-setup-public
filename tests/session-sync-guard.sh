@@ -2,8 +2,9 @@
 # Asserts what setup/claude/scripts/agent-tools-update-check.py, scripts/update-agent-tools.sh and
 # agents-sync-run.sh promise: the updater updates only user-scope plugins and fails when it cannot,
 # starts at most once a day and never blocks, and the run wrapper hands the directory to
-# the skill sync as Claude Code's hook input, also runs the Codex agents and SOUL syncs, and always
-# exits 0.
+# the skill sync as Claude Code's hook input, also runs the agents and SOUL syncs, and always exits 0;
+# and that Antigravity's SessionStart hook in setup/antigravity runs it for the session's project without
+# holding the start, and merges into a hooks.json as docs/installation.md says.
 set -uo pipefail
 
 SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -49,6 +50,44 @@ check "run: also runs the SOUL sync" "soul" "$(cat "$SANDBOX/soul")"
 check "run: also runs the Codex agents sync for the user setup" "--global" "$(head -1 "$SANDBOX/codex")"
 (cd "$D" && HOME="$H" AGENTS_SYNC_LOG="$SANDBOX/sync.log" sh "$RUN")
 check "run: defaults to the current directory" "$D" "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["cwd"])' "$SANDBOX/sync-input")"
+
+# Antigravity's hook, run as Antigravity runs it: `sh -c` in the hooks.json folder, JSON on stdin.
+AGY_HOOKS=$REPO_ROOT/setup/antigravity/hooks.json
+G="$H/.gemini/config"
+mkdir -p "$G"
+cp "$RUN" "$H/.claude/hooks/"
+printf '#!/bin/sh\nsleep 2\ncat > "%s/sync-input"\n' "$SANDBOX" > "$H/.claude/hooks/agents-skills-sync.py"
+agy_command=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["agents-sync"]["SessionStart"][0]["command"])' "$AGY_HOOKS")
+agy_hook() {
+  rm -f "$SANDBOX/sync-input"
+  start=$(date +%s)
+  agy_out=$(cd "$G" && printf '%s' "$1" | HOME="$H" AGENTS_SYNC_LOG="$SANDBOX/sync.log" sh -c "$agy_command")
+  agy_rc=$? agy_took=$(( $(date +%s) - start ))
+  for _ in $(seq 50); do [ ! -s "$SANDBOX/sync-input" ] || break; sleep 0.1; done
+  agy_dir=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["cwd"])' "$SANDBOX/sync-input")
+}
+quoted=$(python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$D")
+agy_hook "{\"workspacePaths\": [\"/elsewhere\"], \"cwd\": $quoted}"
+check "antigravity: answers with an empty JSON object" "0 {}" "$agy_rc $agy_out"
+check "antigravity: does not wait for the sync" "yes" "$([ "$agy_took" -le 1 ] && echo yes || echo no)"
+check "antigravity: syncs the session's directory" "$D" "$agy_dir"
+agy_hook "{\"workspacePaths\": [$quoted]}"
+check "antigravity: without cwd, the first workspace" "$D" "$agy_dir"
+agy_hook 'not json'
+check "antigravity: unreadable input still answers and syncs" "0 {} $H" "$agy_rc $agy_out $agy_dir"
+
+# The merge step, taken from the page: it keeps the user's hooks and is safe to repeat.
+merge=$(sed -n '/^touch .*hooks\.json$/,/^```$/p' "$REPO_ROOT/docs/installation.md" | grep -v '^```')
+merge_hooks() { (cd "$REPO_ROOT" && HOME="$H" bash -c "$merge"); }
+hooks_named() { python3 -c 'import json,sys; print(" ".join(sorted(json.load(open(sys.argv[1])))))' "$G/hooks.json"; }
+merge_hooks
+check "antigravity: the merge makes a missing hooks.json" "agents-sync" "$(hooks_named)"
+printf '{"mine": {"Stop": []}}\n' > "$G/hooks.json"
+merge_hooks; merge_hooks
+check "antigravity: the merge keeps the user's hooks" "agents-sync mine" "$(hooks_named)"
+printf '{broken\n' > "$G/hooks.json"
+merge_hooks 2>/dev/null
+check "antigravity: the merge leaves a file it cannot read" "{broken" "$(cat "$G/hooks.json")"
 
 # The real updater, run from a copy of the checkout whose tools.sh only records its arguments, with
 # a stand-in claude and nothing else of the machine's on PATH.

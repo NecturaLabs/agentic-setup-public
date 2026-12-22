@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""SessionStart hook: keep ~/.agents/skills, the skill root Codex, OpenCode and Hermes read, linked
-to the skills of the plugins Claude Code has enabled at user scope, at their installed version. A
+"""SessionStart hook: keep ~/.agents/skills, the skill root Codex, OpenCode, Hermes and Antigravity read,
+linked to the skills of the plugins Claude Code has enabled at user scope, at their installed version. A
 plugin update moves its install path to a new versioned cache folder, so hand-made links fall
 behind it; this hook relinks them the next session.
 
 In a project whose .claude/settings.json or settings.local.json enables plugins that are off at
-user scope, it does the same in <project>/.agents/skills, which those harnesses read per project.
+user scope, it does the same in <project>/.agents/skills, which those harnesses read per project (Antigravity
+ignores these links, because it follows none that leads out of the project).
 Such a plugin that also ships an OpenCode plugin file (.opencode/plugins/index or <plugin name>,
 .js or .ts) gets <project>/.opencode/plugins/<plugin name>.js or .ts linked to it. Every project link
 is listed in one managed block of git's info/exclude, so the project's tree stays clean.
@@ -460,7 +461,7 @@ def main():
     finally:
         signal.alarm(0)
     if lines:
-        print("agents-skills-sync (plugin skills for Codex, OpenCode and Hermes)" + (", dry run, nothing changed:" if DRY_RUN else ":"))
+        print("agents-skills-sync (plugin skills for Codex, OpenCode, Hermes and Antigravity)" + (", dry run, nothing changed:" if DRY_RUN else ":"))
         for line in lines[:MAX_LINES]:
             print(f"- {line}")
         if len(lines) > MAX_LINES:

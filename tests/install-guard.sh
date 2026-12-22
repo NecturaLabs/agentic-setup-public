@@ -177,7 +177,7 @@ policy_snapshot() {
   # Every instruction file and backup under the sandbox home, with content, so any silent rewrite
   # shows up as a diff rather than as a passing test.
   find "$1" \( -name 'AGENTS.md' -o -name 'AGENTS.override.md' -o -name 'CLAUDE.md' \
-    -o -name 'CLAUDE.local.md' -o -name '*.backup-*' \) -printf '%y %p ' -exec cat {} \; 2>/dev/null | sort
+    -o -name 'GEMINI.md' -o -name 'CLAUDE.local.md' -o -name '*.backup-*' \) -printf '%y %p ' -exec cat {} \; 2>/dev/null | sort
 }
 backup_count() { find "$1" -name '*.backup-*' 2>/dev/null | wc -l | tr -d ' '; }
 
@@ -268,6 +268,64 @@ check "allornothing-opencode-writes-nothing" "$snap" "$(policy_snapshot "$H")"
 bash "$INSTALL" --prefix "$H" --global-agents --replace-global >/dev/null 2>&1
 check "replace-global-opencode-relinked" "$H/.agents/AGENTS.md" "$(readlink -f -- "$H/.config/opencode/AGENTS.md" 2>/dev/null)"
 check "replace-global-backup-keeps-opencode-rules" "MY OPENCODE RULES" "$(cat "$H"/.config/opencode/AGENTS.md.backup-* 2>/dev/null | head -1)"
+
+# 17c. Antigravity: its config folder gets the link, and a file of the user's own there follows the
+#      same rules. It loads all four of these files, so a right link at any of them is enough, and
+#      another file beside it is named and kept.
+H=$(new_home)
+mkdir -p "$H/.gemini/config"
+agy_link() { readlink -- "$H/.gemini/$1" 2>/dev/null || printf 'no link'; }
+agy_doctor() { bash "$DOCTOR" --prefix "$H" 2>&1 | grep -c "$1"; }
+check "doctor-agy-without-agreement-is-info" "1 0" "$(agy_doctor 'info.*Antigravity has no global') $(agy_doctor 'warn.*Antigravity')"
+snap=$(policy_snapshot "$H")
+bash "$INSTALL" --prefix "$H" --global-agents --dry-run >/dev/null 2>&1
+check "agy-dry-run-writes-nothing" "$snap" "$(policy_snapshot "$H")"
+bash "$INSTALL" --prefix "$H" --global-agents >/dev/null 2>&1
+check "bootstrap-agy-adapter-is-link" "$H/.agents/AGENTS.md" "$(agy_link config/AGENTS.md)"
+check "doctor-agy-reads-policy" "1 0" "$(agy_doctor 'ok.*Antigravity reads the canonical') $(agy_doctor 'warn.*Antigravity')"
+snap=$(policy_snapshot "$H")
+bash "$INSTALL" --prefix "$H" --global-agents >/dev/null 2>&1
+check "bootstrap-agy-idempotent" "0 $snap" "$? $(policy_snapshot "$H")"
+printf 'MY GEMINI RULES\n' > "$H/.gemini/GEMINI.md"
+out=$(bash "$INSTALL" --prefix "$H" --global-agents 2>/dev/null)
+check "agy-second-file-is-named" "1" "$(printf '%s\n' "$out" | grep -c "$H/.gemini/GEMINI.md also loads in Antigravity")"
+check "agy-second-file-is-kept" "MY GEMINI RULES" "$(cat "$H/.gemini/GEMINI.md")"
+check "doctor-agy-names-second-file" "1 0" "$(agy_doctor "info.*$H/.gemini/GEMINI.md loads in Antigravity") $(agy_doctor 'warn.*Antigravity')"
+# Antigravity cuts a rules file after 24,000 bytes.
+head -c 24000 /dev/zero | tr '\0' x > "$H/.agents/AGENTS.md"
+check "doctor-agy-policy-at-the-limit" "0" "$(agy_doctor 'warn.*Antigravity cuts')"
+printf x >> "$H/.agents/AGENTS.md"
+check "doctor-agy-policy-over-the-limit" "1" "$(agy_doctor 'warn.*Antigravity cuts')"
+
+H=$(new_home)
+mkdir -p "$H/.gemini/config"
+ln -s "$H/.agents/AGENTS.md" "$H/.gemini/GEMINI.md"
+bash "$INSTALL" --prefix "$H" --global-agents >/dev/null 2>&1
+check "agy-link-elsewhere-counts" "0 no link" "$? $(agy_link config/AGENTS.md)"
+check "doctor-agy-link-elsewhere-counts" "1" "$(agy_doctor 'ok.*Antigravity reads the canonical')"
+
+H=$(new_home)
+mkdir -p "$H/.gemini/config"
+printf 'MY ANTIGRAVITY RULES\n' > "$H/.gemini/config/AGENTS.md"
+snap=$(policy_snapshot "$H")
+bash "$INSTALL" --prefix "$H" --global-agents >/dev/null 2>&1
+check "allornothing-agy-exit" "1" "$?"
+check "allornothing-agy-writes-nothing" "$snap" "$(policy_snapshot "$H")"
+bash "$INSTALL" --prefix "$H" --global-agents --replace-global >/dev/null 2>&1
+check "replace-global-agy-relinked" "$H/.agents/AGENTS.md" "$(agy_link config/AGENTS.md)"
+check "replace-global-backup-keeps-agy-rules" "MY ANTIGRAVITY RULES" "$(cat "$H"/.gemini/config/AGENTS.md.backup-* 2>/dev/null | head -1)"
+rm "$H/.gemini/config/AGENTS.md"
+check "doctor-agy-missing-link-warns" "1" "$(agy_doctor 'warn.*Antigravity does not load it')"
+
+# 17d. The removal steps on the installation page take out what the install made and nothing else.
+H=$(new_home)
+mkdir -p "$H/.config/opencode" "$H/.gemini/config"
+HOME=$H env -u CODEX_HOME -u XDG_CONFIG_HOME bash "$INSTALL" --global-agents >/dev/null 2>&1
+printf 'MY GEMINI RULES\n' > "$H/.gemini/GEMINI.md"
+removal=$(sed -n '/^### Remove the agreement/,/^## /p' "$REPO_ROOT/docs/installation.md" | sed -n '/^```bash/,/^```/p' | grep -v '^```')
+HOME=$H bash -c "$removal" >/dev/null 2>&1
+check "removal-leaves-only-the-users-file" "$H/.gemini/GEMINI.md" \
+  "$(find "$H" -path "$H/agreement-removed" -prune -o \( -name '*.md' -o -type l \) -print)"
 
 # 18. --replace-global is meaningless on its own and must be rejected before anything is written
 H=$(new_home)
@@ -724,15 +782,15 @@ check "agentsmd-new-id-on-old-version-warns" "1" "$(doctor_at 2.1.284 "$H" | gre
 check "agentsmd-new-id-on-new-version-quiet" "0" "$(doctor_at 2.1.285 "$H" | grep -c '\[warn\].*agents-md@builtin')"
 
 # 37. --global-agents makes an adapter only for a harness that is there, by its config folder or its
-#     command; Claude Code's is unconditional. A PATH without codex or opencode makes this the same
-#     on every machine.
+#     command; Claude Code's is unconditional. A PATH without codex, opencode or agy makes this the
+#     same on every machine.
 bare=$SANDBOX/barebin
-mkdir -p "$bare" "$SANDBOX/codexbin" "$SANDBOX/opencodebin"
+mkdir -p "$bare" "$SANDBOX/codexbin" "$SANDBOX/opencodebin" "$SANDBOX/agybin"
 for tool in bash sh env cat cp mv rm ln mkdir readlink grep sed awk sort head wc date cmp tr git timeout; do
   ln -s "$(type -P "$tool")" "$bare/$tool"
 done
-printf '#!/bin/sh\necho 0\n' | tee "$SANDBOX/codexbin/codex" > "$SANDBOX/opencodebin/opencode"
-chmod +x "$SANDBOX/codexbin/codex" "$SANDBOX/opencodebin/opencode"
+printf '#!/bin/sh\necho 0\n' | tee "$SANDBOX/codexbin/codex" "$SANDBOX/agybin/agy" > "$SANDBOX/opencodebin/opencode"
+chmod +x "$SANDBOX/codexbin/codex" "$SANDBOX/opencodebin/opencode" "$SANDBOX/agybin/agy"
 claude_home() { local h; h=$(mktemp -d "$SANDBOX/home.XXXXXX"); mkdir -p "$h/.claude"; printf '%s' "$h"; }
 has() { if [ -e "$1" ] || [ -L "$1" ]; then echo yes; else echo no; fi; }
 
@@ -741,9 +799,10 @@ out=$(PATH=$bare bash "$INSTALL" --prefix "$H" --global-agents 2>&1)
 check "absent-harness-exit" "0" "$?"
 check "absent-codex-no-folder" "no" "$(has "$H/.codex")"
 check "absent-opencode-no-folder" "no" "$(has "$H/.config")"
+check "absent-agy-no-folder" "no" "$(has "$H/.gemini")"
 check "absent-claude-adapter-written" "@$H/.agents/AGENTS.md" "$(cat "$H/.claude/CLAUDE.md" 2>/dev/null)"
 check "absent-canonical-written" "yes" "$(has "$H/.agents/AGENTS.md")"
-check "absent-names-left-out" "2" "$(printf '%s\n' "$out" | grep -c 'left out.*\(Codex\|OpenCode\)')"
+check "absent-names-left-out" "3" "$(printf '%s\n' "$out" | grep -c 'left out.*\(Codex\|OpenCode\|Antigravity\)')"
 bare_out=$(PATH=$bare bash "$DOCTOR" --prefix "$H" 2>&1)
 check "absent-doctor-no-codex-errors" "0" "$(printf '%s\n' "$bare_out" | grep -c '\[error\]')"
 check "absent-doctor-populated-lint-needs-no-ls" "0" "$(printf '%s\n' "$bare_out" | lint_warning)"
@@ -766,10 +825,19 @@ check "opencode-command-gets-adapter" "yes" "$(has "$H/.config/opencode/AGENTS.m
 check "opencode-command-no-codex" "no" "$(has "$H/.codex")"
 check "opencode-command-names-codex-left-out" "1" "$(printf '%s\n' "$out" | grep -c 'left out.*Codex')"
 
+# Gemini CLI's own ~/.gemini is no sign of Antigravity; the command is.
 H=$(claude_home)
-mkdir -p "$H/.codex" "$H/.config/opencode"
+mkdir "$H/.gemini"
+PATH=$bare bash "$INSTALL" --prefix "$H" --global-agents >/dev/null 2>&1
+check "gemini-folder-alone-no-agy" "no" "$(has "$H/.gemini/config")"
+PATH=$SANDBOX/agybin:$bare bash "$INSTALL" --prefix "$H" --global-agents >/dev/null 2>&1
+check "agy-command-gets-adapter" "yes" "$(has "$H/.gemini/config/AGENTS.md")"
+check "agy-command-no-others" "no no" "$(has "$H/.codex") $(has "$H/.config")"
+
+H=$(claude_home)
+mkdir -p "$H/.codex" "$H/.config/opencode" "$H/.gemini/config"
 out=$(PATH=$bare bash "$INSTALL" --prefix "$H" --global-agents 2>&1)
-check "config-folders-get-adapters" "yes yes" "$(has "$H/.codex/AGENTS.md") $(has "$H/.config/opencode/AGENTS.md")"
+check "config-folders-get-adapters" "yes yes yes" "$(has "$H/.codex/AGENTS.md") $(has "$H/.config/opencode/AGENTS.md") $(has "$H/.gemini/config/AGENTS.md")"
 check "config-folders-nothing-left-out" "0" "$(printf '%s\n' "$out" | grep -c 'left out')"
 
 # One conflict still writes nothing, and makes no folder for an absent harness.

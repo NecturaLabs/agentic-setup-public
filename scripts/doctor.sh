@@ -4,6 +4,7 @@ set -euo pipefail
 SKILLS=(agent-instructions agent-orchestration independent-review testing debugging project-setup project-docs memory-hygiene estimate-time open-project-terminal backlog-maintenance agent-sync hyprland-windows app-ui-design self-control open-source-repo contributor-pr plain-writing codex-lanes antigravity-lanes)
 
 DEFAULT_DOC_BUDGET=32768
+AGY_RULE_BYTES=24000
 
 usage() {
   cat <<'USAGE'
@@ -597,6 +598,33 @@ if [ -d "$OPENCODE_DIR" ] || command -v opencode >/dev/null 2>&1; then
   else
     warn "$OPENCODE_DIR/AGENTS.md is not a link to $canonical_policy; OpenCode runs different rules"
   fi
+  printf '\n'
+fi
+
+# Antigravity loads all four of these files, a target that several of them link to only once, and
+# cuts one that is over its limit.
+AGY_DIR=$PREFIX/.gemini/config
+if [ -d "$AGY_DIR" ] || command -v agy >/dev/null 2>&1; then
+  printf 'Antigravity global policy (%s)\n' "$AGY_DIR/AGENTS.md"
+  agy_link=''
+  agy_others=()
+  for f in "$AGY_DIR"/{AGENTS,GEMINI}.md "$PREFIX"/.gemini/{AGENTS,GEMINI}.md; do
+    [ -f "$f" ] && [ -s "$f" ] || continue
+    if [ "$f" -ef "$canonical_policy" ]; then agy_link=${agy_link:-$f}; else agy_others+=("$f"); fi
+  done
+  if [ -n "$agy_link" ]; then
+    ok "Antigravity reads the canonical policy ($agy_link -> $(readlink -f -- "$agy_link"))"
+    if [ "$(wc -c < "$canonical_policy")" -gt "$AGY_RULE_BYTES" ]; then
+      warn "$canonical_policy is over $AGY_RULE_BYTES bytes; Antigravity cuts the rest off (move detail into policy modules)"
+    fi
+  elif [ -f "$canonical_policy" ]; then
+    warn "no link to $canonical_policy at $AGY_DIR/AGENTS.md; Antigravity does not load it (install.sh --global-agents links it)"
+  elif [ "${#agy_others[@]}" -eq 0 ]; then
+    info "no $AGY_DIR/AGENTS.md; Antigravity has no global instructions"
+  fi
+  for f in ${agy_others[@]+"${agy_others[@]}"}; do
+    info "$f loads in Antigravity as global instructions of its own"
+  done
   printf '\n'
 fi
 

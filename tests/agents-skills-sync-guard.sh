@@ -152,7 +152,7 @@ rmdir "$H/.agents/skills/beta"
 ln -s "$H" "$SANDBOX/linkhome"
 HOME="$SANDBOX/linkhome" python3 "$SYNC" </dev/null >/dev/null 2>&1
 out=$(HOME="$SANDBOX/linkhome" python3 "$SYNC" </dev/null 2>&1 | grep -v "two enabled plugins")
-check "symlinked HOME: second run reports nothing new" "agents-skills-sync (plugin skills for Codex, OpenCode and Hermes):" "$out"
+check "symlinked HOME: second run reports nothing new" "agents-skills-sync (plugin skills for Codex, OpenCode, Hermes and Antigravity):" "$out"
 
 # A project that enables plugins which are off at user scope gets their skills in its own
 # .agents/skills, hidden from git through one managed info/exclude block. One that ships an OpenCode
