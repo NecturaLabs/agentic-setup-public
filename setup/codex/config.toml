@@ -1,0 +1,14 @@
+# Recommended Codex settings. Merge these keys into ~/.codex/config.toml; keep app-managed settings.
+
+# Codex picks its default model; uncomment to choose one.
+# model = "gpt-6.2-sol"
+# Interactive default. A review job passes its own `-c model_reasoning_effort=<effort>`.
+model_reasoning_effort = "high"
+
+# Codex asks before leaving the workspace. A lane that must commit, install or reach the network
+# passes a wider `-s` for that run only (the codex-lanes skill says when).
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[shell_environment_policy]
+inherit = "core"

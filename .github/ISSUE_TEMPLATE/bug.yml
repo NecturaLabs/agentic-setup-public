@@ -1,0 +1,22 @@
+name: Something is wrong
+description: A skill that misfires or misleads, or a script, hook or setting that misbehaves
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened, and what you expected
+      description: Leave out private paths, names, tokens and session links.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      description: For a skill, the prompt you gave and which skill fired, if any.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Version, harness and operating system
+      placeholder: agentic-setup-public 6.0.0, Claude Code 2.1.x, Ubuntu 24.04
+    validations:
+      required: true

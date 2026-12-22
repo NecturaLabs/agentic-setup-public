@@ -1,0 +1,42 @@
+# The PR evidence gate: a pull request must carry its own evidence in its body, in the sections of
+# .github/pull_request_template.md, under a Conventional Commits title. tools/pr-evidence.sh checks they
+# are filled in (tested by tools/pr-evidence-test.sh), not that the claims are true; a reviewer and the
+# local runs still carry that. The gate runs the pull request's own copy of the script, so it is a
+# reminder for honest authors, not a control against a hostile one. Once the repository's ruleset lists
+# the job name as a required status check, keep the name stable.
+#
+# Copy to .github/workflows/pr-evidence.yml, and the two scripts to tools/ (or change the path below).
+name: PR evidence
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+# Quick edits to a body run one check at a time; the newest wins.
+concurrency:
+  group: pr-evidence-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  evidence:
+    name: PR evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # Pinned to a commit rather than the mutable v7 tag: a tag can be repointed at any commit after
+      # review. Bump the SHA and its comment together. A whole checkout, not a sparse one: a
+      # reused workspace keeps core.sparseCheckout set.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The body and title are untrusted, so they reach the gate as environment data, never as shell.
+      - name: Check the title and body
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_BASE: ${{ github.event.pull_request.base.ref }}
+          PR_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: bash tools/pr-evidence.sh

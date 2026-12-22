@@ -1,0 +1,16 @@
+#!/bin/sh
+# Refuses a push that would publish private data in any commit (scripts/check-private-data.py).
+# Turn it on in a clone with: git config core.hooksPath .githooks
+remote=$1
+root=$(git rev-parse --show-toplevel) || exit 1
+zero=$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')
+status=0
+while read -r _ local_sha _ remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue
+  # Leave out what the remote already has; with nothing known of it, the whole history is checked.
+  set -- "$local_sha"
+  if [ "$remote_sha" != "$zero" ] && git cat-file -e "$remote_sha" 2>/dev/null; then set -- "$@" "^$remote_sha"; fi
+  for known in $(git for-each-ref --format='%(objectname)' "refs/remotes/$remote/"); do set -- "$@" "^$known"; done
+  python3 -I "$root/scripts/check-private-data.py" "$root" --commits "$@" || status=1
+done
+exit "$status"

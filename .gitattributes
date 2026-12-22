@@ -1,0 +1,10 @@
+# Auto detect text files and normalize line endings
+* text=auto
+
+*.md text eol=lf
+*.sh text eol=lf
+*.txt text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+.editorconfig text eol=lf

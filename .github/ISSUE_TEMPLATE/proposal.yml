@@ -1,0 +1,16 @@
+name: Proposal
+description: A new skill, a removed one, or a change to how something works
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: The problem
+      description: What an agent gets wrong today, with an example.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: The change
+      description: For a new skill, why it is not a mode of an existing one.
+    validations:
+      required: true

@@ -1,0 +1,20 @@
+{
+  "name": "necturalabs",
+  "description": "Agent Skills for software work: instruction files, orchestration, independent review, testing, debugging, project docs, memory hygiene, GitHub-issue backlogs, open-source upkeep and app interfaces, for Claude Code, Codex and other Agent Skills harnesses.",
+  "version": "6.0.0",
+  "author": {
+    "name": "NecturaLabs",
+    "url": "https://github.com/NecturaLabs"
+  },
+  "homepage": "https://github.com/NecturaLabs/agentic-setup-public",
+  "repository": "https://github.com/NecturaLabs/agentic-setup-public",
+  "license": "Apache-2.0",
+  "keywords": [
+    "agent-skills",
+    "agents-md",
+    "claude-code",
+    "codex",
+    "code-review",
+    "testing"
+  ]
+}

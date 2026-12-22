@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
+follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## 6.0.0 — 2026-12-22
+
+First release.
+
+### Added
+
+- Twenty Agent Skills with five routing eval cases each.
+- The `necturalabs` marketplace, with every third-party plugin pinned to an upstream commit.
+- Two Claude Code mods: `sysres`, a status band, and `session-control`, a tool with which the main agent compacts, renames or switches
+  its own session. A switch changes the requests of that session and no settings, and asks nobody about its cost.
+- Standard and advanced settings profiles for Claude Code, worker agents, hook scripts, and Codex and OpenCode settings.
+- A working agreement to adopt, split into a small core and modules read on demand.
+- `scripts/check-private-data.py` and a pre-push hook that keep secrets and personal data out of a push.
