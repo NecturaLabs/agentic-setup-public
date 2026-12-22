@@ -30,12 +30,12 @@ Claude Code 2.1.354, Opus, three runs per case, `--ablation none` (with the plug
 | `debugging` | 5 of 5, after a fix |
 | `independent-review` | 5 of 5 |
 | `memory-hygiene` | 5 of 5 |
-| `testing` | 4 of 5 |
+| `testing` | 5 of 5, after a fix |
 
 - `backlog-maintenance-contextual` failed because its prompt named a file that the empty workspace does not have. The prompt now
   carries the file. Only that case was run again.
 - `debugging-contextual` had the same fault. With the evidence in the prompt it still failed: the model diagnosed a bug that was
   one item in a list without the skill. The skill's description now covers that, and all five cases were run again.
-- `testing-negative` is open: it failed again in all three runs on 6.2.0. The skill correctly stays out each time, so routing works. The judge
-  fails the answer because it also names what the test does not cover and suggests a test for it. The prompt asks what the test covers, so
-  either the prompt or that criterion has to change.
+- `testing-negative` failed although the skill correctly stayed out. Its prompt asked what the test covers before a change, so the answers
+  also named what it does not cover, which the judge counts as test work. The prompt now asks only what the test does. The judge's
+  criterion is unchanged. Only that case was run again, on 6.2.0.

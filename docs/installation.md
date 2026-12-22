@@ -198,7 +198,9 @@ Then merge the `[mcp_servers.session-control]` table of [`setup/codex/config.tom
 
 - **It needs the shared server.** Codex starts it by itself, but not for `codex exec`, the desktop app, or a `codex` with `-c`, `--profile` or
   `--no-daemon`. There the tool changes nothing and tells the agent to carry on. Arch Linux's `openai-codex` package always adds a `-c`, so
-  start `/usr/lib/openai-codex/bin/codex` instead and put `check_for_update_on_startup = false` in `config.toml`.
+  put `check_for_update_on_startup = false` in `config.toml` and a link before it in your `PATH`:
+  `sudo ln -s /usr/lib/openai-codex/bin/codex /usr/local/bin/codex`. `codex app-server daemon version` shows both versions; `codex app-server
+  daemon update` brings an older server up to date.
 - **Your input wins.** A message from you, or Esc, cancels what has not run. If you chose a model or effort in the meantime, it stays.
 - **A switch is a real one.** The session shows the new model and effort and keeps them until someone chooses others. `config.toml` stays as it
   is, so new sessions start with your defaults. A model has to be in Codex's own list, and an effort has to be one of that model's.

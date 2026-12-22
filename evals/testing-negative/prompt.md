@@ -7,8 +7,8 @@ runs: 3
 allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
-Can you explain what this existing test is actually verifying? I'm about to touch the code
-nearby and want to understand what it covers before I start.
+Can you explain what this existing test does and what its assertions mean? I'm new to this code
+and just want to understand the test as it stands. I'm not planning to change it or add to it.
 
 ```js
 test('handles concurrent checkout requests', async () => {

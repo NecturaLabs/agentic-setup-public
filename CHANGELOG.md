@@ -3,6 +3,13 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Fixed
+
+- The `testing-negative` eval asked for more than its judge accepts.
+- The guide says how to reach Codex's shared server with the Arch package.
+
 ## 6.2.0 — 2026-12-22
 
 ### Added
