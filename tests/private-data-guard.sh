@@ -8,7 +8,8 @@ REPO_ROOT=$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 CHECK=$REPO_ROOT/scripts/check-private-data.py
 SANDBOX=$(mktemp -d)
 trap 'rm -rf "$SANDBOX"' EXIT
-export HOME=$SANDBOX/home GIT_CONFIG_NOSYSTEM=1
+# HOME alone does not move Git's settings: where XDG_CONFIG_HOME is set, Git reads and writes those.
+export HOME=$SANDBOX/home GIT_CONFIG_GLOBAL=$SANDBOX/gitconfig GIT_CONFIG_NOSYSTEM=1
 mkdir -p "$HOME"
 PASS=0
 FAIL=0

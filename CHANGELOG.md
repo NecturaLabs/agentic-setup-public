@@ -9,6 +9,7 @@ follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The `testing-negative` eval asked for more than its judge accepts.
 - The guide says how to reach Codex's shared server with the Arch package.
+- The private-data suite no longer uses your own Git settings where `XDG_CONFIG_HOME` is set.
 
 ## 6.2.0 — 2026-12-22
 
