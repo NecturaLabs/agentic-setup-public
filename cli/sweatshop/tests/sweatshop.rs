@@ -1,13 +1,11 @@
 //! The program as people use it: a real server, real files that grow, and a client that listens.
 
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
 use std::fs::{self, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::process::{Child, Command, Output, Stdio};
-use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tempfile::TempDir;
 
@@ -19,23 +17,29 @@ struct Home {
     folder: TempDir,
     port: u16,
     server: Option<Child>,
+    _claim: TcpListener,
 }
 
 impl Home {
     fn new() -> Self {
-        // A port that was free a moment ago can be given out twice, to two tests that run side by side.
-        static GIVEN: Mutex<BTreeSet<u16>> = Mutex::new(BTreeSet::new());
-        let port = loop {
-            let free = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
-            let port = free.local_addr().unwrap().port();
-            if GIVEN.lock().unwrap().insert(port) {
-                break port;
-            }
-        };
+        // Below the ports that a system gives out by itself, which may go to another test's connection. The port after
+        // it stays taken as long as this home lives, so that no other test, of this run or another one, comes to the
+        // same. Nothing listens at the port itself to try it: a program that another test starts at that moment has a
+        // copy of every open socket for an instant, and would keep it taken.
+        let first = std::process::id() % 5000;
+        let (port, claim) = (0..5000)
+            .find_map(|more| {
+                let port = u16::try_from(20_000 + (first + more) % 5000 * 2).unwrap();
+                let claim = TcpListener::bind((Ipv4Addr::LOCALHOST, port + 1)).ok()?;
+                let is_free = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).is_err();
+                is_free.then_some((port, claim))
+            })
+            .expect("a free port");
         Self {
             folder: tempfile::tempdir().unwrap(),
             port,
             server: None,
+            _claim: claim,
         }
     }
 
