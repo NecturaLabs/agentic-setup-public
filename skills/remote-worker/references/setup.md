@@ -88,7 +88,8 @@ T3 Code links over plain http only to a Tailscale name (`<machine>.<tailnet>.ts.
 
 Then link it from this computer: ask for the link through T3 Code's own card, and have the owner run `remote-work.sh pair` in a
 terminal for the one-time code. Never print that code in chat or a log. The access level is theirs to choose: **approval required** asks about
-each action there, **full access** lets approved work run unattended. Keep that machine on **Manual only** if load balancing is on, or new threads may land there unasked.
+each action there, **full access** lets approved work run unattended.
+Then turn off "new worktrees start from origin" for that machine: its account has no GitHub login to fetch with. Keep that machine on **Manual only** if load balancing is on, or new threads may land there unasked.
 
 ## 6. The rule
 

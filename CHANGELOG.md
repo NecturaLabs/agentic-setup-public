@@ -3,6 +3,12 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.3.2 — 2026-12-24
+
+### Fixed
+
+- `remote-worker` has T3 Code start worktrees on the other machine from the code sent there, since it cannot fetch from GitHub.
+
 ## 6.3.1 — 2026-12-24
 
 ### Fixed
