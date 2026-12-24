@@ -3,6 +3,12 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.3.1 — 2026-12-24
+
+### Fixed
+
+- `remote-worker` says which addresses T3 Code accepts for a link: a Tailscale name or https, not a Tailscale number.
+
 ## 6.3.0 — 2026-12-24
 
 ### Added
