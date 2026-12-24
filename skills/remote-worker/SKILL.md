@@ -1,7 +1,7 @@
 ---
 name: remote-worker
-description: Offloads agent work from the owner's computer to another machine of theirs (home server, spare PC, VPS), only with the owner's approval each time, and brings the result back checked. Covers deciding what is worth moving, proposing it, sending the committed code over SSH, running builds, test suites, batch jobs or a headless agent there, handing it a T3 Code thread, following jobs, fetching the branches back, verifying before merging, and cleaning up. Also covers setting such a machine up - an unprivileged, capped account, its tools, the agent's sign-in and the T3 Code link - and its upkeep and removal. Use when the owner asks to run something on their server or another machine, when a long or heavy job would tie up the computer they are using, or when a machine should be prepared for this. Not for deploying or administering what a server hosts, not for splitting work between subagents on one machine (agent-orchestration), not for the flags of a `claude -p` run itself (claude-lanes), and not for CI runners.
-compatibility: The scripts need bash, git and ssh here, and Linux with systemd and OpenSSH on the other machine.
+description: Offloads agent work from the owner's computer to another machine of theirs (home server, spare PC, VPS), only with the owner's approval each time, and brings the result back checked. Covers deciding what is worth moving, proposing it, sending the committed code over SSH, running builds, tests, batch jobs or a headless agent there, handing it a T3 Code thread, and verifying what comes back before merging. Also covers setting such a machine up - an unprivileged, capped account, its tools, the network (Tailscale by default), and Claude, Codex, Antigravity or T3 Code connected to it - and its upkeep and removal. Use when the owner asks to run something on their server or another machine, when a heavy job would tie up the computer they are using, or when a machine should be prepared for this. Not for deploying or administering what a server hosts, not for splitting work between subagents on one machine (agent-orchestration), not for the flags of a `claude -p` run itself (claude-lanes), and not for CI runners.
+compatibility: Tailscale between the machines is the default. The scripts need bash, git and ssh here, and Linux with systemd and OpenSSH on the other machine.
 ---
 
 # Remote worker
@@ -31,7 +31,8 @@ owner's yes in chat, and carry on with other work here meanwhile.
 ## Before the first job
 
 `scripts/remote-work.sh status` says whether a machine is set up and how busy it is. If it reports that none is set up, read
-[references/setup.md](references/setup.md) and propose the setup. That guide also covers upkeep and removal.
+[references/setup.md](references/setup.md) and propose the setup. It covers upkeep and removal too, [references/network.md](references/network.md) the network (Tailscale unless the owner wants
+another), and [references/apps.md](references/apps.md) how to connect Claude, Codex, Antigravity (terminal or desktop app) and T3 Code.
 
 ## Choose the route
 
@@ -39,7 +40,7 @@ owner's yes in chat, and carry on with other work here meanwhile.
   The owner can follow it live, and the link's access level is a limit that holds. The project must exist there: `push` it first.
 - **The script**, for a command and for any other harness.
 - **A headless agent through the script**, for a whole task without T3 Code. Put the brief in a committed file, or in the command, and take the flags
-  from `claude-lanes`: `run --approved "…" -- bash -c 'claude -p … < brief.md'`.
+  from `claude-lanes`, `codex-lanes` or `antigravity-lanes`: `run --approved "…" -- bash -c 'claude -p … < brief.md'`.
 
 ## Run it
 
@@ -73,7 +74,7 @@ Report what ran there, how long it took, and what was checked again here.
 
 ## When something goes wrong
 
-- **It cannot connect:** the machine is off, or the VPN is down. Tell the owner and do the work here. Don't try other addresses or accounts.
+- **It cannot connect:** with Tailscale, `tailscale status` here shows whether this computer is on the tailnet and the other machine is online; its key may have expired. Tell the owner and do the work here. Don't try other addresses or accounts.
 - **`push` refuses:** the copy has uncommitted edits, or its branch moved on. Look at what is there and `fetch` it; never force it.
 - **A job was killed or crawls:** it reached the account's memory cap. Lower its parallelism; raising the cap is the owner's decision.
 - **A tool is missing:** add it to `~/.config/mise/config.toml` there. A system package needs root: give the owner the command.

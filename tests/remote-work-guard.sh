@@ -89,6 +89,7 @@ check 'push: the files are there' "$(cat "$far/work/project/a.txt")" one
 check 'push: no password in the address' "$(git -C "$far/work/project" remote get-url origin)" https://git.example.com/project.git
 check 'push: note, then rules' "$(grep -nE 'takes offloaded work|no GPU|the rules' "$far/.claude/CLAUDE.md" | cut -d: -f2 | tr '\n' '|')" \
   '# This machine takes offloaded work|this machine has no GPU|the rules|'
+check 'push: nothing for agents that are not there' "$(ls -d "$far/.codex" "$far/.gemini" 2>/dev/null)" ''
 check 'approval is logged' "$(cut -f2-4 "$XDG_STATE_HOME/remote-work/approvals.tsv")" "$(printf 'push\tproject\tyes, run it there')"
 check 'the log is private' "$(stat -c %a "$XDG_STATE_HOME/remote-work/approvals.tsv")" 600
 
@@ -96,10 +97,12 @@ got=$("$CMD" run --approved yes -- bash -c 'x=1; echo "[${x}] a  b"; exit 7' 2>/
 check 'run: exit status' $? 7
 check 'run: arguments arrive unchanged' "$got" '[1] a  b'
 
+mkdir "$far/.codex" "$far/.gemini"
 git checkout -qb feat
 echo two >a.txt
 git commit -qam two
 "$CMD" push --approved yes >/dev/null 2>&1
+check 'push: Codex and Antigravity get the same' "$(cat "$far/.codex/AGENTS.md" "$far/.gemini/config/AGENTS.md" | grep -c 'the rules')" 2
 check 'push of another branch checks it out' "$(cat "$far/work/project/a.txt")" two
 echo edit >"$far/work/project/a.txt"
 git checkout -q main

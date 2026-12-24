@@ -3,6 +3,13 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.4.0 — 2026-12-24
+
+### Added
+
+- `remote-worker` connects Claude, Codex and Antigravity to the other machine, in the terminal or the desktop app, as well as T3 Code.
+- It compares ways to connect the two machines and recommends Tailscale, with the name to use, key expiry and the firewall.
+
 ## 6.3.2 — 2026-12-24
 
 ### Fixed

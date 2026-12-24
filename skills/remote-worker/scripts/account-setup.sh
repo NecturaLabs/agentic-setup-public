@@ -3,7 +3,7 @@
 # services already there keep priority. Run as root on that machine. Safe to run again: a rerun sets the
 # key, the address range and the caps to what its options say.
 #   account-setup.sh --key "<public key>" [--user agent] [--from <CIDR>] [--cpus 4] [--memory 8] [--bulk <directory>]
-# --from    accept the account's SSH login from this address range only (your VPN's, for example)
+# --from    accept the account's SSH login from this address range only (Tailscale's, for example)
 # --cpus    the most CPU threads it may use (default: three quarters of them)
 # --memory  its hard memory cap in GB (default: a quarter of the machine's memory); it is slowed from three quarters of it
 # --bulk    a new directory on another disk for large files, linked as ~/bulk

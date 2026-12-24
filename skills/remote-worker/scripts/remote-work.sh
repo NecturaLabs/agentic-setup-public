@@ -158,7 +158,8 @@ REMOTE
       tar -C ~/.agents -xf -
       touch ~/.agents/AGENTS.md
       cat ~/.agents/HOST.md ~/.agents/AGENTS.md >~/.claude/CLAUDE.md
-      if [ -d ~/.codex ]; then cp ~/.claude/CLAUDE.md ~/.codex/AGENTS.md; fi'
+      if [ -d ~/.codex ]; then cp ~/.claude/CLAUDE.md ~/.codex/AGENTS.md; fi
+      if [ -d ~/.gemini ]; then mkdir -p ~/.gemini/config && cp ~/.claude/CLAUDE.md ~/.gemini/config/AGENTS.md; fi'
     ;;
   run | start)
     job=rw-$(date -u +%m%d-%H%M%S)-$$
