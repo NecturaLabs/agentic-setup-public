@@ -1,6 +1,7 @@
 //! The latest word of every computer. Pages wait on it for the next change.
 
 use crate::config::{Asked, Config, HERE, Remote};
+use crate::estimate::Estimate;
 use crate::limits::Limit;
 use crate::machine::{Agent, Machine, Places};
 use crate::now;
@@ -15,7 +16,7 @@ use std::time::Duration;
 pub const TICK: Duration = Duration::from_millis(250);
 /// The longest a collector stays silent, so that a quiet computer can be told from a lost one.
 pub const BEAT: f64 = 5.0;
-/// Seconds between looks at the limits.
+/// Seconds between looks at the limits and the estimates.
 const COUNT: f64 = 5.0;
 /// Seconds without a word before a computer counts as lost.
 pub const LOST: f64 = 15.0;
@@ -54,6 +55,9 @@ pub struct Snapshot {
     pub agents: Vec<Agent>,
     /// How much of each harness's usage limits is spent, on each computer.
     pub limits: Vec<Limit>,
+    /// How long whole projects take yet, where an agent told it.
+    #[serde(default)]
+    pub estimates: Vec<Estimate>,
 }
 
 #[derive(Debug)]
@@ -62,6 +66,7 @@ struct Seen {
     at: f64,
     agents: Vec<Agent>,
     limits: Vec<Limit>,
+    estimates: Vec<Estimate>,
 }
 
 #[derive(Debug, Default)]
@@ -96,6 +101,7 @@ impl Floor {
                     at: 0.0,
                     agents: Vec::new(),
                     limits: Vec::new(),
+                    estimates: Vec::new(),
                 },
             );
         }
@@ -173,14 +179,24 @@ impl Floor {
         for limit in &mut limits {
             name.clone_into(&mut limit.machine);
         }
+        let mut estimates = word.estimates;
+        if ahead.abs() > 1.0 {
+            for estimate in &mut estimates {
+                estimate.told = (estimate.told - ahead).round();
+            }
+        }
         let mut state = self.state();
         let Some(seen) = state.seen.get_mut(name) else {
             return;
         };
-        let is_news = seen.agents != agents || seen.limits != limits || now - seen.at > LOST;
+        let is_news = seen.agents != agents
+            || seen.limits != limits
+            || seen.estimates != estimates
+            || now - seen.at > LOST;
         seen.at = now;
         seen.agents = agents;
         seen.limits = limits;
+        seen.estimates = estimates;
         if is_news {
             state.changes += 1;
             drop(state);
@@ -230,8 +246,21 @@ impl Floor {
                 .values()
                 .flat_map(|seen| seen.limits.iter().cloned())
                 .collect(),
+            estimates: newest(state.seen.values().flat_map(|seen| &seen.estimates), now),
         }
     }
+}
+
+/// The newest estimate of each project that still counts. A computer that fell silent does not take its own back.
+fn newest<'a>(all: impl Iterator<Item = &'a Estimate>, now: f64) -> Vec<Estimate> {
+    let mut projects: BTreeMap<String, &Estimate> = BTreeMap::new();
+    for one in all.filter(|one| one.counts(now)) {
+        let known = projects.entry(one.project.to_lowercase()).or_insert(one);
+        if one.told > known.told {
+            *known = one;
+        }
+    }
+    projects.into_values().cloned().collect()
 }
 
 /// Look at this computer's agents for as long as `tell` wants to hear of them.
@@ -241,26 +270,100 @@ pub fn collect(asked: Asked, mut tell: impl FnMut(&Word) -> bool) {
         now: 0.0,
         agents: Vec::new(),
         limits: Vec::new(),
+        estimates: Vec::new(),
     };
     let mut counted = 0.0;
     let mut limits = Vec::new();
+    let mut estimates = Vec::new();
     loop {
         let now = now();
         let agents = machine.look(now);
         if now - counted >= COUNT {
             counted = now;
             limits = machine.limits(now);
+            estimates = machine.estimates(now);
         }
-        if agents != word.agents || limits != word.limits || now - word.now >= BEAT {
+        if agents != word.agents
+            || limits != word.limits
+            || estimates != word.estimates
+            || now - word.now >= BEAT
+        {
             word = Word {
                 now,
                 agents,
                 limits: limits.clone(),
+                estimates: estimates.clone(),
             };
             if !tell(&word) {
                 return;
             }
         }
         thread::sleep(TICK);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn floor(names: &[&str]) -> Floor {
+        let seen = |name: &&str| {
+            let seen = Seen {
+                label: (*name).to_owned(),
+                at: 0.0,
+                agents: Vec::new(),
+                limits: Vec::new(),
+                estimates: Vec::new(),
+            };
+            ((*name).to_owned(), seen)
+        };
+        Floor {
+            title: String::new(),
+            home: Vec::new(),
+            state: Mutex::new(State {
+                seen: names.iter().map(seen).collect(),
+                changes: 0,
+            }),
+            news: Condvar::new(),
+        }
+    }
+
+    fn word(now: f64, project: &str, done: u32, told: f64) -> Word {
+        let mut estimate = Estimate::new(project, done, 10, Some([1.0; 2]), "").unwrap();
+        estimate.told = told;
+        Word {
+            now,
+            agents: Vec::new(),
+            limits: Vec::new(),
+            estimates: vec![estimate],
+        }
+    }
+
+    #[test]
+    fn the_newest_estimate_counts_by_this_computers_clock() {
+        let floor = floor(&[HERE, "studio"]);
+        let now = now();
+        floor.hear(HERE, word(now, "Atlas", 1, now - 600.0));
+        // That clock is an hour ahead, which makes nothing newer than it is.
+        let ahead = now + 3600.0;
+        floor.hear("studio", word(ahead, "atlas", 2, ahead - 300.0));
+        let told = floor.snapshot("").estimates;
+        assert_eq!(told.len(), 1);
+        assert_eq!(told[0].done, 2);
+        assert!((told[0].told - (now - 300.0)).abs() < 2.0);
+    }
+
+    #[test]
+    fn a_silent_computers_old_estimate_is_dropped() {
+        let floor = floor(&["studio"]);
+        let now = now();
+        floor.hear("studio", word(now, "Atlas", 1, now - 30.0 * 3600.0));
+        assert_eq!(floor.snapshot("").estimates, []);
+    }
+
+    #[test]
+    fn an_older_program_tells_no_estimates() {
+        let word: Word = serde_json::from_str(r#"{"now":1.0,"agents":[]}"#).unwrap();
+        assert_eq!(word.estimates, []);
     }
 }

@@ -201,6 +201,7 @@ mod tests {
             codex: folder.join("codex"),
             antigravity: [folder.join("agy"), folder.join("antigravity")],
             usage: folder.join("usage"),
+            estimates: folder.join("estimates"),
         }
     }
 

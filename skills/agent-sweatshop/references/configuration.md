@@ -64,7 +64,7 @@ For an agent that has no to-do tool and no checklist, `quest` names a JSON file 
 { "done": 2, "of": 5, "now": "Draw the outer planets", "did": ["Read the notes", "Draw the sun"], "next": ["Name the comets", "Check sizes"] }
 ```
 
-`done` and `of` are needed. `now`, `did` and `next` are the names of the steps, in order; without `next` the board can only count what is left. An agent that writes
+`done` and `of` are needed. `now`, `did` and `next` are the names of the tasks, in order; without `next` the board can only count what is left. An agent that writes
 such a file as `quest-<name>.json` itself is found without an entry.
 
 ## Other machines
@@ -97,7 +97,10 @@ a machine is their decision. Only the configuration of this computer names machi
 ```
 
 Give the full path if the harness does not find the command. For a harness without such a hook, a line in the owner's global instructions does: "At the start of a session
-and after a compaction, run `agent-sweatshop status`. While it runs, keep your steps as tick boxes in `checklist.md`."
+and after a compaction, run `agent-sweatshop status`. While it runs, keep your tasks as tick boxes in `checklist.md`,
+and if you lead the work on the project, hand over an estimate of all of it with `agent-sweatshop estimate`." The page does not run on
+a followed machine, so neither the hook nor `status` says anything there. The line for its sessions goes without that condition: "Keep your tasks as
+tick boxes in `checklist.md`, and if you lead the work on the project, hand over an estimate of all of it with `agent-sweatshop estimate`."
 
 ## When something is missing
 
@@ -106,8 +109,9 @@ and after a compaction, run `agent-sweatshop status`. While it runs, keep your s
 | nothing answers | `agent-sweatshop status` exits with 1: it is not running. `agent-sweatshop serve` in the foreground says why it cannot |
 | the port is taken | give every command `--port` with another number |
 | an agent is missing | it ended, or has been quiet: one that finished leaves after 2 minutes, a Claude Code session that waits for its person after 30. The settings can also hide resting ones |
-| an agent shows `0 of ?` | it told no steps: see "Show your own steps" in the skill |
+| an agent shows `0 of ?` | it told no tasks: see "Show your own tasks" in the skill |
 | an agent of Codex or Antigravity is missing | the page looks in `CODEX_HOME` (or `~/.codex`) and `~/.gemini`; start it from a shell where the variable is set |
+| the time says "for these tasks" | nobody estimated the whole project in the last 24 hours: see "The whole project" in the skill |
 | no usage limits | the harness has written no figures on this computer yet. The page asks no service for them |
 | words but no rooms | the browser has neither WebGPU nor WebGL 2, or hardware acceleration is off |
 | high load | choose 15 under Frames a second, "Light" under Picture or "Calm" under Movement. From eight robots on, those who do the same share their movement anyway. A page that is out of sight draws nothing |
@@ -117,8 +121,9 @@ and after a compaction, run `agent-sweatshop status`. While it runs, keep your s
 | Command | Does |
 |---|---|
 | `start`, `stop`, `restart` | runs it in the background: under systemd as the user's unit `agent-sweatshop-<port>` where there is one, else as a process of its own |
-| `status` | the address and one line for each agent |
+| `status` | the address, then one line for each project that was estimated and one for each agent |
 | `url [--project NAME]… [--board]` | prints an address, whether it runs or not. `?all` shows every project, `page=2` the second page of them |
+| `estimate --done N --of N --hours A-B [--project NAME] [--basis TEXT]` | tells the page how long a whole project takes yet. Without `--project` it is the one of the current folder. Works on every followed machine that has the program installed |
 | `remind` | the note for the hook |
 | `serve [--page FOLDER]` | runs in the foreground; with `--page` it takes the page's files from a folder, to work on them |
 

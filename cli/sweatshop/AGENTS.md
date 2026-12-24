@@ -23,8 +23,8 @@ From `cli/sweatshop/web`, with the Bun version that CI names:
 ## Map
 
 - `src/machine.rs` finds the agents of one computer; `record.rs` reads one agent's record; `work.rs` puts a tool call into plain words;
-  `limits.rs` reads usage limits; `floor.rs` keeps the latest word of every computer; `remote.rs` follows others over SSH; `http.rs` serves it.
-- `web/src/state.ts` holds what the server told; `pages.ts` deals projects into pages; `plan.ts` places the rooms; `theatre.ts` plays them;
+  `limits.rs` reads usage limits; `estimate.rs` keeps what agents tell of whole projects; `floor.rs` keeps the latest word of every computer; `remote.rs` follows others over SSH; `http.rs` serves it.
+- `web/src/state.ts` holds what the server told; `outlook.ts` works out how far it is and the time left; `pages.ts` deals projects into pages; `plan.ts` places the rooms; `theatre.ts` plays them;
   `actor.ts` is one agent's life; `robot.ts` and `poses.ts` move its body; `pets.ts`, `quadruped.ts` and `parrot.ts` are the pets;
   `board.ts` is the board; `stage.ts` draws.
 

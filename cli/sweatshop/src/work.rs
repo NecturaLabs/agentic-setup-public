@@ -351,7 +351,7 @@ pub fn describe(name: &str, given: &Value) -> (Kind, String) {
         ),
         "WebFetch" => (Kind::Read, "Reading a web page".to_owned()),
         "TodoWrite" | "TaskCreate" | "TaskUpdate" | "update_plan" => {
-            (Kind::Think, "Planning its next steps".to_owned())
+            (Kind::Think, "Planning its next tasks".to_owned())
         }
         "Skill" => (
             Kind::Read,

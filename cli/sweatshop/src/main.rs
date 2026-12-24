@@ -1,8 +1,10 @@
 //! The `agent-sweatshop` command.
 
-use agent_sweatshop::config::{Asked, Config};
+use agent_sweatshop::config::{Asked, Config, called};
+use agent_sweatshop::estimate::{self, Estimate};
 use agent_sweatshop::floor::{self, Floor};
-use agent_sweatshop::{http::Server, service};
+use agent_sweatshop::machine::{self, Places};
+use agent_sweatshop::{http::Server, now, service};
 use clap::{Args, Parser, Subcommand};
 use std::io::{self, Write};
 use std::path::PathBuf;
@@ -39,7 +41,27 @@ enum Does {
         #[arg(long)]
         board: bool,
     },
-    /// For a session-start hook: ask the agent to keep its steps, while the sweatshop runs
+    /// Tell the page how long a whole project takes yet, worked out from its open work and its pace
+    Estimate {
+        #[command(flatten)]
+        at: At,
+        /// The project; the one of this folder when missing
+        #[arg(long, value_name = "NAME")]
+        project: Option<String>,
+        /// How many of its parts are done: issues, rows of a plan, files
+        #[arg(long)]
+        done: u32,
+        /// How many parts it has
+        #[arg(long)]
+        of: u32,
+        /// Hours of work left, such as 6-9; not needed once all is done
+        #[arg(long, value_parser = estimate::hours)]
+        hours: Option<[f64; 2]>,
+        /// What it was worked out from, in a few words
+        #[arg(long, default_value = "")]
+        basis: String,
+    },
+    /// For a session-start hook: ask the agent to keep its tasks, while the sweatshop runs
     Remind(At),
     /// Serve the page in the foreground
     Serve {
@@ -119,6 +141,34 @@ fn run(does: Does) -> io::Result<ExitCode> {
             };
             writeln!(out, "{}{view}", service::address(at.port, &projects))?;
         }
+        Does::Estimate {
+            at,
+            project,
+            done,
+            of,
+            hours,
+            basis,
+        } => {
+            let config = Config::load()?;
+            let places = Places::usual();
+            let project = match project {
+                Some(project) => project,
+                None => machine::project(&std::env::current_dir()?, &places.home),
+            };
+            let told = Estimate::new(&project, done, of, hours, &basis)?;
+            told.keep(&places.estimates)?;
+            writeln!(out, "{}", in_words(&told, told.told))?;
+            // A mistyped name would never show up, and nobody would know why.
+            let shown = called(&config.projects, &told.project);
+            if let Some(state) = service::ask(at.port)
+                && !state
+                    .agents
+                    .iter()
+                    .any(|agent| agent.project.to_lowercase() == shown.to_lowercase())
+            {
+                writeln!(out, "nobody on the page works on {shown} now")?;
+            }
+        }
         Does::Remind(At { port }) => {
             if service::is_running(port) {
                 writeln!(out, "{}", service::reminder())?;
@@ -149,6 +199,30 @@ fn run(does: Does) -> io::Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+/// An estimate in one line, as somebody reads it `now`.
+fn in_words(told: &Estimate, now: f64) -> String {
+    let [low, high] = [told.low, told.high].map(|seconds| (seconds / 360.0).round() / 10.0);
+    let left = if told.done == told.of {
+        "all done".to_owned()
+    } else if (high - low).abs() < 0.05 {
+        format!("about {high} hours left")
+    } else {
+        format!("{low} to {high} hours left")
+    };
+    let minutes = ((now - told.told) / 60.0).max(0.0).round();
+    let since = if minutes < 1.0 {
+        "just now".to_owned()
+    } else if minutes < 90.0 {
+        format!("{minutes} min ago")
+    } else {
+        format!("{} hours ago", (minutes / 60.0).round())
+    };
+    format!(
+        "{}, the whole project: {} of {} done, {left}, told {since}",
+        told.project, told.done, told.of
+    )
+}
+
 fn status(port: u16, out: &mut impl Write) -> io::Result<ExitCode> {
     if !service::is_running(port) {
         writeln!(out, "not running")?;
@@ -168,6 +242,9 @@ fn status(port: u16, out: &mut impl Write) -> io::Result<ExitCode> {
         .filter(|place| place.lost > 0 || !place.met)
     {
         writeln!(out, "no word from {}", place.label)?;
+    }
+    for told in &state.estimates {
+        writeln!(out, "{}", in_words(told, now()))?;
     }
     for agent in state.agents {
         let steps = agent

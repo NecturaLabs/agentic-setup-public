@@ -2,63 +2,12 @@
 
 import { Alarms, alarmsOf } from "./alarms.js";
 import { writeOverview } from "./limits.js";
+import { type Outlook, outlookOf, percent } from "./outlook.js";
 import type { Paging } from "./pages.js";
 import { colourOf } from "./room.js";
-import { type Agent, ago, isResting, type State, same } from "./state.js";
+import { type Agent, isResting, type State, same } from "./state.js";
 import { tintOf } from "./tints.js";
 import { find, put } from "./words.js";
-
-const MEASURED = 2; // steps that must have been seen done before a pace means anything
-
-export type Told = Agent & { quest: NonNullable<Agent["quest"]> };
-
-/**
- * The time left, from the steps finished over working time, as two figures: were the rest shared out evenly, and until
- * the robot with the most left is done. None before a pace was measured.
- */
-export function timeLeft(
-  agents: readonly Told[],
-): { low: number; high: number; basis: string } | null {
-  let [steps, seconds] = [0, 0];
-  for (const { pace } of agents) {
-    if (pace && pace.seconds > 0) {
-      steps += pace.steps;
-      seconds += pace.seconds;
-    }
-  }
-  if (steps < MEASURED) {
-    return null;
-  }
-  const busy = agents
-    .map(({ quest, pace }) => ({
-      rest: quest.of - quest.done,
-      rate: pace?.steps ? pace.steps / Math.max(60, pace.seconds) : steps / seconds,
-    }))
-    .filter(({ rest }) => rest > 0);
-  const rest = busy.reduce((sum, job) => sum + job.rest, 0);
-  const rate = busy.reduce((sum, job) => sum + job.rate, 0);
-  return {
-    low: rest / rate,
-    high: Math.max(...busy.map((job) => job.rest / job.rate)),
-    basis: `From ${steps} steps in ${ago(seconds)} of work`,
-  };
-}
-
-export function span(low: number, high: number): string {
-  const isShort = high < 5400; // from there on it is more than one hour
-  const round = (value: number): number => {
-    if (isShort) {
-      return Math.max(5, Math.round(value / 300) * 5);
-    }
-    return value < 7200 ? Math.max(0.5, Math.round(value / 1800) / 2) : Math.round(value / 3600);
-  };
-  const [from, to] = [round(low), round(high)];
-  const unit = isShort ? "minutes" : "hours";
-  return from === to ? `about ${to} ${unit}` : `${from} to ${to} ${unit}`;
-}
-
-/** The same with a capital first. */
-export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Whether the address asks for the board instead of the rooms. */
 export const hasBoard = (): boolean => new URLSearchParams(location.search).has("board");
@@ -147,10 +96,7 @@ export class TopBar {
       document.title = tab;
     }
     find("plans").setAttribute("aria-pressed", String(hasBoard()));
-    this.#progress(
-      agents.filter((agent): agent is Told => agent.quest !== null),
-      agents.length,
-    );
+    this.#progress(outlookOf(agents, state), agents.length);
     writeOverview(find("quotas"), find("gauge"), agents, state);
     this.#projects(paging, chosen(state));
     this.#pager(paging);
@@ -186,38 +132,22 @@ export class TopBar {
     }
   }
 
-  /** The steps of those that are shown; `total` is how many robots that are, with a list of steps or without. */
-  #progress(agents: readonly Told[], total: number): void {
-    const done = agents.reduce((sum, { quest }) => sum + quest.done, 0);
-    const of = agents.reduce((sum, { quest }) => sum + quest.of, 0);
-    const share = of ? done / of : 0;
+  /** How far it is with what is shown; `total` is how many robots that are, with a list of steps or without. */
+  #progress({ share, left, basis, isWhole, count }: Outlook, total: number): void {
     find("progress").hidden = !total;
-    put(find("percent"), of ? `${Math.floor(share * 100)}%` : "");
-    const time = done < of ? timeLeft(agents) : null;
+    put(find("percent"), share === null ? "" : `${percent(share)}%`);
     const bar = find("bar");
-    bar.style.setProperty("--share", share.toFixed(4));
+    bar.style.setProperty("--share", (share ?? 0).toFixed(4));
+    bar.setAttribute("aria-label", isWhole ? "Work done" : "Tasks done");
     // Where nobody told a plan it is not known how far they are, which is not nothing.
-    for (const [name, value] of [
-      ["aria-valuemax", of],
-      ["aria-valuenow", done],
-    ] as const) {
-      if (of) {
-        bar.setAttribute(name, String(value));
-      } else {
-        bar.removeAttribute(name);
-      }
+    if (share === null) {
+      bar.removeAttribute("aria-valuenow");
+    } else {
+      bar.setAttribute("aria-valuenow", String(percent(share)));
     }
-    bar.title = of ? `${done} of ${of} steps are done` : "";
-    const left =
-      of === 0
-        ? "No plan told yet"
-        : done === of
-          ? "All done"
-          : time
-            ? span(time.low, time.high)
-            : "";
-    put(find("left"), time && done < of ? `${capital(left)} left` : left);
-    find("left").title = time?.basis ?? "";
+    bar.title = count;
+    put(find("left"), left || (share === null ? "No plan told yet" : ""));
+    find("left").title = basis;
   }
 
   /** Goes to a page, of the chosen projects where those have more than one, else of all. */

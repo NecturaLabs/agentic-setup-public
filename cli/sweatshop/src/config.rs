@@ -99,6 +99,22 @@ pub struct Asked {
     pub discreet: bool,
 }
 
+/// What the page calls the project of this name. An exact match goes first; else case does not
+/// matter, as for the page itself.
+pub fn called<'a>(projects: &'a BTreeMap<String, String>, name: &'a str) -> &'a str {
+    let lower = name.to_lowercase();
+    let in_any_case = || {
+        projects
+            .iter()
+            .find(|(folder, _)| folder.to_lowercase() == lower)
+            .map(|(_, told)| told)
+    };
+    projects
+        .get(name)
+        .or_else(in_any_case)
+        .map_or(name, String::as_str)
+}
+
 /// Whether a remote shell reads this path as one plain word.
 fn is_plain(path: &str) -> bool {
     !path.is_empty()

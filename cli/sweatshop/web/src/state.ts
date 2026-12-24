@@ -38,6 +38,17 @@ export interface Limit {
   machine: string;
 }
 
+/** What an agent worked out for a whole project: its parts, and the seconds of work left. */
+export interface Estimate {
+  project: string;
+  done: number;
+  of: number;
+  low: number;
+  high: number;
+  basis: string;
+  told: number;
+}
+
 export interface Agent {
   id: string;
   parent: string | null;
@@ -70,6 +81,7 @@ export interface Snapshot {
   machines: Record<string, { label: string; lost: number; met: boolean }>;
   agents: Agent[];
   limits: Limit[];
+  estimates?: Estimate[];
 }
 
 /** What an agent is seen to do: what it told, or that nobody hears it. */

@@ -2,15 +2,15 @@
 import { element, faceOf, settle, track } from "./bits.js";
 import { ICONS } from "./icons.js";
 import { COLOURS, effortOf, modelOf } from "./model.js";
+import { capital, span, timeLeft } from "./outlook.js";
 import { type Agent, ago, isResting, type State } from "./state.js";
-import { capital, span, timeLeft } from "./topbar.js";
 import { calledOf, find, put, sentenceOf } from "./words.js";
 
 const TICK =
   '<svg class="tick" viewBox="0 0 24 24" role="img" aria-label="Done"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg>';
 
 const more = (count: number, word: string): HTMLElement[] =>
-  count > 0 ? [element("li", "more", `${count} ${word} ${count === 1 ? "step" : "steps"}`)] : [];
+  count > 0 ? [element("li", "more", `${count} ${word} ${count === 1 ? "task" : "tasks"}`)] : [];
 
 /** Writes markup of this page's own making, when it is another than before. */
 function fill(one: HTMLElement, inner: string): void {
@@ -81,7 +81,8 @@ export class Sheet {
     const live = isResting(kind)
       ? `Resting for ${ago(state.time - agent.since)}`
       : sentenceOf(agent, kind, state);
-    const time = quest && quest.done < quest.of ? timeLeft([{ ...agent, quest }]) : null;
+    const crew = agents.filter((one) => one.project === project);
+    const time = quest && quest.done < quest.of ? timeLeft([{ ...agent, quest }], crew) : null;
     const key = JSON.stringify([
       agent.name,
       agent.model,
@@ -91,13 +92,13 @@ export class Sheet {
       kind,
       live,
       pace,
+      time ? span(time.left, time.left) : "",
     ]);
     if (key === this.#key) {
       return;
     }
     this.#key = key;
     fill(this.#face, faceOf(suit, isResting(kind)));
-    const crew = agents.filter((one) => one.project === project);
     put(this.#name, calledOf(agent, true, crew));
     this.#tellFacts(agent, state, machine);
     put(this.#job, /through its list$/u.test(job) ? "" : job);
@@ -134,7 +135,7 @@ export class Sheet {
       ? quest.done === quest.of
         ? "All done"
         : time
-          ? `${capital(span(time.low, time.high))} left`
+          ? `${capital(span(time.left, time.left))} left`
           : ""
       : "It has not told its plan yet";
     const told = element("b", "", `${quest?.done ?? 0} of ${quest?.of ?? "?"}`);

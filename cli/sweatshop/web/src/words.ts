@@ -427,7 +427,7 @@ export class Card {
     const [done, of] = [quest?.done ?? 0, quest?.of ?? "?"];
     this.#count = { short: `${done}/${of}`, full: `${done} of ${of}` };
     this.#writeCount();
-    this.#track.title = quest ? "" : "It has not told its steps";
+    this.#track.title = quest ? "" : "It has not told its tasks";
     const tiles = quest ? Math.min(quest.of, 20) : 1;
     const full = quest ? Math.floor((quest.done / quest.of) * tiles) : 0;
     if (this.#bar.children.length !== tiles) {

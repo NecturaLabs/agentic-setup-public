@@ -1,6 +1,7 @@
 //! Following other computers: this program sends itself over SSH and listens to what it says there.
 
 use crate::config::Remote;
+use crate::estimate::Estimate;
 use crate::floor::LOST;
 use crate::limits::Limit;
 use crate::machine::Agent;
@@ -24,6 +25,9 @@ pub struct Word {
     /// What is used of the harnesses' limits there.
     #[serde(default)]
     pub limits: Vec<Limit>,
+    /// What was said there of whole projects.
+    #[serde(default)]
+    pub estimates: Vec<Estimate>,
 }
 
 /// How the following of a computer ended.

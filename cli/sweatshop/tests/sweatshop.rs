@@ -232,6 +232,61 @@ fn a_limit_is_told_with_the_harness_it_belongs_to() {
     });
 }
 
+#[test]
+fn an_estimate_of_a_whole_project_reaches_the_page_and_the_next_one_replaces_it() {
+    let mut home = Home::new();
+    let read = uses("Read", &json!({ "file_path": "/x/orbit.rs" }));
+    fs::write(home.session("one", "Star map"), read).unwrap();
+    // The page's own name for the folder counts as well.
+    let config = json!({ "projects": { "ATLAS": "Star atlas" } });
+    fs::write(home.folder.path().join("config.json"), config.to_string()).unwrap();
+    home.serve();
+    home.listen(|state| state["agents"][0]["project"] == "Star atlas");
+    // In any case of its letters.
+    let tell = |project: &str, words: &[&str]| {
+        home.run(&[&["estimate", "--project", project], words].concat())
+    };
+    let basis = ["--basis", "5 an hour, password: hunter2"];
+    let first = [
+        &["--done", "34", "--of", "120", "--hours", "6-9"],
+        &basis[..],
+    ]
+    .concat();
+    let answer = tell("atlas", &first);
+    assert!(answer.status.success());
+    let words = String::from_utf8(answer.stdout).unwrap();
+    assert!(
+        words.contains("34 of 120 done, 6 to 9 hours left"),
+        "{words}"
+    );
+    assert!(!words.contains("nobody"), "{words}");
+    home.listen(|state| {
+        let told = &state["estimates"][0];
+        assert!(!told["basis"].to_string().contains("hunter2"));
+        told["project"] == "Star atlas" && told["done"] == 34 && told["high"] == 32_400.0
+    });
+    assert!(
+        tell("Atlas", &["--done", "120", "--of", "120"])
+            .status
+            .success()
+    );
+    home.listen(|state| state["estimates"][0]["done"] == 120);
+    let list = String::from_utf8(home.run(&["status"]).stdout).unwrap();
+    assert!(list.contains("120 of 120 done, all done"), "{list}");
+    // What makes no sense is refused, and what nobody would see is said.
+    assert!(
+        !tell("Atlas", &["--done", "5", "--of", "9"])
+            .status
+            .success()
+    );
+    let other = tell("Comet", &["--done", "1", "--of", "2", "--hours", "3"]);
+    let words = String::from_utf8(other.stdout).unwrap();
+    assert!(
+        words.contains("nobody on the page works on Comet"),
+        "{words}"
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn agents_of_two_computers_never_take_each_others_place() {
@@ -310,7 +365,7 @@ fn a_project_goes_by_its_own_name_and_a_discreet_page_quotes_nobody() {
         let agent = &state["agents"][0];
         assert_eq!(agent["project"], "Star Atlas");
         assert_eq!(agent["name"], "Star Atlas agent");
-        assert_eq!(agent["job"], "Its steps should show up soon");
+        assert_eq!(agent["job"], "Its tasks should show up soon");
         true
     });
     assert_eq!(home.run(&["stop"]).stdout, b"stopped\n");

@@ -1,6 +1,7 @@
 //! Who is at work on this computer: running sessions and their helpers, grouped by project.
 
-use crate::config::Asked;
+use crate::config::{Asked, called};
+use crate::estimate::Estimate;
 use crate::limits::{Limit, Limits};
 use crate::record::{Harness, Pace, Progress, Record, ticked};
 use crate::work::{self, Kind};
@@ -141,6 +142,8 @@ pub struct Places {
     pub antigravity: [PathBuf; 2],
     /// Where the Omarchy desktop keeps what is used of each harness's limits.
     pub usage: PathBuf,
+    /// Where this program keeps what it is told of whole projects.
+    pub estimates: PathBuf,
 }
 
 impl Places {
@@ -148,12 +151,15 @@ impl Places {
     pub fn usual() -> Self {
         let home = std::env::home_dir().unwrap_or_default();
         let at = |name: &str, usual: &str| {
-            std::env::var_os(name).map_or_else(|| home.join(usual), PathBuf::from)
+            // An empty one counts as none, else the current folder would be meant.
+            let set = std::env::var_os(name).filter(|set| !set.is_empty());
+            set.map_or_else(|| home.join(usual), PathBuf::from)
         };
         Self {
             claude: at("CLAUDE_CONFIG_DIR", ".claude"),
             claude_state: at("CLAUDE_CONFIG_DIR", "").join(".claude.json"),
             usage: at("XDG_STATE_HOME", ".local/state").join("omarchy/agents/usage"),
+            estimates: at("XDG_STATE_HOME", ".local/state").join("agent-sweatshop/estimates"),
             codex: at("CODEX_HOME", ".codex"),
             antigravity: ["antigravity-cli", "antigravity"]
                 .map(|name| home.join(".gemini").join(name)),
@@ -230,6 +236,26 @@ impl Machine {
         let records = self.records.values();
         let told = records.flat_map(|record| record.limits.iter().cloned());
         self.limits.look(&self.places, told.collect(), now)
+    }
+
+    /// What was said of whole projects, and still counts.
+    pub fn estimates(&mut self, now: f64) -> Vec<Estimate> {
+        let mut paths: Vec<PathBuf> = entries(&self.places.estimates)
+            .map(|entry| entry.path())
+            .filter(|path| path.extension().is_some_and(|end| end == "json"))
+            .collect();
+        paths.sort();
+        let mut told = Vec::new();
+        for path in paths {
+            let read = serde_json::from_value::<Estimate>(self.files.load(&path).clone());
+            if let Some(mut estimate) = read.ok().filter(|estimate| estimate.counts(now)) {
+                let name = called(&self.asked.projects, &estimate.project).to_owned();
+                estimate.project = name;
+                estimate.basis = discreet(&estimate.basis);
+                told.push(estimate);
+            }
+        }
+        told
     }
 
     fn find(&mut self, now: f64) {
@@ -493,7 +519,7 @@ impl Machine {
             );
         }
         let own = self.folders.get(folder).cloned().unwrap_or_default();
-        let project = self.asked.projects.get(&own).unwrap_or(&own).clone();
+        let project = called(&self.asked.projects, &own).to_owned();
         let words = format!("{given} {name} {job}").to_lowercase();
         let named = self
             .asked
@@ -549,7 +575,7 @@ impl Machine {
                     let words = if quest.is_some() {
                         "Works through its list"
                     } else {
-                        "Its steps should show up soon"
+                        "Its tasks should show up soon"
                     };
                     words.to_owned()
                 },
@@ -835,7 +861,7 @@ fn say_who_waits(agents: &mut [Agent]) {
 }
 
 /// The repository a folder belongs to; every worktree of it is the same project.
-fn project(folder: &Path, home: &Path) -> String {
+pub fn project(folder: &Path, home: &Path) -> String {
     let name = |path: &Path| {
         path.file_name()
             .map(|name| name.to_string_lossy().into_owned())

@@ -8,7 +8,7 @@ Object.assign(globalThis, {
   document: { createElement: () => ({}), querySelector: () => null },
 });
 const { State } = await import("./state.js");
-const { span, summary, timeLeft } = await import("./topbar.js");
+const { summary } = await import("./topbar.js");
 const { alarmsOf } = await import("./alarms.js");
 
 const agent = (kind: Kind, machine = "here"): Agent => ({ id: kind, kind, machine }) as Agent;
@@ -70,29 +70,4 @@ test("another computer that is lost or was never reached is named", () => {
   expect(state.watch()).toBe(true);
   expect(state.watch()).toBe(false);
   expect(alarms(state)).toEqual(["? attic-pc was not reached yet"]);
-});
-
-test("the time left comes from the steps that were seen done", () => {
-  const plan = (done: number, of: number, steps: number, seconds: number) =>
-    ({
-      quest: { done, of, now: "", did: [], next: [] },
-      pace: { steps, seconds },
-    }) as unknown as Parameters<typeof timeLeft>[0][number];
-  expect(timeLeft([plan(1, 9, 1, 600)])).toBeNull();
-  expect(timeLeft([])).toBeNull();
-  const one = timeLeft([plan(4, 10, 4, 2400)]);
-  expect(one?.low).toBeCloseTo(3600);
-  expect(one?.high).toBeCloseTo(3600);
-  // Two at once: evenly shared it is half the time, and the slower one ends last.
-  const two = timeLeft([plan(4, 10, 4, 2400), plan(8, 10, 8, 4800)]);
-  expect(two?.high).toBeCloseTo(3600);
-  expect(two?.low).toBeCloseTo(2400);
-  expect(timeLeft([plan(10, 10, 4, 2400), plan(4, 10, 4, 2400)])?.high).toBeCloseTo(3600);
-});
-
-test("a time is told as roughly as it is known", () => {
-  expect(span(20, 100)).toBe("about 5 minutes");
-  expect(span(900, 1500)).toBe("15 to 25 minutes");
-  expect(span(3600, 5400)).toBe("1 to 1.5 hours");
-  expect(span(10_800, 10_900)).toBe("about 3 hours");
 });

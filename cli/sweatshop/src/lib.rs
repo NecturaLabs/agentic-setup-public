@@ -4,6 +4,7 @@
 //! [`floor`] keeps the latest word of every computer; [`http`] serves it and pushes each change.
 
 pub mod config;
+pub mod estimate;
 pub mod floor;
 pub mod http;
 pub mod limits;
@@ -36,6 +37,24 @@ pub fn short(text: &str, most: usize) -> String {
         whole.push_str(word);
     }
     whole.chars().take(most).collect()
+}
+
+/// The text as one part of an address, or as the name of a file.
+pub fn encoded(text: &str) -> String {
+    let digit = |half: u8| {
+        char::from_digit(half.into(), 16)
+            .unwrap_or('0')
+            .to_ascii_uppercase()
+    };
+    let mut out = String::new();
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-_.~".contains(&byte) {
+            out.push(char::from(byte));
+        } else {
+            out.extend(['%', digit(byte / 16), digit(byte % 16)]);
+        }
+    }
+    out
 }
 
 /// The same text with a capital first letter.

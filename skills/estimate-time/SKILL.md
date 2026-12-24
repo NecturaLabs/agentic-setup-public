@@ -26,6 +26,10 @@ This is for work agents do, so never answer in human-days, person-weeks or "a de
    (unequal units, finished infrastructure).
 6. **Check it.** If the figure disagrees with an earlier estimate in the session, say so and say
    which one is derived.
+7. **Hand it over.** Only for an estimate of a whole project, and only while the owner's agents' sweatshop
+   runs: on this computer `agent-sweatshop status` answers, and on one that is followed from elsewhere the
+   owner or the brief says so. In the project's folder, this puts it on the owner's page:
+   `agent-sweatshop estimate --done 34 --of 120 --hours 6-9 --basis "<counts and pace>"`
 
 ## Answer format
 

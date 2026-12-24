@@ -62,10 +62,14 @@ pub fn reminder() -> Value {
     json!({ "hookSpecificOutput": {
         "hookEventName": "SessionStart",
         "additionalContext": "The agents' sweatshop is running, so your person follows your progress on its page. \
-            Keep your steps as Markdown tick boxes, `- [ ]` and `- [x]`, in `checklist.md` in your session's scratchpad \
-            folder: one short line in plain words for each step, ticked as soon as it is done. A to-do tool of your \
+            Keep your tasks as Markdown tick boxes, `- [ ]` and `- [x]`, in `checklist.md` in your session's scratchpad \
+            folder: one short line in plain words for each task, ticked as soon as it is done. A to-do tool of your \
             harness does as well. Without either, the page shows 0 of ? for you. If you write a progress file for the \
-            sweatshop (`done`, `of`, `now`), also name your steps in it, as the lists `did` and `next`.",
+            sweatshop (`done`, `of`, `now`), also name your tasks in it, as the lists `did` and `next`. \
+            If you lead the work on this project, also tell how long all of it takes yet, not only your tasks: count its \
+            open work (issues, plan, checklists), take the pace from its commits, as the estimate-time skill does, and run \
+            `agent-sweatshop estimate --done 34 --of 120 --hours 6-9 --basis \"5 issues an hour since Monday\"` in its \
+            folder, now and again whenever the figures have moved. Never guess: without a measured pace leave it out.",
     }})
 }
 
@@ -74,25 +78,9 @@ pub fn address(port: u16, projects: &[String]) -> String {
     let mut address = format!("http://127.0.0.1:{port}/");
     for (place, project) in projects.iter().enumerate() {
         address.push_str(if place == 0 { "?project=" } else { "&project=" });
-        for byte in project.bytes() {
-            if byte.is_ascii_alphanumeric() || b"-_.~".contains(&byte) {
-                address.push(char::from(byte));
-            } else {
-                address.push('%');
-                address.extend(hex(byte));
-            }
-        }
+        address.push_str(&crate::encoded(project));
     }
     address
-}
-
-/// Two digits, as an address spells a byte.
-fn hex(byte: u8) -> [char; 2] {
-    [byte / 16, byte % 16].map(|digit| {
-        char::from_digit(digit.into(), 16)
-            .unwrap_or('0')
-            .to_ascii_uppercase()
-    })
 }
 
 /// Start it in the background, and wait until it answers.

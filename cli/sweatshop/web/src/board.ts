@@ -3,10 +3,10 @@
 import { element, faceOf, settle, track } from "./bits.js";
 import { ICONS } from "./icons.js";
 import { COLOURS, modelOf } from "./model.js";
+import { capital, outlookOf, percent, span, timeLeft } from "./outlook.js";
 import { colourOf } from "./room.js";
 import { type Agent, ago, isResting, type Seen, type State } from "./state.js";
 import { tintOf } from "./tints.js";
-import { capital, span, type Told, timeLeft } from "./topbar.js";
 import { calledOf, find, fitText, put, sentenceOf } from "./words.js";
 
 const LEAST = 13; // the smallest letters, in pixels
@@ -32,19 +32,6 @@ interface Room {
   /** Steps side by side, and in all. */
   many: number;
   ahead: number;
-}
-
-/** How far a project is, and how long it takes yet. */
-function standing(agents: readonly Agent[]): { of: number; share: number; time: string } {
-  const told = agents.filter((agent): agent is Told => agent.quest !== null);
-  const done = told.reduce((sum, { quest }) => sum + quest.done, 0);
-  const of = told.reduce((sum, { quest }) => sum + quest.of, 0);
-  const time = done < of ? timeLeft(told) : null;
-  return {
-    of,
-    time: of && done === of ? "All done" : time ? `${capital(span(time.low, time.high))} left` : "",
-    share: of ? done / of : 0,
-  };
 }
 
 export class Board {
@@ -139,7 +126,7 @@ export class Board {
     this.lanes = projects.map((project, i): Lane => {
       const crew = agents.filter((agent) => agent.project === project);
       const lane = known.get(project)?.element ?? this.#lane(project);
-      this.#head(lane, crew, isAlone && projects.length === 1);
+      this.#head(lane, crew, state, isAlone && projects.length === 1);
       const list = lane.lastElementChild as HTMLElement;
       const rows = crew.map((agent) => {
         const row = this.#row(agent, crew, state, suit(agent), room, isNew);
@@ -194,13 +181,15 @@ export class Board {
     return lane;
   }
 
-  #head(lane: HTMLElement, crew: readonly Agent[], isAlone: boolean): void {
-    const { of, time, share } = standing(crew);
-    put(lane.querySelector(".strip .share"), of ? `${Math.floor(share * 100)}%` : "");
-    put(lane.querySelector(".strip .time"), time);
+  #head(lane: HTMLElement, crew: readonly Agent[], state: State, isAlone: boolean): void {
+    const { share, left, basis } = outlookOf(crew, state);
+    put(lane.querySelector(".strip .share"), share === null ? "" : `${percent(share)}%`);
+    const time = lane.querySelector(".strip .time") as HTMLElement;
+    put(time, left);
+    time.title = basis;
     put(lane.querySelector(".strip .go"), isAlone ? "Show all projects" : "Show only this");
-    lane.style.setProperty("--share", share.toFixed(3));
-    lane.classList.toggle("untold", of === 0);
+    lane.style.setProperty("--share", (share ?? 0).toFixed(3));
+    lane.classList.toggle("untold", share === null);
   }
 
   #row(
@@ -225,7 +214,7 @@ export class Board {
     const hasStep = known !== undefined && (quest?.done ?? 0) > known.done;
     if (hasStep) {
       const last = quest?.did.at(-1);
-      const text = last ? `Just done: ${last}` : "One more step is done";
+      const text = last ? `Just done: ${last}` : "One more task is done";
       this.#news = { project: agent.project, text, until: performance.now() + 9000 };
     }
     // A row keeps its element, so that nobody loses the one that is pointed at or has the focus.
@@ -302,10 +291,10 @@ export class Board {
     }
     const left = rest - shown.length;
     if (left > 0) {
-      const word = shown.length > 0 ? "more" : left === 1 ? "more step" : "more steps";
+      const word = shown.length > 0 ? "more" : left === 1 ? "more task" : "more tasks";
       plan.append(element("li", "more", `${left} ${word}`));
     } else if (rest <= 0 && quest.done < quest.of) {
-      plan.append(element("li", "more", "This is the last step"));
+      plan.append(element("li", "more", "This is the last task"));
     }
     return plan;
   }
@@ -319,7 +308,7 @@ export class Board {
     const one = lane?.agents.find(({ id }) => id === this.#hovered);
     const says = lane
       ? one
-        ? this.#wordOn(one, state)
+        ? this.#wordOn(one, lane.agents, state)
         : this.#speech(lane, state)
       : "Nobody has a plan yet.";
     Object.assign(this.#tells.style, {
@@ -336,7 +325,7 @@ export class Board {
     }
   }
 
-  #wordOn(agent: Agent, state: State): string {
+  #wordOn(agent: Agent, crew: readonly Agent[], state: State): string {
     const kind = state.seen(agent);
     if (kind === "ask") {
       return "Needs your answer";
@@ -344,8 +333,9 @@ export class Board {
     if (isResting(kind)) {
       return `Resting for ${ago(state.time - agent.since)}`;
     }
-    const { time } = standing([agent]);
-    return time || sentenceOf(agent, kind, state);
+    const { quest } = agent;
+    const time = quest && quest.done < quest.of ? timeLeft([{ ...agent, quest }], crew) : null;
+    return time ? `${capital(span(time.left, time.left))} left` : sentenceOf(agent, kind, state);
   }
 
   #speech({ project, agents }: Lane, state: State): string {
@@ -361,13 +351,13 @@ export class Board {
       return news.text;
     }
     const busy = agents.filter((agent) => !isResting(state.seen(agent))).length;
-    const { of, time } = standing(agents);
+    const { share, left, isTimed } = outlookOf(agents, state);
     if (busy === 0) {
       const last = Math.max(...agents.map(({ since }) => since));
-      return time === "All done" ? "All steps are done" : `Resting for ${ago(state.time - last)}`;
+      return share === 1 ? left : `Resting for ${ago(state.time - last)}`;
     }
-    if (time || of === 0) {
-      return time || "No plan told yet";
+    if (isTimed || share === null) {
+      return left || "No plan told yet";
     }
     return busy === 1 ? "One clanker is on it" : `${busy} clankers are on it`;
   }

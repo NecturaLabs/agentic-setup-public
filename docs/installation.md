@@ -234,7 +234,7 @@ agent-sweatshop stop
 
 It is off until you, or an agent you asked, start it, and it listens on `127.0.0.1` only. The
 [configuration](../skills/agent-sweatshop/references/configuration.md) can name agents, follow other computers and add a hook that asks
-agents to show their steps while it runs. To remove it: `agent-sweatshop stop`, `cargo uninstall agent-sweatshop`, and delete
+agents to show their tasks while it runs. To remove it: `agent-sweatshop stop`, `cargo uninstall agent-sweatshop`, and delete
 `~/.config/agent-sweatshop/` if you made one.
 
 ### MCP servers

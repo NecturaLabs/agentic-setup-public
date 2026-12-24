@@ -3,6 +3,19 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.6.0 — 2026-12-24
+
+### Added
+
+- The sweatshop shows how far whole projects are and how long they take yet, not only the tasks of the agents on the page. An agent that
+  worked it out hands it over with `agent-sweatshop estimate`, and the reminder at the start of a session asks for it.
+- `estimate-time` hands an estimate of a whole project to the sweatshop while that runs.
+
+### Changed
+
+- The time left is one figure instead of a wide range. Where it covers only the tasks on the page, it says so.
+- The page says "tasks" instead of "steps".
+
 ## 6.5.0 — 2026-12-24
 
 ### Added
