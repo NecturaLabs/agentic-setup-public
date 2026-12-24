@@ -83,17 +83,35 @@ export class State {
   now: Snapshot;
   isCut = false;
   #arrived = performance.now();
-  readonly #opened = performance.now();
+  /** Since when each of the other computers is waited for. */
+  readonly #awaited = new Map<string, number>();
   #missed = "";
 
   constructor(first: Snapshot) {
     this.now = first;
+    this.#await();
   }
 
   take(told: Snapshot): void {
     this.now = told;
+    this.#await();
     this.#arrived = performance.now();
     this.isCut = false;
+  }
+
+  #await(): void {
+    for (const [name, { met }] of Object.entries(this.now.machines)) {
+      if (met) {
+        this.#awaited.delete(name);
+      } else if (name !== "here" && !this.#awaited.has(name)) {
+        this.#awaited.set(name, performance.now());
+      }
+    }
+  }
+
+  /** The other computers that gave no word yet. */
+  get awaited(): string[] {
+    return [...this.#awaited.keys()].filter((name) => name in this.now.machines);
   }
 
   /** Seconds since the server was last heard. */
@@ -113,12 +131,9 @@ export class State {
 
   /** The other computers, by name and label, that had time enough for a first word and never gave one. */
   get unmet(): [name: string, label: string][] {
-    if (performance.now() - this.#opened < MEETING * 1000) {
-      return [];
-    }
-    return Object.entries(this.now.machines)
-      .filter(([name, { met }]) => name !== "here" && !met)
-      .map(([name, { label }]) => [name, label]);
+    return this.awaited
+      .filter((name) => performance.now() - (this.#awaited.get(name) ?? 0) >= MEETING * 1000)
+      .map((name) => [name, this.now.machines[name]?.label ?? name]);
   }
 
   /** The server's time by this moment. */

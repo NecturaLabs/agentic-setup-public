@@ -61,10 +61,12 @@ export class Spring {
     }
   }
 
-  /** Goes on where another one is. */
-  adopt(other: Spring): void {
-    this.#at.set(other.#at);
-    this.#speed.set(other.#speed);
+  /** Goes on where another one is, or a part of the way there. */
+  adopt(other: Spring, part: number): void {
+    for (const i of this.#at.keys()) {
+      this.#at[i] = mix(this.#at[i] ?? 0, other.#at[i] ?? 0, part);
+      this.#speed[i] = mix(this.#speed[i] ?? 0, other.#speed[i] ?? 0, part);
+    }
   }
 
   jump(goal: readonly number[]): void {
@@ -87,3 +89,5 @@ export function follow(
     }
   }
 }
+
+const mix = (from: number, to: number, part: number): number => from + (to - from) * part;

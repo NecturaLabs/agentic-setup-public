@@ -706,10 +706,15 @@ fn title(record: &Record, session: &Value, about: &Value) -> (String, String) {
 
 /// "Voice: brings speech back" is a name and a job; any other title is a name alone.
 fn split_title(title: &str) -> (String, String) {
-    let title = short(title, TITLE);
-    let title = title.trim_end_matches(['.', '\u{2026}', ' ']).to_owned();
+    // Before it is taken apart: "password: x" must not end up as a name and a job.
+    let title = short(&discreet(title), TITLE);
+    let title = title
+        .trim_end_matches(['.', '\u{2026}', ' ', ':'])
+        .to_owned();
     match title.split_once(": ") {
-        Some((name, job)) if name.chars().count() <= NAME && !job.trim().is_empty() => {
+        Some((name, job))
+            if name.chars().count() <= NAME && job.contains(char::is_alphanumeric) =>
+        {
             (capital(name), capital(job.trim()))
         }
         _ if title.chars().count() > NAME => {
@@ -934,6 +939,10 @@ mod tests {
         assert_eq!(
             split("Review the change"),
             ("Review the change".into(), String::new())
+        );
+        assert_eq!(
+            split("Log in with password: hunter2"),
+            ("Log in with password".into(), String::new())
         );
         let long = "Faster start of the app vs the old one";
         assert_eq!(split(long), ("Faster start of the app".into(), long.into()));

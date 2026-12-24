@@ -337,6 +337,7 @@ main { position: relative; overflow: hidden; }
 #quotas .quota b { font-size: 1.2em; font-weight: 700; line-height: 1.1; }
 #quotas .quota i { grid-column: 1 / -1; height: 0.95em; border-radius: 0.22em; background: linear-gradient(90deg, var(--fill, var(--maker)) calc(var(--share) * 100%), var(--deep) 0); mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent 0 10%); }
 #quotas .quota small { grid-column: 1 / -1; color: var(--pale); font-size: 0.88em; }
+#quotas .quota small:empty { display: none; }
 #quotas .quota[data-level="near"] { --fill: var(--gold); }
 #quotas .quota[data-level="near"] b { color: var(--gold); }
 #quotas .quota[data-level="out"] b { color: #ffb3a6; }

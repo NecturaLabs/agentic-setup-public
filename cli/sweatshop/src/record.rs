@@ -543,6 +543,11 @@ impl Record {
             return;
         };
         let call = self.open.remove(place);
+        if call.kind == Kind::Ask {
+            // What was asked is over, and a person who says no is no failure.
+            "Your answer".clone_into(&mut self.did);
+            return;
+        }
         self.did.clone_from(&call.text);
         if outcome == Outcome::Failed {
             self.failed = at;
@@ -1227,6 +1232,22 @@ mod tests {
         record.read().unwrap();
         assert!(record.open.is_empty() && record.ended);
         assert_eq!(record.said.0, "All is well");
+    }
+
+    #[test]
+    fn a_question_is_not_told_once_it_is_over() {
+        for has_failed in [false, true] {
+            let (mut file, mut record) = record(Harness::Claude);
+            let asks = json!({ "questions": [{ "question": "Which wine for the feast?" }] });
+            let row = uses("a", "m", "AskUserQuestion", &asks, 1);
+            file.write_all(row.as_bytes()).unwrap();
+            file.write_all(answers("a", has_failed, 2).as_bytes())
+                .unwrap();
+            record.read().unwrap();
+            assert!(record.open.is_empty());
+            assert_eq!(record.did, "Your answer");
+            assert_eq!((record.failing.as_str(), record.failed), ("", 0.0));
+        }
     }
 
     #[test]

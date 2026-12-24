@@ -141,7 +141,7 @@ export class TopBar {
     put(find("title"), title);
     const { call, line } = summary(agents, state);
     put(find("call"), call);
-    this.#alarms.write(alarmsOf(state));
+    this.#alarms.write(alarmsOf(state), state.awaited);
     const tab = call ? `(${call.split(" ")[0]}) ${title}` : title;
     if (document.title !== tab) {
       document.title = tab;

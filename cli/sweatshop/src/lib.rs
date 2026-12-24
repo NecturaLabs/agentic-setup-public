@@ -46,51 +46,126 @@ pub fn capital(text: &str) -> String {
     })
 }
 
+/// Words after which a value follows that nobody else should read.
+const SECRETS: [&str; 5] = ["password", "passphrase", "passwd", "passcode", "pwd"];
+/// The same, though they are common in talk about code: only a word with a digit counts as a value.
+const KEYS: [&str; 6] = ["token", "secret", "key", "apikey", "api-key", "credentials"];
+/// What goes on after "password" without being one: "the password for staging", "a passphrase prompt".
+const PLAIN: [&str; 36] = [
+    "a", "after", "and", "are", "as", "at", "before", "box", "by", "check", "dialog", "field",
+    "for", "form", "from", "hash", "if", "in", "input", "manager", "of", "on", "or", "page",
+    "policy", "prompt", "reset", "rules", "screen", "store", "that", "when", "where", "which",
+    "with", "without",
+];
+
+/// What was said last before the word that is looked at.
+#[derive(Clone, Copy, PartialEq)]
+enum Heard {
+    Nothing,
+    /// The name of a secret, right before.
+    Name {
+        is_secret: bool,
+    },
+    /// "The password for the staging server": so many words after it, and it may still be told.
+    Phrase {
+        is_secret: bool,
+        words: u8,
+    },
+    /// "The password is": what comes next is the value, or for a key what has a digit.
+    Link {
+        is_secret: bool,
+    },
+    /// Inside of a passphrase, which has several words.
+    Passphrase,
+}
+
 /// The same words without anything that looks like a password or a key: `…` stands in its place.
 ///
 /// People paste such things into a conversation, and a sentence of it may end up on the page.
 pub fn discreet(text: &str) -> String {
-    /// Words after which a value follows that nobody else should read.
-    const SECRETS: [&str; 6] = ["password", "passphrase", "passwd", "passcode", "pwd", "pin"];
-    /// The same, though they are common in talk about code: only a word with a digit counts as a value.
-    const KEYS: [&str; 6] = ["token", "secret", "key", "apikey", "api-key", "credentials"];
-    let plain = |word: &str| {
-        word.trim_matches(|letter: char| !letter.is_alphanumeric())
-            .to_lowercase()
-    };
     let has_digit = |word: &str| word.contains(|letter: char| letter.is_ascii_digit());
     let mut out: Vec<&str> = Vec::new();
-    // After the name of a secret: whether an "is" or a colon followed, so that any word is its value.
-    let mut after: Option<bool> = None;
+    let mut heard = Heard::Nothing;
+    let mut is_phrase = false; // the secret has several words
+    let mut before = String::new();
+    let mut is_told = false; // "use the password": it may come right after
     for word in text.split_whitespace() {
-        let (name, value) = word.split_once(['=', ':']).unwrap_or((word, ""));
-        let name = plain(name);
-        let ends = |names: &[&str]| names.iter().any(|one| name.ends_with(one));
-        let is_secret = ends(&SECRETS);
-        let is_named = is_secret || ends(&KEYS);
+        let name = plain(word.split_once(['=', ':']).map_or(word, |(name, _)| name));
+        let is_secret = names(&SECRETS, &name) || name == "pin" || name.ends_with("_pin");
+        let is_named = is_secret || names(&KEYS, &name);
+        let ends = word.ends_with(['.', ',', ';', '!', '?', ')']);
         let is_link = matches!(name.as_str(), "is" | "was" | "to" | "");
-        let is_value = after.is_some_and(|linked| has_digit(word) || (linked && !is_link));
-        if is_key(word) || (is_named && !value.is_empty()) || is_value {
-            out.push("\u{2026}");
-            after = None;
+        let is_value = match heard {
+            Heard::Nothing | Heard::Phrase { .. } => false,
+            Heard::Name { is_secret } => {
+                has_digit(word)
+                    || (is_secret && is_told && !is_link && !PLAIN.contains(&name.as_str()))
+            }
+            Heard::Link { is_secret } => has_digit(word) || (is_secret && !is_link),
+            Heard::Passphrase => true,
+        };
+        if is_key(word) || is_value {
+            if out.last() != Some(&"\u{2026}") {
+                out.push("\u{2026}");
+            }
+            let goes_on = is_value && is_phrase && !ends;
+            heard = if goes_on {
+                Heard::Passphrase
+            } else {
+                Heard::Nothing
+            };
             continue;
         }
         out.push(word);
-        after =
-            match after {
-                _ if is_secret => Some(word.ends_with([':', '='])),
-                _ if is_named => Some(false),
-                // "The token is too long" speaks of no value, "the password is banana" does.
-                Some(linked) if is_link => Some(
-                    linked
-                        || out.iter().rev().nth(1).is_some_and(|word| {
-                            SECRETS.iter().any(|one| plain(word).ends_with(one))
-                        }),
-                ),
-                _ => None,
-            };
+        let has_colon = word.ends_with([':', '=']);
+        heard = match heard {
+            _ if is_named => {
+                is_phrase = name.ends_with("phrase");
+                is_told = matches!(before.as_str(), "use" | "enter" | "type" | "try" | "with");
+                if has_colon {
+                    Heard::Link { is_secret }
+                } else {
+                    Heard::Name { is_secret }
+                }
+            }
+            _ if ends => Heard::Nothing,
+            // "The token is too long" speaks of no value, "the password is banana" does.
+            Heard::Name { is_secret } | Heard::Link { is_secret } if is_link => {
+                Heard::Link { is_secret }
+            }
+            Heard::Name { is_secret }
+                if matches!(name.as_str(), "for" | "of" | "on" | "at" | "in" | "from") =>
+            {
+                Heard::Phrase {
+                    is_secret,
+                    words: 1,
+                }
+            }
+            Heard::Phrase { is_secret, .. }
+                if has_colon || matches!(name.as_str(), "is" | "was") =>
+            {
+                Heard::Link { is_secret }
+            }
+            Heard::Phrase { is_secret, words } if words < 6 => Heard::Phrase {
+                is_secret,
+                words: words + 1,
+            },
+            _ => Heard::Nothing,
+        };
+        if !matches!(name.as_str(), "the" | "a" | "my" | "our" | "this" | "your") {
+            before = name;
+        }
     }
     out.join(" ")
+}
+
+fn plain(word: &str) -> String {
+    word.trim_matches(|letter: char| !letter.is_alphanumeric())
+        .to_lowercase()
+}
+
+fn names(all: &[&str], name: &str) -> bool {
+    all.iter().any(|one| name.ends_with(one))
 }
 
 /// Whether a word is a key by its own look.
@@ -122,10 +197,21 @@ fn is_key(word: &str) -> bool {
             .and_then(|(_, rest)| rest.split('/').next()?.split_once('@'))
             .is_some_and(|(login, _)| login.contains(':'))
     };
+    // "API_KEY=abc", also among others in an address.
+    let has_named_value = || {
+        word.split(['?', '&', '#', ';', ',', '/', '"', '\''])
+            .filter_map(|part| part.split_once(['=', ':']))
+            .any(|(name, value)| {
+                let name = plain(name);
+                !value.is_empty()
+                    && (names(&SECRETS, &name) || names(&KEYS, &name) || name == "pin")
+            })
+    };
     (bare.len() > 12 && STARTS.iter().any(|start| bare.starts_with(start)))
         || word.contains("-----BEGIN")
         || has_long_run()
         || has_login()
+        || has_named_value()
 }
 
 #[cfg(test)]
@@ -145,6 +231,33 @@ mod tests {
             ("Try ghp_abcdefghijklmnop please", "Try … please"),
             ("Open https://me:pw@host.example/x", "Open …"),
             ("It is a1b2c3d4e5f6a7b8c9d0e1f2", "It is …"),
+            (
+                "The password for staging is hunter2",
+                "The password for staging is …",
+            ),
+            (
+                "The password of the server: banana, so try it",
+                "The password of the server: … so try it",
+            ),
+            (
+                "Set the password of the wiki. It is new",
+                "Set the password of the wiki. It is new",
+            ),
+            ("Get https://x.example/?api_key=abc123 first", "Get … first"),
+            ("Get https://x.example/?a=1&password=x", "Get …"),
+            (
+                "Use the passphrase correct horse battery",
+                "Use the passphrase …",
+            ),
+            (
+                "The passphrase is correct horse battery. Then go",
+                "The passphrase is … Then go",
+            ),
+            (
+                "Log in with password hunter-zebra now",
+                "Log in with password … now",
+            ),
+            ("PIN: 1234", "PIN: …"),
         ] {
             assert_eq!(discreet(said), told);
         }
@@ -154,6 +267,11 @@ mod tests {
             "Look at feature-lists-c45e22ce56ac9f09",
             "Count the 12 tokens in lexer.rs",
             "Reset the password form",
+            "Use the password field of the form",
+            "Ask for a passphrase before export",
+            "Mend the password reset, which is slow",
+            "Spin for 3 seconds",
+            "Read https://docs.example/guide?page=2",
         ] {
             assert_eq!(discreet(said), said);
         }

@@ -75,13 +75,13 @@ test("the time until a reset is told in its two largest units", () => {
     "1 minute",
     "45 minutes",
     "1 hour",
-    "1 hour 1 minute",
-    "3 hours 20 minutes",
+    "1 hour and 1 minute",
+    "3 hours and 20 minutes",
   ]);
   expect([1440, 1441, 62 * 60 + 5, 7 * 1440].map(told)).toEqual([
     "1 day",
     "1 day",
-    "2 days 14 hours",
+    "2 days and 14 hours",
     "7 days",
   ]);
 });

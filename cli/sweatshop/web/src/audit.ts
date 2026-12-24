@@ -366,3 +366,38 @@ export const REACH: Partial<Record<Pose, number>> = {
   build: WORKS,
   test: WORKS,
 };
+
+/** Keeps where every bone of every figure is. */
+export function flock(size: number) {
+  const seen = new Map<number, Map<number, Matrix4>>();
+  const of = (figure: number) =>
+    seen.get(figure) ?? seen.set(figure, new Map()).get(figure) ?? new Map<number, Matrix4>();
+  return {
+    seen,
+    size,
+    mesh: { count: 0, visible: true },
+    bone: (figure: number, bone: number, matrix: Matrix4) =>
+      void of(figure).set(bone, matrix.clone()),
+    hide: (figure: number, bone: number) => void of(figure).delete(bone),
+    note: () => undefined,
+    copy: (figure: number, from: { seen: typeof seen }, other: number, x: number, z: number) => {
+      const bones = [...(from.seen.get(other) ?? [])].map(([bone, matrix]) => {
+        const moved = matrix.clone();
+        moved.elements[12] = (moved.elements[12] as number) + x;
+        moved.elements[14] = (moved.elements[14] as number) + z;
+        return [bone, moved] as const;
+      });
+      seen.set(figure, new Map(bones));
+    },
+    keep: (figure: number) => new Map(seen.get(figure)),
+    mix: (figure: number, was: Map<number, Matrix4>, share: number) => {
+      for (const [bone, matrix] of of(figure)) {
+        const before = was.get(bone);
+        if (before) {
+          const now = matrix.elements;
+          matrix.fromArray(now.map((n, i) => n + ((before.elements[i] as number) - n) * share));
+        }
+      }
+    },
+  };
+}

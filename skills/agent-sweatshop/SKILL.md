@@ -73,10 +73,11 @@ and what to do when an agent is missing or the page stays empty.
 - The page is for this computer alone: it listens on `127.0.0.1`, refuses other host names and loads nothing from elsewhere. Do not put it
   behind a tunnel, a proxy or a public address: names of projects and tasks are private. Other accounts on the same computer can open it too, so
   on a shared one ask the owner first.
-- It quotes short pieces of what the records hold: titles of sessions, descriptions of tasks, the first sentence of the latest request, the last words
-  of an agent, its questions, what it searches for and the subjects of commits. Words that look like a key become "…". With `"discreet": true` in the
-  configuration it quotes no request, no last words and no question.
-- It never shows a command's text, since that may hold a key. It shows the description that the agent wrote, or a general sentence.
+- It quotes short pieces of what the records hold: titles of sessions, descriptions of tasks, steps of plans and checklists, the first sentence of
+  the latest request, the last words of an agent, its questions, what it searches for, subjects of commits, and the names of files, skills and
+  programs. With `"discreet": true` in the configuration it quotes no request, no last words and no question.
+- It never shows a command as it was typed, since that may hold a key: it shows the description that the agent wrote, or a general sentence with
+  the program's name. Elsewhere, words that look like a password or a key become "…". That catches the usual forms, not every one.
 - It only reads. On another machine it runs a copy of itself that leaves nothing behind. Connecting to a machine is the owner's decision.
 - Stop it with `agent-sweatshop stop`, never by a process name.
 

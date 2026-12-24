@@ -12,6 +12,23 @@ export const element = (name: string, kind: string, ...inner: (Node | string)[])
   return one;
 };
 
+/** What this tab was told to keep, where the browser keeps anything. */
+export function recall(key: string): string | null {
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function keep(key: string, value: string): void {
+  try {
+    sessionStorage.setItem(key, value);
+  } catch {
+    // Then it holds until the page is loaded again.
+  }
+}
+
 /** The head of a clanker, in its colour. */
 export function faceOf(suit: number, isAsleep: boolean): string {
   const eyes = isAsleep

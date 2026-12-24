@@ -32,7 +32,7 @@ function windowOf({ window, model }: Limit): string {
   return model ? `${name} for ${model}` : name;
 }
 
-/** How long until a limit starts anew: "2 days 14 hours", "1 hour 20 minutes". */
+/** How long until a limit starts anew: "2 days and 14 hours", "1 hour and 20 minutes". */
 export function untilReset(resets: number, now: number): string {
   const minutes = Math.max(1, Math.ceil((resets - now) / 60));
   const [days, hours] = [Math.floor(minutes / 1440), Math.floor((minutes % 1440) / 60)];
@@ -48,7 +48,7 @@ export function untilReset(resets: number, now: number): string {
   return parts
     .filter(([count]) => count > 0)
     .map(([count, unit]) => `${count} ${unit}${count === 1 ? "" : "s"}`)
-    .join(" ");
+    .join(" and ");
 }
 
 /** The moment itself: "Sun 27 Dec, 14:30". */
@@ -109,6 +109,8 @@ export interface Quota {
   used: number;
   level: "calm" | Warning["level"];
   told: string;
+  /** How old the figure is, when that matters. */
+  age: string;
   /** When it starts anew, to the minute. */
   at: string;
 }
@@ -144,13 +146,13 @@ export function overview(state: State): { harness: Harness; active: number; quot
         .toSorted((a, b) => a.model.localeCompare(b.model) || a.window - b.window)
         .map((limit) => {
           const place = isElsewhere ? ` on ${machines[limit.machine]?.label ?? limit.machine}` : "";
-          const age =
-            now - limit.told > 15 * 60 ? `, usage as of ${ago(now - limit.told)} ago` : "";
+          const age = now - limit.told > 15 * 60 ? `Usage as of ${ago(now - limit.told)} ago` : "";
           return {
             window: titleOf(limit) + place,
             used: limit.used,
             level: limit.used >= 1 ? "out" : limit.used >= NEAR ? "near" : "calm",
-            told: `Resets in ${untilReset(limit.resets, now)}${age}`,
+            told: `Resets in ${untilReset(limit.resets, now)}`,
+            age,
             at: exactly(limit.resets),
           };
         }),
@@ -193,16 +195,17 @@ export function writeOverview(
       const part = document.createElement("section");
       part.style.setProperty("--maker", COLOURS[icon]);
       part.innerHTML = `<h3><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[icon]}"/></svg>${name}<small>${active || "No"} active agent${active === 1 ? "" : "s"}</small></h3>`;
-      for (const { window, used, level: how, told, at } of quotas) {
+      for (const { window, used, level: how, told, age, at } of quotas) {
         const row = document.createElement("div");
         row.className = "quota";
         row.dataset["level"] = how;
         row.style.setProperty("--share", Math.max(0, 1 - used).toFixed(3));
-        row.innerHTML = "<span></span><b></b><i></i><small></small>";
-        const [title, figure, , small] = row.children;
+        row.innerHTML = "<span></span><b></b><i></i><small></small><small></small>";
+        const [title, figure, , small, old] = row.children;
         put(title ?? null, window);
         put(figure ?? null, leftOf(used));
         put(small ?? null, told);
+        put(old ?? null, age);
         row.title = at;
         part.append(row);
       }

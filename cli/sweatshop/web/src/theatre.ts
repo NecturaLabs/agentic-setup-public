@@ -160,6 +160,7 @@ export class Theatre implements World {
     }
     this.#playPets(floors, seconds, isSharp);
     this.#crowd(isTick, isSharp);
+    this.#drawn.clear();
     const parents = new Set([...this.actors.values()].map(({ agent }) => agent.parent));
     const crews = floors.map((_, r) =>
       [...this.actors.values()].filter(({ cell }) => cell.row === r),
@@ -364,7 +365,8 @@ export class Theatre implements World {
     };
     const { pose, since } = actor.shown(this.clock);
     const guide = this.#drawn.get(this.#guides.get(actor) ?? actor);
-    if (guide && guide.robot !== robot) {
+    // One that was drawn elsewhere the last time joins with the next picture, when it is known where it starts from.
+    if (guide && guide.robot !== robot && robot.isAt(crew, figure)) {
       robot.mirror(seconds, x, guide, crew, figure);
       this.#shade(sprites, actor, x);
       return;

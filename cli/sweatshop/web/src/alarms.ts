@@ -1,5 +1,5 @@
 // What is wrong with the connections: a small note for each, with a sign, which can be put away.
-import { element, settle } from "./bits.js";
+import { element, keep, recall, settle } from "./bits.js";
 import { ago, type State } from "./state.js";
 
 export interface Alarm {
@@ -52,16 +52,17 @@ export class Alarms {
   readonly #notes = new Map<string, HTMLElement>();
   #away: Set<string>;
   #newest: Alarm[] = [];
+  #awaited: readonly string[] = [];
 
   constructor(box: HTMLElement, changed: () => void) {
     this.#box = box;
-    this.#away = new Set(JSON.parse(sessionStorage.getItem(KEY) ?? "[]") as string[]);
+    this.#away = new Set(JSON.parse(recall(KEY) ?? "[]") as string[]);
     box.addEventListener("click", ({ target }) => {
       const note = (target as Element).closest("button")?.parentElement;
       const [key] = [...this.#notes].find(([, one]) => one === note) ?? [];
       if (key) {
         this.#keep(new Set([...this.#away, key]));
-        this.write(this.#newest);
+        this.write(this.#newest, this.#awaited);
         changed();
       }
     });
@@ -69,12 +70,14 @@ export class Alarms {
 
   #keep(away: Set<string>): void {
     this.#away = away;
-    sessionStorage.setItem(KEY, JSON.stringify([...away]));
+    keep(KEY, JSON.stringify([...away]));
   }
 
-  write(alarms: Alarm[]): void {
+  /** `awaited` are the computers that were not reached, also those that have some time left for it. */
+  write(alarms: Alarm[], awaited: readonly string[]): void {
     this.#newest = alarms;
-    const known = new Set(alarms.map(nameOf));
+    this.#awaited = awaited;
+    const known = new Set([...alarms.map(nameOf), ...awaited.map((key) => `${key}?`)]);
     // While the server is silent nobody knows how the other computers are.
     if (!known.has("server!") && [...this.#away].some((key) => !known.has(key))) {
       this.#keep(new Set([...this.#away].filter((key) => known.has(key))));

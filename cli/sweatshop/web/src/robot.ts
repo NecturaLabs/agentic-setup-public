@@ -451,6 +451,8 @@ export interface Mirrored {
 
 type Springs = ReturnType<typeof springs>;
 
+const ease = (share: number): number => share * share * (3 - 2 * share);
+
 export class Robot {
   /** Told of a blow, for what flies off then. */
   onHit: () => void = () => undefined;
@@ -491,6 +493,7 @@ export class Robot {
   /** The furthest a palm turns in one picture. */
   #twist = 9;
   readonly #springs = springs();
+  #place: { flock: Flock; figure: number } | null = null;
   /** Whom it moves with, where it was before that, and how much of that is still seen. */
   #guide: Mirrored | null = null;
   #was: Float32Array | null = null;
@@ -536,7 +539,13 @@ export class Robot {
     aim.turn += (now.dir ?? 1) * (now.aside ?? 0);
     this.#move(seconds, now.x, aim, t, isSharp);
     this.#stand(now, aim, flock, figure);
+    this.#place = { flock, figure };
     this.#look(aim, t, seconds, flock, figure, isSharp);
+  }
+
+  /** Whether that is where it was drawn the last time. */
+  isAt(flock: Flock, figure: number): boolean {
+    return this.#place?.flock === flock && this.#place.figure === figure;
   }
 
   /**
@@ -564,9 +573,10 @@ export class Robot {
       elements[12] = (elements[12] as number) + by;
     }
     this.#wearOwn(flock, figure, body, head, part);
+    this.#place = { flock, figure };
     this.#drift = max(0, this.#drift - seconds / 0.45);
     if (this.#drift > 0 && this.#was) {
-      flock.mix(figure, this.#was, this.#drift * this.#drift * (3 - 2 * this.#drift));
+      flock.mix(figure, this.#was, ease(this.#drift));
     } else {
       this.#was = null;
     }
@@ -582,22 +592,24 @@ export class Robot {
     flock.note(figure, 4, this.#tint.r, this.#tint.g, this.#tint.b, 1);
   }
 
-  /** Goes on by itself from where its guide has brought it. */
+  /** Goes on by itself from where its guide has brought it, which may be only a part of the way. */
   #leaveGuide(): void {
     const { robot } = this.#guide as Mirrored;
+    const part = this.#was ? 1 - ease(this.#drift) : 1;
     this.#guide = null;
     this.#was = null;
+    this.#drift = 0;
     for (const [name, spring] of Object.entries(this.#springs)) {
       if (name !== "crown") {
-        spring.adopt(robot.#springs[name as keyof Springs]);
+        spring.adopt(robot.#springs[name as keyof Springs], part);
       }
     }
     for (const i of [0, 1] as const) {
-      this.#palms[i].copy(robot.#palms[i]);
-      this.#elbows[i].copy(robot.#elbows[i]);
-      this.#rests[i].copy(robot.#rests[i]);
-      this.#sleeves[i].copy(robot.#sleeves[i]);
-      this.#nudges[i].copy(robot.#nudges[i]);
+      this.#palms[i].slerp(robot.#palms[i], part);
+      this.#elbows[i].lerp(robot.#elbows[i], part);
+      this.#rests[i].lerp(robot.#rests[i], part);
+      this.#sleeves[i].lerp(robot.#sleeves[i], part);
+      this.#nudges[i].lerp(robot.#nudges[i], part);
       this.#grasps[i] = robot.#grasps[i];
     }
     this.#held = { ...robot.#held };

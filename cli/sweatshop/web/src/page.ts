@@ -1,10 +1,12 @@
 // The page: takes in the live events, keeps the crew, and runs the picture.
 import { Actor } from "./actor.js";
+import { keep, recall } from "./bits.js";
 import { Board } from "./board.js";
 import { modelOf } from "./model.js";
-import { type Paging, paging, roomFor } from "./pages.js";
+import { MOST, type Paging, paging, roomFor } from "./pages.js";
 import { type Cell, PRESENTER, plan, type Room, SIGN, type View } from "./plan.js";
 import { Presenter } from "./presenter.js";
+import { EARLY, nextDue } from "./rate.js";
 import { suits } from "./robot.js";
 import { BOARD_AT, pipeOf, SIGN_AT, sillsOf } from "./room.js";
 import { openSettings, settings, ZOOM } from "./settings.js";
@@ -79,7 +81,8 @@ function shown(page: readonly Agent[]): Agent[] {
   const here = new Set(state.now.agents.map(({ id }) => id));
   const leaving = [...theatre.actors.values()]
     .map(({ agent }) => agent)
-    .filter((agent) => !here.has(agent.id) && isChosen(agent));
+    .filter((agent) => !here.has(agent.id) && isChosen(agent))
+    .slice(0, Math.max(0, MOST - page.length)); // of a whole crew that ends at once, some go without a farewell
   return byProject([...page, ...leaving]);
 }
 
@@ -516,7 +519,7 @@ function frame(at: number): void {
   // A page that is out of sight gets no frames, so nothing is computed for it.
   // After a wake the browser's time for this picture can lie before the last one: time never runs back.
   asked = 0;
-  if (at < due) {
+  if (at < due - EARLY) {
     next(); // the browser hands out a beat that has passed when it is asked shortly before the next one
     return;
   }
@@ -530,9 +533,8 @@ function frame(at: number): void {
 }
 
 function goOn(at: number): void {
-  // The screen's beats are not exact, so a picture may come a little early.
-  due = at + 1000 / (presenter ? theatre.most : theatre.rate) - 3;
-  const wait = due + 1.5 - performance.now();
+  due = nextDue(due, at, 1000 / (presenter ? theatre.most : theatre.rate));
+  const wait = due - EARLY / 2 - performance.now();
   if (wait > 0) {
     timer = window.setTimeout(next, wait);
   } else {
@@ -558,9 +560,9 @@ function wake(): void {
 
 /** The graphics chip was reset. A new page starts on it again, but not over and over where it keeps failing. */
 function restart(): void {
-  const before = Number(sessionStorage.getItem("restarted") ?? 0);
+  const before = Number(recall("restarted") ?? 0);
   if (Date.now() - before > 60_000) {
-    sessionStorage.setItem("restarted", String(Date.now()));
+    keep("restarted", String(Date.now()));
     openAnew();
   } else {
     stage = null; // from here on it shows words only

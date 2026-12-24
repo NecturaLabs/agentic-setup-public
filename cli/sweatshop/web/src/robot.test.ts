@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import type { Matrix4 } from "three/webgpu";
-import { type Finding, names, POSES, points, REACH, Rehearsal } from "./audit.js";
+import { type Matrix4, Vector3 } from "three/webgpu";
+import { type Finding, flock as keeps, names, POSES, points, REACH, Rehearsal } from "./audit.js";
 import { PRESENTER, TYPES } from "./plan.js";
-import { Robot } from "./robot.js";
+import { BONE, Robot } from "./robot.js";
 import type { Flock } from "./solid.js";
 
 const report = (findings: Iterable<Finding>): string[] =>
@@ -97,4 +97,54 @@ test("whoever presents the board stays beside it, with the pointer too", () => {
   }
   expect(tip).toBeGreaterThan(PRESENTER.wide - 8); // it reaches for the board
   expect(far).toBeLessThan(PRESENTER.wide - 0.9); // where the frame begins
+});
+
+test("whoever ceases to move with another goes on from where it is seen, however soon", () => {
+  const places = (robot: string, seen: Map<string, Vector3>, bones: Map<number, Matrix4>) => {
+    let furthest = 0;
+    for (const name of ["handLeft", "handRight", "head2", "footLeft"] as const) {
+      const at = new Vector3().setFromMatrixPosition(bones.get(BONE[name]) as Matrix4);
+      furthest = Math.max(furthest, seen.get(robot + name)?.distanceTo(at) ?? 0);
+      seen.set(robot + name, at);
+    }
+    return furthest;
+  };
+  const STEP = 1 / 30;
+  for (const [was, now] of [
+    ["write", "think"],
+    ["build", "wait"],
+    ["wait", "build"],
+  ] as const) {
+    /** The furthest that a part of it goes in one picture, when it moved with another for so many before it went on. */
+    const leaving = (pictures: number) => {
+      const flock = keeps(2);
+      const [guide, robot] = [new Robot(0, 5), new Robot(1, 8)];
+      const seen = new Map<string, Vector3>();
+      const act = (pose: typeof was | typeof now, since: number) => ({ pose, since, x: 0 });
+      const at = { robot: guide, flock: flock as never, figure: 0, x: 0 };
+      let t = 0;
+      for (; t < 4; t += STEP) {
+        guide.update(STEP, act(was, t), flock as never, 0, t === 0);
+        robot.update(STEP, act(was, t), flock as never, 1, t === 0);
+      }
+      places("robot", seen, flock.seen.get(1) ?? new Map());
+      let furthest = 0;
+      for (let i = 0; i < pictures + 20; i++, t += STEP) {
+        guide.update(STEP, act(was, t), flock as never, 0);
+        if (i < pictures) {
+          robot.mirror(STEP, 0, at, flock as never, 1);
+        } else {
+          robot.update(STEP, act(now, (i - pictures) * STEP), flock as never, 1);
+        }
+        furthest = Math.max(furthest, places("robot", seen, flock.seen.get(1) ?? new Map()));
+      }
+      return furthest;
+    };
+    const alone = leaving(0);
+    for (const pictures of [1, 3, 7, 11, 15, 40]) {
+      expect(leaving(pictures), `${was} to ${now} after ${pictures}`).toBeLessThan(
+        alone * 1.3 + 0.5,
+      );
+    }
+  }
 });

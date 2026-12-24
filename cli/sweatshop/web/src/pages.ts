@@ -7,9 +7,12 @@ export interface Room {
   projects: number;
 }
 
-/** So many robots that names stay apart; the graphics card takes 40. So many projects that their buttons share a line. */
+/** The most robots that the graphics card takes at once. */
+export const MOST = 40;
+
+/** So many robots that names stay apart. So many projects that their buttons share a line. */
 export const roomFor = (width: number, height: number): Room => ({
-  robots: Math.max(25, Math.min(40, Math.floor(width / 118) * Math.floor(height / 165))),
+  robots: Math.max(25, Math.min(MOST, Math.floor(width / 118) * Math.floor(height / 165))),
   projects: Math.max(4, Math.min(10, Math.floor(width / 190))),
 });
 
