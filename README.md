@@ -52,6 +52,7 @@ Each loads only when a task matches it. Claude Code and Codex list them as `nect
 - [`codex-lanes`](skills/codex-lanes/SKILL.md): running `codex exec` from another agent without it hanging
 - [`antigravity-lanes`](skills/antigravity-lanes/SKILL.md): running Google's `agy` from another agent without it ending silent or empty
 - [`remote-worker`](skills/remote-worker/SKILL.md): moving heavy work to another machine of yours with your yes each time, or setting one up for Claude, Codex, Antigravity or T3 Code
+- [`agent-sweatshop`](skills/agent-sweatshop/SKILL.md): watching all your agents live on one local page, as rooms of small robots or as a board, when you ask for it
 - [`self-control`](skills/self-control/SKILL.md): letting the main agent compact, rename or switch its own session (Claude Code, Codex and OpenCode, with an add-on from here)
 - [`agent-sync`](skills/agent-sync/SKILL.md): sharing one setup between Claude Code, Codex, Antigravity, OpenCode and Hermes (needs the advanced hooks)
 
@@ -64,6 +65,7 @@ These two need Hyprland; the second also needs kitty.
 
 ## What else is here
 
+- **[Agents' sweatshop](cli/sweatshop/):** the program behind the `agent-sweatshop` skill, written in Rust and TypeScript. [Install it](docs/installation.md#agents-sweatshop) only if you want the page.
 - **[Marketplace](.claude-plugin/marketplace.json):** these skills, six small plugins of our own (the `sysres` and `session-control` mods, and connectors for Blender, Godot, Meshy and TypeScript 7), and third-party skills pinned to a commit of their own repositories.
 - **[Instructions](instructions/README.md):** a working agreement for agents, and example project files.
 - **[Setup](setup/):** settings profiles, worker agents, hooks, a scheduler for heavy jobs, and settings for other harnesses.
@@ -85,7 +87,7 @@ The [installation guide](docs/installation.md#advanced) says what each one does.
 
 ## Limits
 
-- Tested on Linux with Claude Code and Codex CLI. macOS and Windows are untested.
+- Tested on Linux with Claude Code and Codex CLI. macOS and Windows are untested, except that the sweatshop's own tests run on all three.
 - Skill routing has been measured for only six of the skills on this version; see the [eval results](docs/evals.md).
 
 ## Contributing
@@ -94,4 +96,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). `npm test` runs the whole suite offline.
 
 ## License
 
-Copyright 2026 NecturaLabs. Licensed under the [Apache License, Version 2.0](LICENSE). The code of conduct is adapted from the Contributor Covenant (CC BY-SA 4.0). The `lint/` submodule is MIT. Third-party plugins keep their own licences.
+Copyright 2026 NecturaLabs. Licensed under the [Apache License, Version 2.0](LICENSE). The code of conduct is adapted from the Contributor Covenant (CC BY-SA 4.0). The `lint/` submodule is MIT. Third-party plugins keep their own licences. The sweatshop's page contains three.js (MIT), the Atkinson Hyperlegible font (OFL 1.1) and provider icons; their licences are in [`cli/sweatshop/page/`](cli/sweatshop/page/).

@@ -453,7 +453,7 @@ check_version_consistency() {
 check_forbidden_artifacts() {
   local prune=( \( -path "$repo_root/.git" \
     -o -path "$repo_root/.claude/worktrees" \
-    -o -path "$repo_root/node_modules" \
+    -o -name node_modules \
     -o -path "$repo_root/evals/results" \) -prune -o )
   local name f
 

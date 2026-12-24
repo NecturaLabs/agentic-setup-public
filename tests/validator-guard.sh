@@ -428,6 +428,17 @@ else
   report FAIL "codex-stdin-closed-passes" "closed-stdin examples must validate: $LAST_OUT"
 fi
 
+# Packages that a page's tools installed are not the repository's own files.
+wd="$(fresh_copy)"
+mkdir -p "$wd/cli/sweatshop/web/node_modules/some-package"
+touch "$wd/cli/sweatshop/web/node_modules/some-package/CLAUDE.md"
+run_validate "$wd"
+if [[ $LAST_EXIT -eq 0 ]]; then
+  report PASS "installed-packages-pass"
+else
+  report FAIL "installed-packages-pass" "a dependency's own files must not count: $LAST_OUT"
+fi
+
 # The commit project-setup fetches, against the submodule's.
 wd="$(fresh_copy)"
 named="$(sed -nE 's/.*checkout ([0-9a-f]{40})$/\1/p' "$wd/skills/project-setup/SKILL.md")"

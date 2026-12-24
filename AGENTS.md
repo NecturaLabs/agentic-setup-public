@@ -14,6 +14,7 @@ Run from bash on Linux, after `git submodule update --init`:
 - Private-data check: `python3 -I scripts/check-private-data.py`
 - Install into this machine's harnesses: `bash scripts/install.sh` (`--dry-run` to preview); health: `bash scripts/doctor.sh`;
   remove: `bash scripts/uninstall.sh`
+- The sweatshop: `cargo test --locked` in `cli/sweatshop`; see its `AGENTS.md`
 - Build the MCP servers in `setup/tools.tsv`: `bash scripts/tools.sh install`
 
 The suite is entirely offline: nothing in it needs the network, the `claude` CLI or credentials, and nothing that does may be
@@ -41,6 +42,7 @@ Around them:
 - `plugins/` holds only files of our own: connector manifests whose servers users install from upstream, a language-server
   config and the `sysres` and `session-control` Claude Code mods. Third-party plugins are marketplace entries pinned to a commit of their upstream
   repository in `.claude-plugin/marketplace.json`; never commit their code here.
+- `cli/sweatshop/` is a Rust crate and a web page with its own `AGENTS.md`, behind the `agent-sweatshop` skill. A CI job tests it, not `npm test`.
 - `setup/` holds the optional settings, worker agents and hook scripts (`setup/claude/scripts/`, never under a `hooks/`
   directory).
 - `instructions/` holds a working agreement for users to adopt and example files. None is an instruction for work on this
@@ -69,7 +71,8 @@ Around them:
 
 ## Boundaries
 
-- **Always**: run the suite before claiming done; keep `package.json` and `.claude-plugin/plugin.json` on the same version;
+- **Always**: run the suite before claiming done; keep `package.json`, `.claude-plugin/plugin.json`, `cli/sweatshop/Cargo.toml` and
+  `cli/sweatshop/Cargo.lock` on the same version;
   keep the skill lists in `scripts/install.sh`, `uninstall.sh`, `doctor.sh` and `tests/install-guard.sh` equal to `skills/`.
 - **Always**: keep content free of real people, private projects, hosts, accounts and machine paths. Invent example names.
 - **Ask first**: adding or removing a skill; changing what `tests/run-all.sh` runs; loosening a default in `setup/`.
@@ -79,6 +82,6 @@ Around them:
 
 ## Versioning
 
-Semver across `package.json` and `.claude-plugin/plugin.json`: **patch** for fixes and typos, **minor** for new skills or
+Semver across the four version files above: **patch** for fixes and typos, **minor** for new skills or
 features, **major** for removed skills or a restructured layout. Every change adds its line to `CHANGELOG.md`. Commits follow
 Conventional Commits.

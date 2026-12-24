@@ -1,0 +1,80 @@
+---
+name: agent-sweatshop
+description: Starts, opens, configures and stops the agents' sweatshop, a live local page that shows every coding agent at work (Claude Code, Codex and Antigravity, on this and other machines) with its task, steps, time left and usage limits, as rooms of small robots or as a board. Use when the owner asks to watch, see or follow their agents or subagents live, wants a dashboard, overview or board of who is working on what, asks to start, stop, update or fix the sweatshop page, or when an agent wants its own steps shown there. It is off by default, so start it only when the owner asks. Not for a one-off answer about how far a task is or when it ends (estimate-time), not for starting or steering agents (agent-orchestration), and not for building some other dashboard (app-ui-design).
+compatibility: The agent-sweatshop command, built from this repository with Rust 1.88 or later. Linux, macOS and Windows; a browser with WebGPU or WebGL 2.
+---
+
+# Agents' sweatshop
+
+`agent-sweatshop` reads the records that the harnesses keep on disk anyway and serves one page on `127.0.0.1`. Nobody has to report
+to it. The page finds sessions and their subagents by itself, follows them within a second or so, and lets those that ended leave.
+
+**Off by default.** Start it only when the owner asks for it in this conversation. Never start it from a hook, at login or because it would be
+useful. While it does not run, agents owe it nothing.
+
+## Start, open, stop
+
+```bash
+agent-sweatshop start                                 # in the background; prints the address
+agent-sweatshop status                                # who is at work, in words; exits with 1 when it does not run
+agent-sweatshop url                                   # every project (or those that the configuration names as home)
+agent-sweatshop url --project Atlas --project Comet   # some projects
+agent-sweatshop url --project Atlas --board           # the board instead of the rooms
+agent-sweatshop stop
+```
+
+1. **Not installed?** `cargo install --git https://github.com/NecturaLabs/agentic-setup-public agent-sweatshop --locked`, or
+   `cargo install --path cli/sweatshop --locked` in a clone. It needs Rust 1.88 or later: ask before you install a toolchain.
+2. **Start it** and check with `status` that it answers and names the agents you expect.
+3. **Give the owner the address.** The choice of projects is part of it, so it can be bookmarked.
+4. **Open a window only when asked to.** Use a browser window without tabs, for example `chromium --app=<address>`. On Hyprland, put it on
+   the asked workspace with the `hyprland-windows` skill, which neither takes the focus nor disturbs a fullscreen window. Elsewhere, give the address
+   and let the owner open it.
+5. **Stop it** when the owner has seen enough. It ends when the computer restarts at the latest, and does not come back by itself.
+
+**Update:** install again, then `agent-sweatshop restart`. Open pages load the new version themselves. Check that `status` answers before you
+say it is updated. `restart` is also what makes it read a changed configuration.
+
+## What the page tells
+
+- **Rooms:** one for each project, with a robot for each agent: what it does now, its harness, model and effort, its steps and its job.
+  A crown marks a session that leads others. Click a robot for its whole plan.
+- **Board:** one lane for each project, one row for each agent: done, now, next.
+- **Top bar:** who needs the owner, how many are at work, the share of steps done, and the time left. That time comes from the pace of the steps
+  finished so far, and is missing until there is one.
+- **Usage limits:** what is left for each harness, with a warning before one that is in use runs out.
+- **Settings:** movement, size of the words, day or night, quality, emotes, pets, and whether resting agents are shown. They stay in that browser.
+
+It shows only what the records hold. `0 of ?` means that an agent told no steps, never that it does nothing. When another machine is out of
+reach the page says so, and dims what it last heard.
+
+## Show your own steps
+
+While it runs, keep your steps where it finds them. Any one of these does:
+
+- the to-do tool of your harness;
+- Markdown tick boxes, `- [ ]` and `- [x]`, in `checklist.md` in the session's scratchpad folder, or in a checklist file that you write;
+- a progress file, which [the configuration](references/configuration.md) describes.
+
+Write one short line in plain words for each step, as the owner reads them, and tick it as soon as it is done. Never tick ahead.
+
+To have every session told so, but only while the page runs, the owner can add `agent-sweatshop remind` as a session-start hook. It prints
+nothing when the page is off. Editing their settings is their decision: see "The reminder hook" in [the configuration](references/configuration.md).
+
+## Names, other machines, trouble
+
+[references/configuration.md](references/configuration.md) covers better names and jobs, following other machines over SSH, progress files, the hook,
+and what to do when an agent is missing or the page stays empty.
+
+## Safety
+
+- The page is for this computer alone: it listens on `127.0.0.1`, refuses other host names and loads nothing from elsewhere. Do not put it
+  behind a tunnel, a proxy or a public address: names of projects and tasks are private.
+- It never shows a command's text, since that may hold a key. It shows the description that the agent wrote, or a general sentence.
+- It only reads. On another machine it runs a copy of itself that leaves nothing behind. Connecting to a machine is the owner's decision.
+- Stop it with `agent-sweatshop stop`, never by a process name.
+
+## Output
+
+The address, whether it is running, and which agents it shows. If something is missing, say what and why: a machine out of reach, or an agent
+that tells no steps.

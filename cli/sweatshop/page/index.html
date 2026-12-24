@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" class="opening">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>The sweatshop</title>
+<link rel="preload" href="/atkinson.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/page.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23f2a33c' d='M2 3h12v10H2z'/%3E%3Cpath fill='%23141830' d='M3 5h10v5H3z'/%3E%3Cpath fill='%238ff5e2' d='M5 6h2v3H5zm4 0h2v3H9z'/%3E%3C/svg%3E">
+<script id="first" type="application/json">{}</script>
+<script type="module" src="/page.js"></script>
+</head>
+<body>
+<header>
+  <h1 id="title">The sweatshop</h1>
+  <p id="summary" role="status"><b id="call"></b><span id="line"></span></p>
+  <nav id="projects" aria-label="Projects shown"></nav>
+  <button id="plans" type="button" aria-pressed="false" title="What is planned in each project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v13H4zM8 8h3M8 12.5h3M14.5 8H17M14.5 12.5H17M9 17l-2 4M15 17l2 4"/></svg>Board</button>
+  <button id="gauge" type="button" popovertarget="usage" title="Usage limits"><svg viewBox="0 0 24 24" role="img" aria-label="Usage limits"><path d="M4.5 17.5a9 9 0 1115 0M12 14l3.6-4.6"/><circle cx="12" cy="14" r="1.4"/></svg><b></b></button>
+  <button id="gear" type="button" popovertarget="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button>
+  <div id="progress" hidden>
+    <b id="percent"></b>
+    <div id="bar" role="progressbar" aria-label="Steps done" aria-valuemin="0"><i></i></div>
+    <span id="left"></span>
+  </div>
+</header>
+<main>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <h2 class="unseen">Who is at work</h2>
+  <div id="plates"></div>
+  <div id="signs"></div>
+  <ul id="crew"></ul>
+  <section id="board" aria-label="What is planned" hidden></section>
+  <p id="tells" aria-hidden="true" hidden></p>
+</main>
+<section id="plan" popover aria-label="The whole plan"></section>
+<section id="usage" popover aria-label="Usage limits">
+  <h2>Usage limits</h2>
+  <div id="quotas"></div>
+</section>
+<section id="settings" popover aria-label="Settings">
+  <form>
+    <h2>Settings</h2>
+    <fieldset>
+      <legend><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h10M6 12h12M3 16h8M15 5l4 3-4 3"/></svg>Movement</legend>
+      <div class="choice">
+        <label><input type="radio" name="motion" value="auto"><span>By the system</span></label>
+        <label><input type="radio" name="motion" value="full"><span>Full</span></label>
+        <label><input type="radio" name="motion" value="calm"><span>Calm</span></label>
+        <label><input type="radio" name="motion" value="off"><span>Off</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18L8 6l5 12M4.8 14h6.4M20.5 12.5v5.5M20.5 15.2a2.8 2.8 0 11-5.6 0 2.8 2.8 0 015.6 0z"/></svg>Words</legend>
+      <div class="choice">
+        <label><input type="radio" name="words" value="small"><span>Small</span></label>
+        <label><input type="radio" name="words" value="normal"><span>Normal</span></label>
+        <label><input type="radio" name="words" value="large"><span>Large</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9zM12 2.5v1.8M12 19.7v1.8M2.5 12h1.8M19.7 12h1.8M5.3 5.3l1.2 1.2M17.5 17.5l1.2 1.2M18.7 5.3l-1.2 1.2M6.5 17.5l-1.2 1.2"/></svg>Windows</legend>
+      <div class="choice">
+        <label><input type="radio" name="sky" value="auto"><span>By the clock</span></label>
+        <label><input type="radio" name="sky" value="day"><span>Day</span></label>
+        <label><input type="radio" name="sky" value="night"><span>Night</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01"/></svg>Picture</legend>
+      <div class="choice">
+        <label><input type="radio" name="detail" value="auto"><span>Auto</span></label>
+        <label><input type="radio" name="detail" value="high"><span>Sharp</span></label>
+        <label><input type="radio" name="detail" value="medium"><span>Balanced</span></label>
+        <label><input type="radio" name="detail" value="low"><span>Light</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11zM10 20v-6h4v6"/></svg>In the rooms</legend>
+      <label class="switch"><span>Emotes<small>Signs that pop up when something happens</small></span><input type="checkbox" name="emotes" role="switch"></label>
+      <label class="switch"><span>Pets<small>A cat, a dog and a parrot</small></span><input type="checkbox" name="pets" role="switch"></label>
+      <label class="switch"><span>Resting clankers<small>Show those that have finished their turn</small></span><input type="checkbox" name="resting" role="switch"></label>
+    </fieldset>
+  </form>
+</section>
+<template id="card"><li>
+  <p class="says"><span class="now"></span><small class="live"></small></p>
+  <div class="who track">
+    <p class="title"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"></svg><b class="name"></b><svg class="away" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M3 5h18v11H3zM8 20h8M12 16v4"/></svg><span class="place" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"/></svg><span></span></span><span class="count"></span></p>
+    <p class="tag"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"></svg><span class="maker"></span><span class="model"></span><span class="effort"></span><span class="count"></span></p>
+    <div class="bar" aria-hidden="true"></div>
+    <p class="job"></p>
+  </div>
+</li></template>
+<noscript>This page draws the sweatshop with JavaScript, which is off.</noscript>
+</body>
+</html>

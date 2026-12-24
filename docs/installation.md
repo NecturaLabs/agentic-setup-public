@@ -20,6 +20,7 @@ The working agreement in `instructions/` is separate from all three, and changes
 | web review agents, `app-ui-design` | better with [`agent-browser`](https://github.com/vercel-labs/agent-browser), [`impeccable`](https://github.com/pbakaus/impeccable) and the marketplace's `web-design-guidelines` and `modern-web-guidance`; each says what it does without them |
 | `sysres` | Linux, Claude Code 2.1.287+; GPU figures need amdgpu, CI state needs `gh` |
 | `hyprland-windows`, `open-project-terminal` | Hyprland; the second also kitty |
+| `agent-sweatshop` | [the sweatshop](#agents-sweatshop): Rust 1.88+ to build it, a browser with WebGPU or WebGL 2 |
 | `self-control` | [session control](#session-control) for Claude Code 2.1.354+, Codex 0.179.0 or OpenCode 2.6.6, in any terminal; without it, it tells you what to type |
 | `setup/bin/heavy-job.sh` | Linux with a systemd user session; it caps a job's memory in proportion to the machine (4 GB on a 16 GB one, 12 GB on 64), which `--cap 10G` raises for a big build, and a waiting job gives up after an hour (`JOB_WAIT_MAX_S`) |
 
@@ -220,6 +221,21 @@ model's variants.
 For both, `SELF_SWITCH_NEEDS_APPROVAL` works as in Claude Code: one or more words of a model's name, such as `astra`. For Codex, set it in the
 `env` line of the table above. OpenCode's background service keeps the environment that it was started with, so after setting the variable there run
 `opencode service restart`.
+
+### Agents' sweatshop
+
+A live page of your agents at work, for the `agent-sweatshop` skill. Nothing else here needs it. It takes Rust 1.88 or later:
+
+```bash
+cargo install --git https://github.com/NecturaLabs/agentic-setup-public agent-sweatshop --locked
+agent-sweatshop start    # prints the address
+agent-sweatshop stop
+```
+
+It is off until you, or an agent you asked, start it, and it listens on `127.0.0.1` only. The
+[configuration](../skills/agent-sweatshop/references/configuration.md) can name agents, follow other computers and add a hook that asks
+agents to show their steps while it runs. To remove it: `agent-sweatshop stop`, `cargo uninstall agent-sweatshop`, and delete
+`~/.config/agent-sweatshop/` if you made one.
 
 ### MCP servers
 

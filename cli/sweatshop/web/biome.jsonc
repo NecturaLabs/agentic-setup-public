@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": ["../../../lint/typescript/biome.jsonc"],
+  "files": { "includes": ["**"] },
+  "linter": {
+    "rules": {
+      "complexity": {
+        // Places and sizes come as x, y, z and w, h, d.
+        "useMaxParams": "off",
+        // What a robot does in each case stays in one place, as a list of cases.
+        "noExcessiveCognitiveComplexity": "off",
+        // TypeScript asks for the brackets: noPropertyAccessFromIndexSignature.
+        "useLiteralKeys": "off"
+      },
+      "style": {
+        // One value out of three reads better as one expression than as a variable that changes.
+        "noNestedTernary": "off",
+        // A robot and the parts that only it uses belong together.
+        "noExcessiveClassesPerFile": "off",
+        // Private helpers beside the methods that call them.
+        "useThisInClassMethods": "off"
+      },
+      "suspicious": {
+        // Small functions of a place or a colour use the plain names x, turn and colour again.
+        "noShadow": "off",
+        // It takes a field that starts as false, and is changed from outside, for one that is always false.
+        "noUnnecessaryConditions": "off"
+      }
+    }
+  }
+}

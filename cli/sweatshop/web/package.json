@@ -1,0 +1,18 @@
+{
+  "name": "agent-sweatshop-page",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun run build.ts",
+    "check": "tsc --noEmit && biome ci --error-on-warnings"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.7",
+    "@types/bun": "1.4.4",
+    "@types/three": "0.188.0",
+    "typescript": "7.1.2"
+  }
+}

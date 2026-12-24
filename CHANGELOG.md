@@ -3,6 +3,14 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.5.0 — 2026-12-24
+
+### Added
+
+- `agent-sweatshop`: a live page of every coding agent at work, on this and other machines. It shows what each one does, its steps, the time
+  left and the usage limits, as rooms of small robots or as a board. It runs only when you ask for it, and only on `127.0.0.1`.
+- The program behind it in `cli/sweatshop/`, written in Rust and TypeScript, which reads what Claude Code, Codex and Antigravity record anyway.
+
 ## 6.4.0 — 2026-12-24
 
 ### Added
