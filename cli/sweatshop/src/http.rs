@@ -1,7 +1,7 @@
 //! The page and its live events, for this computer's own browser and nobody else.
 
 use crate::floor::Floor;
-use crate::service;
+use crate::{remote, service};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::io::{self, Read, Write};
@@ -97,6 +97,7 @@ impl Server {
                 server.open.fetch_sub(1, Ordering::Relaxed);
             });
         }
+        remote::hang_up();
         Ok(())
     }
 

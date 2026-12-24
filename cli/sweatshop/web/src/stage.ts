@@ -15,7 +15,7 @@ import {
 import { type PetName, petShapes } from "./pets.js";
 import { robotShape } from "./robot.js";
 import { type FloorPlan, roomShape } from "./room.js";
-import { clock, Flock, upload } from "./solid.js";
+import { clock, Flock, hasRoom, upload } from "./solid.js";
 import { Sprites, TILT, uploadSprites } from "./sprites.js";
 import { stationShape } from "./station.js";
 
@@ -37,6 +37,8 @@ const DETAILS = {
 } as const;
 
 const SPARE = 3; // places for robots that come and go
+/** The figures of one floor, by flocks: the room, the crew, their tables and the pets. */
+const sizesOf = (crew: number): number[] => [1, crew + SPARE, crew + SPARE, 1, 1, 1];
 
 /** Whether WebGPU runs on a real graphics chip here; drawn by the processor it would be slower than WebGL. */
 async function hasGpu(): Promise<boolean> {
@@ -112,6 +114,10 @@ export class Floor {
     this.#look(level);
   }
 
+  get flocks(): Flock[] {
+    return [this.#room, this.crew, this.bays, ...Object.values(this.pets)];
+  }
+
   /** Whether another level fits here without a new scene, which takes much longer than a new room. */
   suits({ crew, plan }: Level): boolean {
     return crew + SPARE <= this.crew.size && plan.isDay === this.isDay;
@@ -154,13 +160,21 @@ export class Floor {
   }
 
   free(): void {
-    for (const flock of [this.#room, this.crew, this.bays, ...Object.values(this.pets)]) {
+    // The library keeps what it made for each thing in a scene until that thing says that it is gone. Shapes and the
+    // material go on to other floors, so they never say it.
+    this.scene.traverse((one) => one.dispatchEvent({ type: "dispose" } as never));
+    for (const flock of this.flocks) {
       flock.free();
     }
     this.#room.mesh.geometry.dispose();
     this.sprites.mesh.geometry.dispose();
     this.#key.shadow.dispose();
   }
+}
+
+interface Loop {
+  start: () => void;
+  stop: () => void;
 }
 
 export class Stage {
@@ -176,8 +190,11 @@ export class Stage {
     this.#renderer = renderer;
   }
 
-  /** The stage on `canvas`, on WebGPU or else WebGL 2; null when the browser can do neither. */
-  static async open(canvas: HTMLCanvasElement): Promise<Stage | null> {
+  /**
+   * The stage on `canvas`, on WebGPU or else WebGL 2; null when the browser can do neither. `lost` is called when the
+   * graphics chip was reset and everything on it is gone.
+   */
+  static async open(canvas: HTMLCanvasElement, lost: () => void): Promise<Stage | null> {
     try {
       const renderer = new WebGPURenderer({
         canvas,
@@ -189,9 +206,15 @@ export class Stage {
       renderer.toneMapping = NoToneMapping;
       renderer.outputColorSpace = LinearSRGBColorSpace;
       await renderer.init();
+      renderer.onDeviceLost = lost;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = PCFShadowMap;
       renderer.autoClear = false;
+      renderer.frameAutoUpdate = false;
+      // The library runs a loop of its own, as often as the screen can. draw() does its work, so it never has to start.
+      const { _animation: loop } = renderer as unknown as { _animation?: Loop };
+      loop?.stop();
+      Object.assign(loop ?? {}, { start: () => undefined });
       renderer.setClearColor("#1c1430");
       return new Stage(renderer);
     } catch (reason) {
@@ -217,10 +240,6 @@ export class Stage {
     return { x: ((seen.x + 1) / 2) * wide, y: level.top * this.#unit + ((1 - seen.y) / 2) * high };
   }
 
-  get calls(): number {
-    return this.#renderer.info.render.drawCalls;
-  }
-
   build(levels: Level[], unit: number, width: number, height: number, detail: Detail): void {
     const { most, shadow } = DETAILS[detail];
     // Setting a size empties the picture, even when it is the same size.
@@ -240,7 +259,11 @@ export class Stage {
     }
     const isKept = (floor: Floor, i: number): boolean =>
       detail === this.#detail && levels[i] !== undefined && floor.suits(levels[i]);
-    const kept = this.floors.map((floor, i) => (isKept(floor, i) ? floor : null));
+    const stay = this.floors.map((floor, i) => (isKept(floor, i) ? floor : null));
+    const left = this.floors.filter((_, i) => !stay[i]).flatMap((floor) => floor.flocks);
+    const fresh = levels.filter((_, i) => !stay[i]).flatMap(({ crew }) => sizesOf(crew));
+    // Floors that stay may leave too little room between them for the others; then all are made anew.
+    const kept = hasRoom(fresh, left) ? stay : stay.map(() => null);
     for (const [i, floor] of this.floors.entries()) {
       if (!kept[i]) {
         floor.free();
@@ -265,6 +288,7 @@ export class Stage {
     upload();
     uploadSprites();
     const renderer = this.#renderer;
+    renderer.updateFrame();
     renderer.setScissorTest(false);
     renderer.clear();
     renderer.setScissorTest(true);

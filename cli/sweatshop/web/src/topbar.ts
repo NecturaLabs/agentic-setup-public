@@ -1,6 +1,8 @@
 // The top bar: the title, how it goes in one sentence, how far it is, the time left, and which projects are shown.
 
+import { Alarms, alarmsOf } from "./alarms.js";
 import { writeOverview } from "./limits.js";
+import type { Paging } from "./pages.js";
 import { colourOf } from "./room.js";
 import { type Agent, ago, isResting, type State, same } from "./state.js";
 import { tintOf } from "./tints.js";
@@ -43,7 +45,7 @@ export function timeLeft(
 }
 
 export function span(low: number, high: number): string {
-  const isShort = high < 5400;
+  const isShort = high < 5400; // from there on it is more than one hour
   const round = (value: number): number => {
     if (isShort) {
       return Math.max(5, Math.round(value / 300) * 5);
@@ -51,7 +53,7 @@ export function span(low: number, high: number): string {
     return value < 7200 ? Math.max(0.5, Math.round(value / 1800) / 2) : Math.round(value / 3600);
   };
   const [from, to] = [round(low), round(high)];
-  const unit = isShort ? "minutes" : to === 1 && from === to ? "hour" : "hours";
+  const unit = isShort ? "minutes" : "hours";
   return from === to ? `about ${to} ${unit}` : `${from} to ${to} ${unit}`;
 }
 
@@ -60,6 +62,10 @@ export const capital = (text: string): string => text.charAt(0).toUpperCase() + 
 
 /** Whether the address asks for the board instead of the rooms. */
 export const hasBoard = (): boolean => new URLSearchParams(location.search).has("board");
+
+/** The page asked for in the address, from nought. */
+export const pageAsked = (): number =>
+  Math.max(1, Math.floor(Number(new URLSearchParams(location.search).get("page")) || 1)) - 1;
 
 /** The projects asked for in the address, else the usual ones; none means all. */
 export function chosen({ now }: State): string[] {
@@ -71,14 +77,15 @@ export function chosen({ now }: State): string[] {
   return names.length > 0 ? names : now.home;
 }
 
-function summary(agents: readonly Agent[], state: State): { call: string; line: string } {
+/** What the bar says: how many need their person, and how many are at work. */
+export function summary(agents: readonly Agent[], state: State): { call: string; line: string } {
   const kinds = agents.map((agent) => state.seen(agent));
   const total = agents.length;
   const asks = kinds.filter((kind) => kind === "ask").length;
   const busy = kinds.filter((kind) => !isResting(kind) && kind !== "ask").length;
   const parts: string[] = [];
   if (state.isCut) {
-    parts.push("The server does not answer. This is how it was last seen");
+    parts.push("");
   } else if (!total) {
     parts.push("Nobody is at work. A clanker comes in when an agent starts");
   } else if (busy) {
@@ -88,26 +95,31 @@ function summary(agents: readonly Agent[], state: State): { call: string; line: 
   } else if (!asks) {
     parts.push(total === 1 ? "The only clanker is resting" : `All ${total} clankers are resting`);
   }
-  if (!state.isCut) {
-    for (const { lost, label } of Object.values(state.now.machines)) {
-      if (lost) {
-        parts.push(`no word from ${label} for ${ago(lost)}`);
-      }
-    }
-  }
   return {
     call: asks ? `${asks} ${asks === 1 ? "needs" : "need"} you` : "",
-    line: parts.join(", "),
+    line: parts.filter(Boolean).join(", "),
   };
 }
 
 export class TopBar {
-  readonly #changed: () => void;
+  readonly #changed: (isAnew: boolean) => void;
   readonly #state: State;
+  readonly #alarms: Alarms;
 
-  constructor(state: State, changed: () => void) {
+  #paging: Paging | null = null;
+
+  /** `changed` is told whether it is another page, where nobody comes in one by one; `call` that whoever needs somebody is to be seen. */
+  constructor(state: State, changed: (isAnew: boolean) => void, call: () => void) {
     this.#state = state;
     this.#changed = changed;
+    this.#alarms = new Alarms(find("alarms"), () => changed(false));
+    find("call").addEventListener("click", call);
+    for (const [name, by] of [
+      ["before", -1],
+      ["after", 1],
+    ] as const) {
+      find(name).addEventListener("click", () => this.turn((this.#paging?.at ?? 0) + by));
+    }
     find("plans").addEventListener("click", () => {
       const asked = location.search
         .slice(1)
@@ -115,40 +127,21 @@ export class TopBar {
         .filter((part) => part && !/^board(?:=|$)/u.test(part));
       const query = hasBoard() ? asked : [...asked, "board"];
       history.pushState(null, "", query.length > 0 ? `?${query.join("&")}` : location.pathname);
-      this.#changed();
+      this.#changed(false);
     });
   }
 
-  write(agents: readonly Agent[]): void {
+  #fitted = "";
+
+  /** `agents` are all that were chosen, on whatever page. */
+  write(agents: readonly Agent[], paging: Paging): void {
     const state = this.#state;
-    const names = chosen(state);
-    const known = new Map<string, number>();
-    for (const { project } of state.now.agents) {
-      known.set(project, (known.get(project) ?? 0) + 1);
-    }
-    for (const name of names) {
-      if (![...known.keys()].some((project) => same(project, name))) {
-        known.set(name, 0);
-      }
-    }
-    const [only] = names.length === 1 ? names : [];
-    const title =
-      state.now.title ||
-      (only && [...known.keys()].find((project) => same(project, only))) ||
-      "The sweatshop";
+    this.#paging = paging;
+    const title = state.now.title || "The sweatshop";
     put(find("title"), title);
     const { call, line } = summary(agents, state);
     put(find("call"), call);
-    // Where the projects leave little room, its last parts go first, and never half a word.
-    const parts = line.split(", ");
-    const box = find("summary");
-    for (let left = parts.length; left >= 0; left--) {
-      put(find("line"), parts.slice(0, left).join(", "));
-      if (box.scrollWidth <= box.clientWidth + 1) {
-        break;
-      }
-    }
-    find("summary").title = line;
+    this.#alarms.write(alarmsOf(state));
     const tab = call ? `(${call.split(" ")[0]}) ${title}` : title;
     if (document.title !== tab) {
       document.title = tab;
@@ -159,7 +152,38 @@ export class TopBar {
       agents.length,
     );
     writeOverview(find("quotas"), find("gauge"), agents, state);
-    this.#projects(known, names);
+    this.#projects(paging, chosen(state));
+    this.#pager(paging);
+    this.#fit(line);
+  }
+
+  /** Once all else in the bar is written: its last parts go first, and never half a word. The projects get a line of their own where even who needs somebody would not fit beside them. */
+  #fit(line: string): void {
+    const header = document.querySelector("header") as HTMLElement;
+    const [box, words, nav] = [find("summary"), find("line"), find("projects")];
+    const key = [innerWidth, line, find("title"), find("call"), nav, find("gauge")]
+      .map((one) => (one instanceof HTMLElement ? one.textContent : one))
+      .join("|");
+    if (key === this.#fitted) {
+      return;
+    }
+    this.#fitted = key;
+    box.title = line;
+    const parts = line.split(", ");
+    const hasRoom = () => {
+      for (let left = parts.length; left >= 0; left--) {
+        words.textContent = parts.slice(0, left).join(", ");
+        if (box.scrollWidth <= box.clientWidth + 1 && header.scrollWidth <= header.clientWidth) {
+          return true;
+        }
+      }
+      return false;
+    };
+    header.classList.remove("crowded");
+    if (!hasRoom() && nav.textContent !== "") {
+      header.classList.add("crowded");
+      hasRoom();
+    }
   }
 
   /** The steps of those that are shown; `total` is how many robots that are, with a list of steps or without. */
@@ -168,20 +192,56 @@ export class TopBar {
     const of = agents.reduce((sum, { quest }) => sum + quest.of, 0);
     const share = of ? done / of : 0;
     find("progress").hidden = !total;
-    put(find("percent"), `${Math.floor(share * 100)}%`);
+    put(find("percent"), of ? `${Math.floor(share * 100)}%` : "");
     const time = done < of ? timeLeft(agents) : null;
     const bar = find("bar");
     bar.style.setProperty("--share", share.toFixed(4));
-    bar.setAttribute("aria-valuemax", String(of));
-    bar.setAttribute("aria-valuenow", String(done));
+    // Where nobody told a plan it is not known how far they are, which is not nothing.
+    for (const [name, value] of [
+      ["aria-valuemax", of],
+      ["aria-valuenow", done],
+    ] as const) {
+      if (of) {
+        bar.setAttribute(name, String(value));
+      } else {
+        bar.removeAttribute(name);
+      }
+    }
     bar.title = of ? `${done} of ${of} steps are done` : "";
-    const left = of === 0 ? "" : done === of ? "All done" : time ? span(time.low, time.high) : "";
-    put(find("left"), left && done < of ? `${capital(left)} left` : left);
+    const left =
+      of === 0
+        ? "No plan told yet"
+        : done === of
+          ? "All done"
+          : time
+            ? span(time.low, time.high)
+            : "";
+    put(find("left"), time && done < of ? `${capital(left)} left` : left);
     find("left").title = time?.basis ?? "";
   }
 
-  #projects(known: Map<string, number>, names: string[]): void {
-    const projects = [...known].sort(([a], [b]) => a.localeCompare(b));
+  /** Goes to a page, of the chosen projects where those have more than one, else of all. */
+  turn(page: number): void {
+    if (page < 0 || page >= (this.#paging?.pages.length ?? 1)) {
+      return;
+    }
+    this.#show(this.#paging?.isOwn ? chosen(this.#state) : [], page);
+  }
+
+  #pager({ at, pages }: Paging): void {
+    find("pager").hidden = pages.length < 2;
+    put(find("page"), `${at + 1} of ${pages.length}`);
+    for (const [name, isEnd] of [
+      ["before", at === 0],
+      ["after", at === pages.length - 1],
+    ] as const) {
+      // It keeps the focus of whoever has pressed it up to the end.
+      find(name).setAttribute("aria-disabled", String(isEnd));
+    }
+  }
+
+  #projects(paging: Paging, names: string[]): void {
+    const projects = [...paging.projects].sort(([a], [b]) => a.localeCompare(b));
     const isShown = projects.length > 1 || names.length > 0;
     const buttons = isShown
       ? [
@@ -199,7 +259,7 @@ export class TopBar {
           })),
         ]
       : [];
-    const nav = find("projects");
+    const nav = find("tabs");
     while (nav.children.length > buttons.length) {
       nav.lastElementChild?.remove();
     }
@@ -241,15 +301,18 @@ export class TopBar {
     this.#show(next);
   }
 
-  #show(next: readonly string[]): void {
+  #show(next: readonly string[], page = 0): void {
     const query = next.map((name) => `project=${encodeURIComponent(name)}`);
     if (next.length === 0 && this.#state.now.home.length > 0) {
       query.push("all");
+    }
+    if (page > 0) {
+      query.push(`page=${page + 1}`);
     }
     if (hasBoard()) {
       query.push("board");
     }
     history.replaceState(null, "", query.length > 0 ? `?${query.join("&")}` : location.pathname);
-    this.#changed();
+    this.#changed(page !== (this.#paging?.at ?? 0));
   }
 }

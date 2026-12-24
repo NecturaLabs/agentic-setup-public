@@ -20,7 +20,6 @@ export interface Warning {
   more: string;
 }
 
-const HOUR = 3600;
 /** The name of a window by its minutes: "week", "5 hours". */
 function windowOf({ window, model }: Limit): string {
   const hours = Math.round(window / 60);
@@ -33,19 +32,26 @@ function windowOf({ window, model }: Limit): string {
   return model ? `${name} for ${model}` : name;
 }
 
-/** When a limit starts anew, as short as it can be told: "14:30", "Sat", "3 Jan". */
-export function whenOf(resets: number, now: number): string {
-  const at = new Date(resets * 1000);
-  if (resets - now < 20 * HOUR) {
-    return at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  }
-  return at.toLocaleDateString(
-    "en-GB",
-    resets - now < 6 * 24 * HOUR ? { weekday: "short" } : { day: "numeric", month: "short" },
-  );
+/** How long until a limit starts anew: "2 days 14 hours", "1 hour 20 minutes". */
+export function untilReset(resets: number, now: number): string {
+  const minutes = Math.max(1, Math.ceil((resets - now) / 60));
+  const [days, hours] = [Math.floor(minutes / 1440), Math.floor((minutes % 1440) / 60)];
+  const parts: [number, string][] = days
+    ? [
+        [days, "day"],
+        [hours, "hour"],
+      ]
+    : [
+        [hours, "hour"],
+        [minutes % 60, "minute"],
+      ];
+  return parts
+    .filter(([count]) => count > 0)
+    .map(([count, unit]) => `${count} ${unit}${count === 1 ? "" : "s"}`)
+    .join(" ");
 }
 
-/** The same in full. */
+/** The moment itself: "Sun 27 Dec, 14:30". */
 const exactly = (resets: number): string =>
   new Date(resets * 1000).toLocaleString("en-GB", {
     weekday: "short",
@@ -91,7 +97,7 @@ export function warningsOf(agents: readonly Agent[], state: State): Warning[] {
         harness,
         level: isOut ? "out" : "near",
         text: isOut ? `${name} is used up` : `${name} ${leftOf(most.used)}`,
-        more: `${name}'s limit for ${windowOf(most)} is full again ${whenOf(most.resets, now)}`,
+        more: `${name}'s limit for ${windowOf(most)} resets in ${untilReset(most.resets, now)}`,
       },
     ];
   });
@@ -103,6 +109,8 @@ export interface Quota {
   used: number;
   level: "calm" | Warning["level"];
   told: string;
+  /** When it starts anew, to the minute. */
+  at: string;
 }
 
 /** Every limit that is known, for each harness, at work or not. */
@@ -136,12 +144,14 @@ export function overview(state: State): { harness: Harness; active: number; quot
         .toSorted((a, b) => a.model.localeCompare(b.model) || a.window - b.window)
         .map((limit) => {
           const place = isElsewhere ? ` on ${machines[limit.machine]?.label ?? limit.machine}` : "";
-          const age = now - limit.told > 15 * 60 ? `, as of ${ago(now - limit.told)} ago` : "";
+          const age =
+            now - limit.told > 15 * 60 ? `, usage as of ${ago(now - limit.told)} ago` : "";
           return {
             window: titleOf(limit) + place,
             used: limit.used,
             level: limit.used >= 1 ? "out" : limit.used >= NEAR ? "near" : "calm",
-            told: `Full again ${exactly(limit.resets)}${age}`,
+            told: `Resets in ${untilReset(limit.resets, now)}${age}`,
+            at: exactly(limit.resets),
           };
         }),
     };
@@ -183,7 +193,7 @@ export function writeOverview(
       const part = document.createElement("section");
       part.style.setProperty("--maker", COLOURS[icon]);
       part.innerHTML = `<h3><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[icon]}"/></svg>${name}<small>${active || "No"} active agent${active === 1 ? "" : "s"}</small></h3>`;
-      for (const { window, used, level: how, told } of quotas) {
+      for (const { window, used, level: how, told, at } of quotas) {
         const row = document.createElement("div");
         row.className = "quota";
         row.dataset["level"] = how;
@@ -193,6 +203,7 @@ export function writeOverview(
         put(title ?? null, window);
         put(figure ?? null, leftOf(used));
         put(small ?? null, told);
+        row.title = at;
         part.append(row);
       }
       if (quotas.length === 0) {

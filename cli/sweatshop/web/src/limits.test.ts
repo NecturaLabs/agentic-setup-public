@@ -1,11 +1,7 @@
 // When the gauge warns of a usage limit.
-import { beforeAll, expect, test } from "bun:test";
-import { warningsOf, whenOf } from "./limits.js";
+import { expect, test } from "bun:test";
+import { untilReset, warningsOf } from "./limits.js";
 import type { Agent, Limit, Snapshot, State } from "./state.js";
-
-beforeAll(() => {
-  process.env["TZ"] = "UTC";
-});
 
 const NOW = Date.UTC(2026, 0, 31, 12) / 1000; // a Saturday
 const agent = (harness: string, kind = "write", rest: Partial<Agent> = {}): Agent =>
@@ -48,7 +44,7 @@ test("the limit nearest to its end is the one that is told", () => {
       harness: "claude",
       level: "near",
       text: "Claude 8% left",
-      more: "Claude's limit for 5 hours is full again 13:00",
+      more: "Claude's limit for 5 hours resets in 1 hour",
     },
   ]);
 });
@@ -72,8 +68,20 @@ test("a limit for one model, or on another computer, counts for those it concern
   expect(told([agent("claude")], limit("claude", 0.1), there)).toEqual([]);
 });
 
-test("a time is told as short as it can be", () => {
-  expect(whenOf(NOW + 2 * 3600, NOW)).toBe("14:00");
-  expect(whenOf(NOW + 3 * 86_400, NOW)).toBe("Tue");
-  expect(whenOf(NOW + 7 * 86_400, NOW)).toBe("7 Feb");
+test("the time until a reset is told in its two largest units", () => {
+  const told = (minutes: number) => untilReset(NOW + minutes * 60, NOW);
+  expect([0, 1, 45, 60, 61, 200].map(told)).toEqual([
+    "1 minute",
+    "1 minute",
+    "45 minutes",
+    "1 hour",
+    "1 hour 1 minute",
+    "3 hours 20 minutes",
+  ]);
+  expect([1440, 1441, 62 * 60 + 5, 7 * 1440].map(told)).toEqual([
+    "1 day",
+    "1 day",
+    "2 days 14 hours",
+    "7 days",
+  ]);
 });

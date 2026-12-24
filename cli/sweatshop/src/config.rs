@@ -23,6 +23,8 @@ pub struct Config {
     pub agents: Vec<Named>,
     /// What to call a project, by the name of its folder.
     pub projects: BTreeMap<String, String>,
+    /// Quote no sentence of a conversation: neither requests nor what agents say or ask.
+    pub discreet: bool,
 }
 
 /// Another computer to follow.
@@ -63,13 +65,18 @@ pub struct Named {
 }
 
 impl Named {
-    /// Whether this is the agent that is meant; `words` are its titles in lower case.
-    pub fn is_about(&self, record: &Record, project: &str, words: &str) -> bool {
+    /// Whether this is the agent that is meant. `projects` are its project's names, of the folder and on the page;
+    /// `words` are its titles in lower case.
+    pub fn is_about(&self, record: &Record, projects: [&str; 2], words: &str) -> bool {
         let session = record.parent.as_deref().unwrap_or(&record.id);
         let is_same =
             |asked: &Option<String>, is: &dyn Fn(&str) -> bool| asked.as_deref().is_none_or(is);
-        (self.project.is_some() || self.session.is_some() || self.words.is_some())
-            && is_same(&self.project, &|asked| asked.eq_ignore_ascii_case(project))
+        // The entries of other computers were left out before; with only a computer it is about all of its sessions.
+        let is_any = self.machine.is_some() || self.project.is_some();
+        (is_any || self.session.is_some() || self.words.is_some())
+            && is_same(&self.project, &|asked| {
+                projects.iter().any(|one| asked.eq_ignore_ascii_case(one))
+            })
             && is_same(&self.session, &|asked| session.starts_with(asked))
             && self
                 .words
@@ -87,6 +94,17 @@ pub struct Asked {
     pub agents: Vec<Named>,
     /// What to call projects.
     pub projects: BTreeMap<String, String>,
+    /// Whether to quote no sentence of a conversation.
+    #[serde(default)]
+    pub discreet: bool,
+}
+
+/// Whether a remote shell reads this path as one plain word.
+fn is_plain(path: &str) -> bool {
+    !path.is_empty()
+        && path
+            .chars()
+            .all(|letter| letter.is_ascii_alphanumeric() || "._/~:\\-".contains(letter))
 }
 
 impl Config {
@@ -118,6 +136,15 @@ impl Config {
                 "every machine needs \"ssh\", and none may be called \"{HERE}\""
             )));
         }
+        let programs = config.machines.values();
+        if let Some(program) = programs
+            .filter_map(|remote| remote.program.as_deref())
+            .find(|program| !is_plain(program))
+        {
+            return Err(wrong(format!(
+                "the program \"{program}\" may only hold letters, digits and . _ / ~ : \\ -"
+            )));
+        }
         Ok(config)
     }
 
@@ -127,6 +154,20 @@ impl Config {
         Asked {
             agents: self.agents.iter().filter(is_there).cloned().collect(),
             projects: self.projects.clone(),
+            discreet: self.discreet,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_program_is_one_plain_word() {
+        assert!(is_plain("~/.cargo/bin/agent-sweatshop") && is_plain("C:\\bin\\a.exe"));
+        for path in ["", "a b", "touch x; echo", "$(x)", "a`b`"] {
+            assert!(!is_plain(path), "{path}");
         }
     }
 }

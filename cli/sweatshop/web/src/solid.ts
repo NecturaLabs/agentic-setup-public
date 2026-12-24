@@ -59,7 +59,10 @@ import { SPECIAL } from "./kit.js";
 export const BONES = 44;
 const NOTES = 5;
 const WIDE = BONES * 3 + NOTES;
-/** How many figures there can be at once, rooms included. */
+/**
+ * How many figures there can be at once: two for each robot, of which there are 40 at most, and ten more for each of
+ * seven floors. All of it goes to the graphics card for each picture.
+ */
 const FIGURES = 160;
 
 const numbers = new Float32Array(WIDE * FIGURES * 4);
@@ -101,6 +104,32 @@ export class Flock {
     }
   }
 
+  /** Puts all bones of `figure` where those of another one are, moved by `x` and `z`. */
+  copy(figure: number, from: Flock, other: number, x: number, z: number): void {
+    const to = (this.first + figure) * WIDE * 4;
+    const start = (from.first + other) * WIDE * 4;
+    numbers.copyWithin(to, start, start + BONES * 12);
+    for (let at = to; at < to + BONES * 12; at += 12) {
+      numbers[at + 3] = (numbers[at + 3] as number) + x;
+      numbers[at + 11] = (numbers[at + 11] as number) + z;
+    }
+  }
+
+  /** Where all bones of `figure` are now. */
+  keep(figure: number): Float32Array {
+    const at = (this.first + figure) * WIDE * 4;
+    return numbers.slice(at, at + BONES * 12);
+  }
+
+  /** Draws `figure` back by `share` to where it was. */
+  mix(figure: number, was: Float32Array, share: number): void {
+    const to = (this.first + figure) * WIDE * 4;
+    for (const [i, before] of was.entries()) {
+      const now = numbers[to + i] as number;
+      numbers[to + i] = now + (before - now) * share;
+    }
+  }
+
   /** A bone without size is not seen. */
   hide(figure: number, bone: number): void {
     const at = ((this.first + figure) * WIDE + bone * 3) * 4;
@@ -120,10 +149,27 @@ export class Flock {
   }
 }
 
+/** Where the first run of `size` places starts in `sorted`, or -1. */
+const runOf = (sorted: readonly number[], size: number): number =>
+  sorted.findIndex((place, i) => sorted[i + size - 1] === place + size - 1);
+
+/** Whether flocks of these sizes have room once those of `left` are gone. */
+export function hasRoom(sizes: readonly number[], left: readonly Flock[]): boolean {
+  const gone = left.flatMap(({ first, size }) => Array.from({ length: size }, (_, i) => first + i));
+  const sorted = [...free, ...gone].sort((a, b) => a - b);
+  return sizes.every((size) => {
+    const start = runOf(sorted, size);
+    if (start >= 0) {
+      sorted.splice(start, size);
+    }
+    return start >= 0;
+  });
+}
+
 /** The first run of `size` places that nobody has. */
 function take(size: number): number {
   const sorted = free.toSorted((a, b) => a - b);
-  const start = sorted.findIndex((place, i) => sorted[i + size - 1] === place + size - 1);
+  const start = runOf(sorted, size);
   const first = sorted[start];
   if (first === undefined) {
     throw new Error("more figures than the sweatshop has places for");

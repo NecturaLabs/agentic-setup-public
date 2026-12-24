@@ -24,8 +24,9 @@ From `cli/sweatshop/web`, with the Bun version that CI names:
 
 - `src/machine.rs` finds the agents of one computer; `record.rs` reads one agent's record; `work.rs` puts a tool call into plain words;
   `limits.rs` reads usage limits; `floor.rs` keeps the latest word of every computer; `remote.rs` follows others over SSH; `http.rs` serves it.
-- `web/src/state.ts` holds what the server told; `plan.ts` places the rooms; `theatre.ts` plays them; `actor.ts` is one agent's life;
-  `robot.ts` and `poses.ts` move its body; `pets.ts`, `quadruped.ts` and `parrot.ts` are the pets; `board.ts` is the board; `stage.ts` draws.
+- `web/src/state.ts` holds what the server told; `pages.ts` deals projects into pages; `plan.ts` places the rooms; `theatre.ts` plays them;
+  `actor.ts` is one agent's life; `robot.ts` and `poses.ts` move its body; `pets.ts`, `quadruped.ts` and `parrot.ts` are the pets;
+  `board.ts` is the board; `stage.ts` draws.
 
 ## Conventions
 

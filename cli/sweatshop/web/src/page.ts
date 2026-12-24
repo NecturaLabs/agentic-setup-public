@@ -2,6 +2,7 @@
 import { Actor } from "./actor.js";
 import { Board } from "./board.js";
 import { modelOf } from "./model.js";
+import { type Paging, paging, roomFor } from "./pages.js";
 import { type Cell, PRESENTER, plan, type Room, SIGN, type View } from "./plan.js";
 import { Presenter } from "./presenter.js";
 import { suits } from "./robot.js";
@@ -13,7 +14,7 @@ import { type Detail, type Level, Stage } from "./stage.js";
 import { type Agent, isResting, type Snapshot, State, same } from "./state.js";
 import { Theatre } from "./theatre.js";
 import { tintOf } from "./tints.js";
-import { chosen, hasBoard, TopBar } from "./topbar.js";
+import { chosen, hasBoard, pageAsked, TopBar } from "./topbar.js";
 import { Card, calledOf, find, layNames, layWords, matchCards } from "./words.js";
 
 const state = new State(JSON.parse(find("first").textContent ?? "{}") as Snapshot);
@@ -26,7 +27,11 @@ let stage: Stage | null = null;
 let view: View | null = null;
 const theatre = new Theatre(state);
 const cards = new Map<string, Card>();
-const topBar = new TopBar(state, () => refresh());
+const topBar = new TopBar(
+  state,
+  (isAnew) => refresh(isAnew, isAnew),
+  () => answer(),
+);
 const sheet = new Sheet();
 const board = new Board(
   (project) => topBar.only(project),
@@ -39,6 +44,12 @@ find("crew").addEventListener("click", ({ target }) => {
     sheet.open(id);
   }
 });
+find("crew").addEventListener("keydown", (event) => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    (event.target as HTMLElement).click();
+  }
+});
 board.onPoint = (at) => {
   presenter?.turnTo(at);
   explain();
@@ -46,28 +57,58 @@ board.onPoint = (at) => {
 /** The clanker at the board, while the board is what is shown. */
 let presenter: Presenter | null = null;
 
-function shown(): Agent[] {
+const isChosen = ({ project }: Agent): boolean => {
   const names = chosen(state);
-  // Who just left keeps its place until it has waved and gone.
-  const present = new Set(state.now.agents.map((agent) => agent.id));
-  const leaving =
-    isStill() || !stage
-      ? []
-      : [...theatre.actors.values()].filter(({ id }) => !present.has(id)).map(({ agent }) => agent);
-  const agents = [...state.now.agents, ...leaving];
-  return agents
-    .filter((agent) => names.length === 0 || names.some((name) => same(name, agent.project)))
-    .filter((agent) => settings.resting || !isResting(state.seen(agent)))
-    .toSorted(
-      (a, b) => a.project.localeCompare(b.project) || agents.indexOf(a) - agents.indexOf(b),
-    );
+  return names.length === 0 || names.some((name) => same(name, project));
+};
+const byProject = (agents: readonly Agent[]): Agent[] =>
+  agents.toSorted((a, b) => a.project.localeCompare(b.project));
+
+/** All that are there, but for those that rest where nobody wants to see them. */
+const present = (): Agent[] =>
+  byProject(state.now.agents.filter((agent) => settings.resting || !isResting(state.seen(agent))));
+
+const pagingNow = (): Paging =>
+  paging(present(), chosen(state), pageAsked(), roomFor(innerWidth, main.clientHeight));
+
+/** Those of this page, and who just left: that one keeps its place until it has waved and gone. */
+function shown(page: readonly Agent[]): Agent[] {
+  if (isStill() || !stage || document.hidden) {
+    return [...page];
+  }
+  const here = new Set(state.now.agents.map(({ id }) => id));
+  const leaving = [...theatre.actors.values()]
+    .map(({ agent }) => agent)
+    .filter((agent) => !here.has(agent.id) && isChosen(agent));
+  return byProject([...page, ...leaving]);
+}
+
+let answered = "";
+/** Shows who needs somebody, on whatever page, and what it asks; the next one each time. */
+function answer(): void {
+  const asks = present().filter((agent) => isChosen(agent) && state.seen(agent) === "ask");
+  const one = asks[(asks.findIndex(({ id }) => id === answered) + 1) % asks.length];
+  if (one) {
+    answered = one.id;
+    const isAsking = ({ id }: Agent) => id === one.id;
+    const { agents, pages } = pagingNow();
+    if (!agents.some(isAsking)) {
+      topBar.turn(pages.findIndex((page) => page.some(isAsking)));
+    }
+    sheet.open(one.id);
+  }
 }
 
 const suitsOf = new Map<string, number>();
 /** A colour for each robot that stays its own for as long as the page is open. */
 function suitFor(agent: Agent): number {
   const known = suitsOf.get(agent.id) ?? newSuit(agent);
+  suitsOf.delete(agent.id);
   suitsOf.set(agent.id, known);
+  const [oldest] = suitsOf.keys();
+  if (oldest && suitsOf.size > 400) {
+    suitsOf.delete(oldest);
+  }
   return known;
 }
 
@@ -108,10 +149,16 @@ const shapeOf = (one: View): string => JSON.stringify([{ ...one, cells: 0 }, [..
 
 /** Takes in the newest state: who came, who left, who moved, and all the words. */
 function refresh(isFirst = false, isAnew = false): void {
-  const agents = shown();
+  const pages = pagingNow();
+  const agents = shown(pages.agents);
   const before = view;
-  topBar.write(agents);
-  sheet.write(agents, state, suitFor);
+  const all = present().filter(isChosen);
+  topBar.write(all, pages);
+  if (document.hidden && !isFirst) {
+    return; // only the title of its tab is seen; the rest is written when it comes into sight
+  }
+  document.body.classList.toggle("still", isStill());
+  sheet.write(all, state, suitFor);
   if (hasBoard()) {
     showBoard(agents);
     return;
@@ -123,12 +170,13 @@ function refresh(isFirst = false, isAnew = false): void {
     return;
   }
   const next = plan(agents, innerWidth, main.clientHeight, ZOOM[settings.words], widestJob(agents));
-  const isNew = !before || shapeOf(before) !== shapeOf(next);
+  const isNew =
+    !before || shapeOf(before) !== shapeOf(next) || (stage && theatre.isDay !== isDaytime());
   view = next;
   theatre.wide = next.wide;
-  const present = new Set(agents.map((agent) => agent.id));
+  const here = new Set(agents.map((agent) => agent.id));
   for (const actor of theatre.actors.values()) {
-    if (!present.has(actor.id)) {
+    if (!here.has(actor.id)) {
       remove(actor);
     }
   }
@@ -190,6 +238,7 @@ function showBoard(agents: readonly Agent[]): void {
       board: frame,
     },
   };
+  theatre.isDay = level.plan.isDay;
   stage?.build([level], u, width, height, detailNow());
   const flat = (x: number, y: number) => ({ x: x * u, y: (floor - y) * u });
   const corner = (x: number, y: number) => stage?.at(0, x, y, BOARD_AT) ?? flat(x, y);
@@ -382,11 +431,12 @@ function write(): void {
     return;
   }
   const agents = [...theatre.actors.values()].map(({ agent }) => agent);
-  const title = find("title").textContent;
+  // The room's sign tells the project, or the one button that is lit.
+  const isTold = view.hasManyProjects || chosen(state).length === 1;
   for (const actor of theatre.actors.values()) {
     if (!actor.isLeaving) {
       const { agent } = actor;
-      const called = calledOf(agent, view.hasManyProjects || same(title, agent.project), agents);
+      const called = calledOf(agent, isTold, agents);
       const again =
         cards
           .get(actor.id)
@@ -422,6 +472,8 @@ function write(): void {
 
 let last = 0;
 let timer = 0;
+let asked = 0;
+let due = 0;
 
 function picture(seconds: number, isSharp = false): void {
   if (presenter && stage?.floors[0]) {
@@ -463,25 +515,57 @@ function picture(seconds: number, isSharp = false): void {
 function frame(at: number): void {
   // A page that is out of sight gets no frames, so nothing is computed for it.
   // After a wake the browser's time for this picture can lie before the last one: time never runs back.
+  asked = 0;
+  if (at < due) {
+    next(); // the browser hands out a beat that has passed when it is asked shortly before the next one
+    return;
+  }
   const seconds = Math.min(0.1, Math.max(0, (at - last) / 1000));
   last = Math.max(last, at);
-  picture(seconds);
-  timer = window.setTimeout(next, presenter ? 20 : theatre.pause);
+  try {
+    picture(seconds);
+  } finally {
+    goOn(at); // one picture that fails does not stop all that come after it
+  }
+}
+
+function goOn(at: number): void {
+  // The screen's beats are not exact, so a picture may come a little early.
+  due = at + 1000 / (presenter ? theatre.most : theatre.rate) - 3;
+  const wait = due + 1.5 - performance.now();
+  if (wait > 0) {
+    timer = window.setTimeout(next, wait);
+  } else {
+    next();
+  }
 }
 function next(): void {
-  timer = 0;
-  if (!document.hidden && !isStill() && stage) {
-    requestAnimationFrame(frame);
+  clearTimeout(timer);
+  if (!asked && !document.hidden && !isStill() && stage) {
+    asked = requestAnimationFrame(frame); // there is never more than one on its way
   }
 }
 
 function wake(): void {
-  clearTimeout(timer);
+  due = 0;
   last = performance.now();
   if (isStill()) {
     refresh();
   } else {
     next();
+  }
+}
+
+/** The graphics chip was reset. A new page starts on it again, but not over and over where it keeps failing. */
+function restart(): void {
+  const before = Number(sessionStorage.getItem("restarted") ?? 0);
+  if (Date.now() - before > 60_000) {
+    sessionStorage.setItem("restarted", String(Date.now()));
+    openAnew();
+  } else {
+    stage = null; // from here on it shows words only
+    document.body.classList.add("flat");
+    refresh(true, true);
   }
 }
 
@@ -510,6 +594,14 @@ function listen(): void {
 wantsStill.addEventListener("change", wake);
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
+    // Whoever left in the meantime has no farewell now, and whoever came is there already.
+    const here = new Set(state.now.agents.map(({ id }) => id));
+    for (const actor of theatre.actors.values()) {
+      if (!here.has(actor.id)) {
+        remove(actor);
+      }
+    }
+    refresh(true);
     wake();
   }
 });
@@ -523,7 +615,7 @@ window.addEventListener("keydown", (event) => {
 addEventListener("resize", () => refresh());
 addEventListener("popstate", () => refresh());
 setInterval(() => {
-  if (state.watch()) {
+  if (state.watch() || (stage && theatre.isDay !== isDaytime())) {
     refresh();
   }
 }, 3000);
@@ -533,7 +625,7 @@ openSettings(() => {
 });
 
 await document.fonts.load("700 16px Atkinson");
-stage = await Stage.open(find<HTMLCanvasElement>("scene"));
+stage = await Stage.open(find<HTMLCanvasElement>("scene"), restart);
 document.body.classList.toggle("flat", !stage);
 document.body.dataset["engine"] = stage?.engine ?? "none";
 loadEmotes();

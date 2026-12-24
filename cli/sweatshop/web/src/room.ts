@@ -51,7 +51,7 @@ const PAINTS = [
   { wall: "#b06a9c", dark: "#5c2a55", panel: "#8a4478", trim: "#eeb0dc", sign: "#b8368f" },
   { wall: "#4f9ba3", dark: "#1f5160", panel: "#357884", trim: "#97dde2", sign: "#0f7f8c" },
   { wall: "#c08a5c", dark: "#69401f", panel: "#96663c", trim: "#f2cfa2", sign: "#b85a14" },
-  { wall: "#6f9e76", dark: "#2f4f3a", panel: "#517a5a", trim: "#b4dfb6", sign: "#2f8a45" },
+  { wall: "#6f9e76", dark: "#2f4f3a", panel: "#517a5a", trim: "#b4dfb6", sign: "#2b8040" },
   { wall: "#a39a5a", dark: "#4f4a20", panel: "#7c743c", trim: "#e6dca0", sign: "#8a7410" },
   { wall: "#8d72c4", dark: "#432f78", panel: "#664ca0", trim: "#ccb8f5", sign: "#7a45d1" },
 ] as const;

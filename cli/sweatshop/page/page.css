@@ -19,7 +19,7 @@
 }
 
 * { box-sizing: border-box; margin: 0; }
-body { display: grid; grid-template-rows: auto 1fr; height: 100vh; overflow: hidden; }
+body { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); height: 100vh; overflow: hidden; }
 .opening body { visibility: hidden; } /* nothing shows until the first picture is whole */
 /* The page before this one stays in sight until then, where the browser can do that. */
 @view-transition { navigation: auto; }
@@ -49,17 +49,33 @@ h1 {
   white-space: nowrap;
 }
 #summary {
+  display: flex;
+  align-items: baseline;
   overflow: hidden;
   padding: 0.28em 0 0.2em; /* its baseline meets the title's */
   color: var(--soft);
   font-size: clamp(17px, 1.02vw, 27px);
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
-#summary b:empty { display: none; }
-#summary b { margin-right: 0.5em; padding: 0.08em 0.5em 0.12em; border-radius: 5px; background: var(--gold); color: var(--ink); font-weight: 700; }
-
-nav { display: flex; gap: 4px; }
+#summary span { flex: none; }
+/* what is wrong with the connections: a note for each, which can be put away */
+#alarms { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; font-size: clamp(16px, 0.95vw, 25px); }
+#alarms:empty { display: none; }
+#alarms p { display: flex; align-items: center; min-width: 0; padding-left: 0.6em; border-radius: 7px; background: #b93e34; color: #fff; font-weight: 600; }
+#alarms .time { white-space: pre; }
+#alarms svg { flex: none; width: 1.35em; height: 1.35em; margin-right: 0.5em; fill: none; stroke: #b93e34; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+#alarms .plate { fill: #fff; stroke: none; }
+#alarms [data-sign="?"] { background: #3a3f68; color: var(--cream); }
+#alarms [data-sign="?"] > svg { stroke: #2b2c58; }
+#alarms [data-sign="?"] .plate { fill: var(--gold); }
+#alarms button { display: grid; place-items: center; width: 32px; min-height: 32px; margin-left: 0.4em; padding: 0; border-radius: 0 7px 7px 0; }
+#alarms button svg { width: 1.15em; height: 1.15em; margin: 0; stroke: #fff; }
+#alarms button:hover { background: rgb(0 0 0 / 0.28); }
+nav, #tabs { display: flex; gap: 4px; }
+/* many projects stand on lines of their own, where all of them show */
+.crowded nav { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; margin-left: -0.75em; }
+.crowded #tabs { flex-wrap: wrap; }
+#tabs button { max-width: 22em; overflow: hidden; text-overflow: ellipsis; }
 button {
   min-height: 36px;
   padding: 0.3em 0.75em;
@@ -71,12 +87,21 @@ button {
   white-space: nowrap;
   cursor: pointer;
 }
-nav b { font-weight: inherit; }
-nav b::before { content: ""; display: inline-block; width: 0.62em; height: 0.62em; margin-right: 0.45em; border-radius: 0.18em; background: var(--room); }
-nav button:not([data-project]) b::before, nav [data-project=""] b::before { display: none; }
-nav span { margin-left: 0.4em; font-weight: 500; opacity: 0.75; font-variant-numeric: tabular-nums; }
+#tabs b { font-weight: inherit; }
+#tabs b::before { content: ""; display: inline-block; width: 0.62em; height: 0.62em; margin-right: 0.45em; border-radius: 0.18em; background: var(--room); }
+#tabs [data-project=""] b::before { display: none; }
+#tabs span { margin-left: 0.4em; font-weight: 500; opacity: 0.75; font-variant-numeric: tabular-nums; }
+#pager { flex: none; display: flex; align-items: center; margin-left: 0.4em; color: var(--soft); font-size: clamp(16px, 0.86vw, 23px); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#pager[hidden] { display: none; }
+#pager button { display: grid; place-items: center; width: 36px; padding: 0; }
+#pager svg { width: 1.4em; height: 1.4em; fill: none; stroke: currentcolor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#pager [aria-disabled="true"] { opacity: 0.35; cursor: default; }
 button:hover { background: #2a2e4d; color: var(--cream); }
 button[aria-pressed="true"] { background: #3a3f68; color: var(--cream); }
+#pager [aria-disabled="true"]:hover { background: none; color: inherit; }
+#call { min-height: 0; margin-right: 0.5em; padding: 0.08em 0.5em 0.12em; border-radius: 5px; background: var(--gold); color: var(--ink); font-size: inherit; font-weight: 700; }
+#call:hover { background: #ffdf86; color: var(--ink); }
+#call:empty { display: none; }
 button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 :is(#gear, #gauge) { position: relative; display: grid; place-items: center; width: clamp(38px, 2vw, 52px); height: clamp(38px, 2vw, 52px); padding: 0; }
 #plans svg { width: 1.3em; height: 1.3em; margin-right: 0.45em; vertical-align: -0.28em; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -93,6 +118,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 }
 #progress[hidden] { display: none; }
 #percent { font-weight: 700; font-size: 1.25em; line-height: 1; }
+#percent:empty { display: none; }
 #bar { flex: 1 1 90px; height: clamp(14px, 0.85vw, 22px); padding: 3px; border-radius: 6px; background: #2c3056; }
 #bar i { display: block; width: 100%; height: 100%; border-radius: 3px; background: var(--gold); transform-origin: 0 50%; transform: scaleX(var(--share, 0)); transition: transform 450ms cubic-bezier(0.16, 1, 0.3, 1); }
 #left:empty { display: none; }
@@ -108,7 +134,7 @@ main { position: relative; overflow: hidden; }
 
 /* a room's name on its plate, which the picture draws */
 #signs h3 { position: absolute; translate: -50% -50%; color: #fffaf0; font-weight: 700; line-height: 1.1; letter-spacing: 0.005em; text-align: center; white-space: nowrap; }
-.flat #signs h3 { padding: 0.2em 0.7em 0.3em; border-radius: 0.4em; background: var(--room, #4a59d6); }
+.flat #signs h3 { padding: 0.2em 0.7em 0.3em; border-radius: 0.4em; background: var(--room); }
 #crew { padding: 0; list-style: none; font-size: var(--f); }
 #crew li { position: absolute; top: 0; left: 0; width: var(--w); height: 0; transition: opacity 200ms, transform 320ms cubic-bezier(0.2, 0.9, 0.3, 1); }
 .opening #crew li { transition: none; }
@@ -145,7 +171,7 @@ main { position: relative; overflow: hidden; }
   translate: var(--tail, 0px);
 }
 :is([data-kind="rest"], [data-kind="done"], [data-kind="lost"], [data-kind="quiet"]) .says { background: #4a4f78; color: #f5f3ff; }
-.says[data-news="good"] { background: #2f9e5b; color: #fff; }
+.says[data-news="good"] { background: #227a45; color: #fff; }
 .says[data-news="bad"] { background: #c8453a; color: #fff; }
 .says[data-news] .now { font-weight: 700; }
 .says[data-news] small { color: #f4fff6; }
@@ -156,6 +182,7 @@ main { position: relative; overflow: hidden; }
 [data-kind="ask"] .says { background: var(--gold); font-weight: 700; }
 
 /* under each robot, all on one left edge: who and how far, on what it runs, and what for */
+.who:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; border-radius: 4px; }
 .who { position: absolute; top: var(--deep); left: var(--from); width: var(--own); padding-top: 0.5em; }
 .title { display: flex; align-items: baseline; height: calc(1.28em * 1.2); }
 .title .mark { display: none; }
@@ -174,8 +201,9 @@ main { position: relative; overflow: hidden; }
 .mark { flex: none; fill: var(--maker); fill-rule: evenodd; }
 .tag .mark { width: 1.1em; height: 1.1em; margin-right: 0.4em; }
 .model, .effort { margin-left: 0.3em; }
-.slim .maker { display: none; } /* its mark still says who makes it */
+.slim .maker:not(:empty) { display: none; } /* its mark still says who makes it */
 .slim .model { margin-left: 0; }
+.nameless .model { display: none; } /* the least room: its mark and its count */
 /* which computer it runs on, when that is another one */
 .place { display: inline-flex; align-items: center; gap: 0.35em; flex: none; margin-left: 0.8em; color: #8fe3d4; font-size: 0.84em; font-weight: 500; }
 .place[hidden], .away[hidden] { display: none; }
@@ -263,15 +291,20 @@ main { position: relative; overflow: hidden; }
 #plan:popover-open { display: flex; flex-direction: column; animation: rise 220ms cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes rise { from { opacity: 0; translate: 0 14px; } }
 #plan::backdrop { background: rgb(16 10 24 / 0.55); }
-#plan header { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 0.8em; }
+#plan header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 0.8em; }
+#plan .close { grid-area: 1 / 3; display: grid; place-items: center; width: 40px; height: 40px; margin: -0.35em -0.6em 0 0; padding: 0; color: var(--dust); }
+#plan .close:hover { background: var(--lift); color: var(--chalk); }
+#plan .close svg { width: 58%; fill: none; stroke: currentcolor; stroke-width: 2.4; stroke-linecap: round; }
 #plan .face { grid-row: 1 / 3; align-self: center; width: 4em; height: 4em; }
 #plan .mark { width: 1.05em; height: 1.05em; }
 #plan h2 { font-size: 1.4em; line-height: 1.2; }
 #plan .facts { color: var(--dust); }
 #plan .facts p { display: flex; align-items: center; gap: 0.45em; }
-#plan .job { margin-top: 0.8em; }
+#plan .job { height: auto; margin-top: 0.8em; }
+#plan .asks { margin-top: 0.8em; padding: 0.55em 0.8em 0.6em; border-radius: 0.4em; background: var(--gold); color: var(--ink); font-size: 1.1em; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+#plan :is(.job, .asks):empty { display: none; }
 #plan .how { display: flex; justify-content: space-between; margin: 0.9em 0 0.4em; font-variant-numeric: tabular-nums; }
-#plan .track { flex: none; height: 0.75em; }
+#plan .track { display: block; height: 0.75em; }
 #plan .steps { overflow: auto; margin: 1em -1.5em 0; padding: 0 1.5em 1.3em; list-style: none; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 #plan .steps li { position: relative; padding: 0.38em 0.8em 0.38em 2.3em; line-height: 1.3; }
 #plan .steps li::before { content: ""; position: absolute; top: 0.74em; left: 0.7em; width: 0.6em; height: 0.6em; border: 2px solid #7f968c; border-radius: 50%; }
@@ -319,15 +352,14 @@ main { position: relative; overflow: hidden; }
   width: min(26rem, 100vw - 24px);
   max-height: calc(100vh - 5.2rem);
   overflow: auto;
-  padding: 1.25rem 1.4rem 1.1rem;
-  border: 1px solid #454a7c;
+  padding: 0;
+  border: 2px solid #565a94;
   border-radius: 14px;
-  background: #20224a;
+  background: #2b2c58;
   color: var(--cream);
   box-shadow: 0 18px 50px rgb(6 4 20 / 0.6);
   font-size: clamp(16px, 0.82vw, 21px);
 }
-:is(#settings, #usage) { padding: 0; border: 2px solid #565a94; background: #2b2c58; }
 :is(#settings, #usage):popover-open { animation: unfold 170ms cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes unfold { from { opacity: 0; scale: 0.94; } }
 #gear { anchor-name: --gear; }
@@ -360,8 +392,17 @@ body:has(#settings:popover-open) #gear::after { background: #565a94; }
 .switch + .switch { margin-top: 0.55em; }
 .switch small { display: block; color: var(--soft); font-size: 0.86em; font-weight: 400; }
 .switch input { flex: none; appearance: none; width: 2.9em; height: 1.65em; margin: 0; padding: 0.2em; border-radius: 1em; background: #101026; box-shadow: inset 0 0 0 1.5px #565a94; cursor: pointer; transition: background-color 180ms; }
-.switch input::before { content: ""; display: block; width: 1.25em; height: 1.25em; border-radius: 50%; background: #9da3dc; transition: translate 220ms cubic-bezier(0.3, 1.4, 0.5, 1), background-color 180ms; }
+.switch input::before { content: ""; display: block; width: 1.25em; height: 1.25em; border-radius: 50%; background: #9da3dc; transition: translate 220ms cubic-bezier(0.16, 1, 0.3, 1), background-color 180ms; }
 .switch input:checked { background: var(--gold); box-shadow: none; }
 .switch input:checked::before { translate: 1.25em; background: var(--ink); }
 .switch input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { *, ::before { transition: none !important; } }
+.still :is(*, ::before, ::after) { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 1ms; } }
+/* In a low window the settings stand side by side, so that all of them show. */
+@media (max-height: 820px) and (min-width: 900px) {
+  #settings { width: 46rem; }
+  #settings form { display: grid; grid-template-columns: 1fr 1fr; }
+  #settings :is(h2, fieldset:nth-last-child(-n + 2)) { grid-column: 1 / -1; }
+  #settings fieldset:nth-of-type(2) { border-top: 0; }
+  #settings fieldset:nth-of-type(even) { border-left: 1px solid #34356a; }
+}

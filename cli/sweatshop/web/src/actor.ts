@@ -199,6 +199,20 @@ export class Actor {
     return this.#errands.length === 0 && this.#moment === null;
   }
 
+  /** Whether it has stood at its place for a while and moves as anybody would who does the same there. */
+  isAtWork(clock: number): boolean {
+    return (
+      this.isSettled &&
+      !this.isLeaving &&
+      this.stride === null &&
+      Math.abs(this.shift) < 0.02 &&
+      this.#presence.p(0) > 0.999 &&
+      clock - this.#settled > 3 &&
+      this.aside === 0 &&
+      this.leap === 0
+    );
+  }
+
   get isWalking(): boolean {
     return this.#errands.length > 0;
   }

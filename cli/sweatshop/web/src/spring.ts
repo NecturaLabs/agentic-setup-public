@@ -1,3 +1,6 @@
+/** The longest step in seconds: a longer one overshoots more each time, and what hangs on the spring is gone. */
+const STEP = 0.012;
+
 /** A few numbers on springs. */
 export class Spring {
   readonly #at: Float64Array;
@@ -23,8 +26,15 @@ export class Spring {
     return this.#speed[i] ?? 0;
   }
 
-  /** One small step towards `goal`; `quick`, from 0 to 1, makes it tighter. */
+  /** Some way towards `goal`, in steps small enough for the stiffest; `quick`, from 0 to 1, makes it tighter. */
   to(goal: readonly number[], seconds: number, quick = 0): void {
+    const steps = Math.max(1, Math.ceil(seconds / STEP - 1e-6));
+    for (let i = 0; i < steps; i++) {
+      this.#step(goal, seconds / steps, quick);
+    }
+  }
+
+  #step(goal: readonly number[], seconds: number, quick: number): void {
     const stiff = this.#stiff * (1 + quick * 6);
     const brake = 2 * (this.#damp + (1 - this.#damp) * quick * 0.6) * Math.sqrt(stiff);
     for (const [i, end] of goal.entries()) {
@@ -51,26 +61,29 @@ export class Spring {
     }
   }
 
+  /** Goes on where another one is. */
+  adopt(other: Spring): void {
+    this.#at.set(other.#at);
+    this.#speed.set(other.#speed);
+  }
+
   jump(goal: readonly number[]): void {
     this.#at.set(goal);
     this.#speed.fill(0);
   }
 }
 
-/** Brings each spring nearer to its goal, in steps small enough for the stiffest; `isSharp` puts it there at once. */
+/** Brings each spring nearer to its goal; `isSharp` puts it there at once. */
 export function follow(
   goals: readonly (readonly [Spring, readonly number[]])[],
   seconds: number,
   isSharp: boolean,
 ): void {
-  const steps = Math.max(1, Math.ceil(seconds / 0.012));
   for (const [spring, goal] of goals) {
     if (isSharp) {
       spring.jump(goal);
     } else {
-      for (let i = 0; i < steps; i++) {
-        spring.to(goal, seconds / steps);
-      }
+      spring.to(goal, seconds);
     }
   }
 }

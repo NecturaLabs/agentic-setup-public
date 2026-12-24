@@ -72,6 +72,18 @@ impl Progress {
     }
 
     /// Progress as an agent's own to-do list tells it; each such call holds the whole list.
+    /// The same with every step's words changed by `say`.
+    #[must_use]
+    pub fn told(self, say: impl Fn(&str) -> String) -> Self {
+        let all = |steps: Vec<String>| steps.iter().map(|step| say(step)).collect();
+        Self {
+            now: say(&self.now),
+            did: all(self.did),
+            next: all(self.next),
+            ..self
+        }
+    }
+
     fn of_list(steps: &Value, words: &str) -> Option<Self> {
         let steps = steps.as_array().filter(|steps| !steps.is_empty())?;
         let is = |step: &&Value, status: &str| step["status"] == status;
@@ -181,6 +193,23 @@ pub struct Pace {
     pub seconds: f64,
 }
 
+/// What became of a tool call.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Outcome {
+    Good,
+    Failed,
+    /// It came back, and nothing says how it went.
+    Unknown,
+}
+
+/// A task of Claude Code's own list, which it makes and changes one by one.
+#[derive(Clone, Debug, Default)]
+struct Task {
+    words: String,
+    now: String,
+    status: String,
+}
+
 /// A tool call that has not come back yet.
 #[derive(Clone, Debug)]
 pub struct Call {
@@ -194,6 +223,8 @@ pub struct Call {
     commits: bool,
     subject: Option<String>,
     pushes: bool,
+    /// What was asked of the list of tasks: a new one, or a change of one.
+    task: Option<Value>,
 }
 
 /// What a record has told so far.
@@ -247,6 +278,7 @@ pub struct Record {
     pub shelf: u32,
     /// Progress from its to-do list.
     pub todo: Option<Progress>,
+    tasks: BTreeMap<u64, Task>,
     /// Progress files that are its own, with the time it last wrote each.
     pub quests: BTreeMap<PathBuf, f64>,
     /// The folder its harness gave it for notes, once it was seen to use it.
@@ -300,6 +332,7 @@ impl Record {
             limits: Vec::new(),
             shelf: 0,
             todo: None,
+            tasks: BTreeMap::new(),
             quests: BTreeMap::new(),
             desk: None,
             wrote: BTreeSet::new(),
@@ -392,8 +425,7 @@ impl Record {
             _ => None,
         };
         if let Some(plan) = plan {
-            self.tell_progress(at, plan.done);
-            self.todo = Some(plan);
+            self.plan(plan, at);
         }
         if self.desk.is_none() && self.parent.is_none() {
             self.desk = work::desk(given, &self.id);
@@ -417,9 +449,70 @@ impl Record {
                 .filter(|_| commits)
                 .and_then(work::subject),
             pushes,
+            task: matches!(name, "TaskCreate" | "TaskUpdate").then(|| given.clone()),
         });
         self.last_call = self.last_call.max(at);
         self.ended = false;
+    }
+
+    fn plan(&mut self, plan: Progress, at: f64) {
+        self.tell_progress(at, plan.done);
+        self.todo = Some(plan);
+    }
+
+    /// Take in a change of its list of tasks. The number of a new one is only in the answer.
+    fn take_task(&mut self, given: &Value, answer: &str, at: f64) {
+        static NUMBER: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(r"Task #(\d+)").ok());
+        let told = given["taskId"]
+            .as_str()
+            .map(str::to_owned)
+            .or_else(|| given["taskId"].as_u64().map(|id| id.to_string()));
+        let is_new = told.is_none();
+        let made = || {
+            Some(
+                NUMBER
+                    .as_ref()?
+                    .captures(answer)?
+                    .get(1)?
+                    .as_str()
+                    .to_owned(),
+            )
+        };
+        let Some(id) = told.or_else(made).and_then(|id| id.parse::<u64>().ok()) else {
+            return;
+        };
+        if given["status"] == "deleted" {
+            self.tasks.remove(&id);
+        } else if is_new || self.tasks.contains_key(&id) {
+            let task = self.tasks.entry(id).or_default();
+            for (part, key) in [
+                (&mut task.words, "subject"),
+                (&mut task.now, "activeForm"),
+                (&mut task.status, "status"),
+            ] {
+                if let Some(words) = given[key].as_str() {
+                    words.clone_into(part);
+                }
+            }
+        }
+        let steps = self.tasks.values().map(|task| {
+            let now = Some(&task.now).filter(|now| !now.is_empty());
+            serde_json::json!({ "content": task.words, "status": task.status, "activeForm": now })
+        });
+        if let Some(plan) = Progress::of_list(&steps.collect(), "content") {
+            self.plan(plan, at);
+        }
+    }
+
+    /// Note the time of a row. A long silence with no tool running was no working time.
+    fn hear_at(&mut self, at: f64) {
+        if !self.history.is_empty() && self.open.is_empty() && at - self.last > IDLE {
+            self.idle += at - self.last;
+        }
+        self.last = self.last.max(at);
+        if self.started <= 0.0 {
+            self.started = at;
+        }
     }
 
     /// Note how far it is; a smaller figure than before means that it counts anew.
@@ -445,23 +538,27 @@ impl Record {
         })
     }
 
-    fn finish(&mut self, id: &str, at: f64, has_failed: bool) {
+    fn finish(&mut self, id: &str, at: f64, outcome: Outcome, answer: &str) {
         let Some(place) = self.open.iter().position(|call| call.id == id) else {
             return;
         };
         let call = self.open.remove(place);
         self.did.clone_from(&call.text);
-        if has_failed {
+        if outcome == Outcome::Failed {
             self.failed = at;
             self.failing = call.text;
             return;
         }
-        if call.commits {
+        if let Some(given) = &call.task {
+            self.take_task(given, answer, at);
+        }
+        // Without word of how it went, only what git itself printed shows that it did it.
+        if call.commits && (outcome == Outcome::Good || has_line(answer, &COMMITTED)) {
             self.saved = at;
             self.subject = call.subject.unwrap_or_default();
             self.shelf += 1;
         }
-        if call.pushes {
+        if call.pushes && (outcome == Outcome::Good || has_line(answer, &PUSHED)) {
             self.sent = at;
             self.shelf = 0;
         }
@@ -488,20 +585,16 @@ impl Record {
         let Some(at) = epoch(row["timestamp"].as_str().unwrap_or_default()) else {
             return;
         };
-        if !self.history.is_empty() && self.open.is_empty() && at - self.last > IDLE {
-            self.idle += at - self.last;
-        }
-        self.last = self.last.max(at);
-        if self.started <= 0.0 {
-            self.started = at;
-        }
+        self.hear_at(at);
         if let Some(folder) = row["cwd"].as_str() {
             folder.clone_into(&mut self.folder);
         }
         let said = &row["message"];
         if row["type"] == "user" {
             self.take_answer(&said["content"], at);
-            if row["isMeta"] != true && row["origin"].is_null() {
+            // The summary after a compaction stands there as if its person had said it.
+            let is_own = row["isMeta"] == true || row["isCompactSummary"] == true;
+            if !is_own && row["origin"].is_null() {
                 self.hear(&said["content"]);
             }
             return;
@@ -560,7 +653,12 @@ impl Record {
         for part in content.as_array().into_iter().flatten() {
             if part["type"] == "tool_result" {
                 let id = part["tool_use_id"].as_str().unwrap_or_default();
-                self.finish(id, at, part["is_error"] == true);
+                let outcome = if part["is_error"] == true {
+                    Outcome::Failed
+                } else {
+                    Outcome::Good
+                };
+                self.finish(id, at, outcome, &plain(&part["content"]));
             } else if part["type"] == "text" {
                 words = part["text"].as_str();
             }
@@ -589,7 +687,7 @@ impl Record {
             }
             return;
         }
-        self.last = self.last.max(at);
+        self.hear_at(at);
         if about["type"] == "token_count" {
             let told = limits::of_codex(&about["rate_limits"], at);
             if !told.is_empty() {
@@ -618,11 +716,16 @@ impl Record {
                     self.begin(id, name, &given, at);
                 } else if let Some(command) = scripted(raw) {
                     self.begin(id, "shell", &serde_json::json!({ "command": command }), at);
+                } else if raw.starts_with("*** Begin Patch") {
+                    self.begin(id, "apply_patch", &serde_json::json!({ "patch": raw }), at);
                 } else {
                     self.begin(id, name, &Value::Null, at);
                 }
             }
-            Some("function_call_output" | "custom_tool_call_output") => self.finish(id, at, false),
+            Some("function_call_output" | "custom_tool_call_output") => {
+                let answer = plain(&about["output"]);
+                self.finish(id, at, codex_outcome(&answer), &answer);
+            }
             Some("message") if about["role"] == "assistant" => {
                 for part in about["content"].as_array().into_iter().flatten() {
                     self.say(part["text"].as_str().unwrap_or_default(), at);
@@ -635,10 +738,7 @@ impl Record {
     /// Antigravity writes a row for each step: what the model asked for, then a row for each result.
     fn take_antigravity(&mut self, row: &Value) {
         let at = epoch(row["created_at"].as_str().unwrap_or_default()).unwrap_or_default();
-        self.last = self.last.max(at);
-        if self.started <= 0.0 {
-            self.started = at;
-        }
+        self.hear_at(at);
         match row["type"].as_str() {
             Some("USER_INPUT") => {
                 let asked = row["content"].as_str().unwrap_or_default();
@@ -672,7 +772,12 @@ impl Record {
             }
             Some("GENERIC") if row["status"] != "RUNNING" => {
                 if let Some(id) = self.open.last().map(|call| call.id.clone()) {
-                    self.finish(&id, at, row["status"] == "ERROR");
+                    let outcome = if row["status"] == "ERROR" {
+                        Outcome::Failed
+                    } else {
+                        Outcome::Good
+                    };
+                    self.finish(&id, at, outcome, "");
                 }
             }
             Some("ERROR_MESSAGE") => {
@@ -690,6 +795,57 @@ impl Record {
             self.said = (words, at);
         }
     }
+}
+
+/// Git's own line for a new commit, and for a branch that it pushed.
+static COMMITTED: LazyLock<Option<Regex>> =
+    LazyLock::new(|| Regex::new(r"(?m)^\[[^\]\n]+ [0-9a-f]{7,40}\] ").ok());
+/// See `COMMITTED`.
+static PUSHED: LazyLock<Option<Regex>> = LazyLock::new(|| {
+    Regex::new(
+        r"(?m)^\s*[ *+]?\s*(?:[0-9a-f]{7,40}\.{2,3}[0-9a-f]{7,40}|\[new branch\])\s+\S+ -> \S+",
+    )
+    .ok()
+});
+
+fn has_line(text: &str, line: &LazyLock<Option<Regex>>) -> bool {
+    line.as_ref().is_some_and(|line| line.is_match(text))
+}
+
+/// The words of a tool's answer, which is a text or a list of parts.
+fn plain(answer: &Value) -> String {
+    /// What says how it went stands at the start or the end of it.
+    const END: usize = 4000;
+    let mut whole = answer.as_str().map(str::to_owned).unwrap_or_default();
+    for part in answer.as_array().into_iter().flatten() {
+        whole.push_str(part["text"].as_str().unwrap_or_default());
+        whole.push('\n');
+    }
+    let long = whole.chars().count();
+    if long <= 2 * END {
+        return whole;
+    }
+    let start = whole.chars().take(END);
+    start.chain(whole.chars().skip(long - END)).collect()
+}
+
+/// How a call of Codex went, by the words that its tools use for it.
+fn codex_outcome(answer: &str) -> Outcome {
+    static CODE: LazyLock<Option<Regex>> = LazyLock::new(|| {
+        Regex::new(r#"(?i)(?:exited with code|exit code:?|"exit_code"\s*:)\s*(-?\d+)"#).ok()
+    });
+    if answer.starts_with("Script failed") {
+        return Outcome::Failed;
+    }
+    let codes = CODE.as_ref().map(|code| code.captures_iter(answer));
+    let mut outcome = Outcome::Unknown;
+    for code in codes.into_iter().flatten() {
+        if code.get(1).is_some_and(|code| code.as_str() != "0") {
+            return Outcome::Failed;
+        }
+        outcome = Outcome::Good;
+    }
+    outcome
 }
 
 /// The figure after "done" in a progress file that is being written.
@@ -872,6 +1028,93 @@ mod tests {
     }
 
     #[test]
+    fn codex_claims_a_commit_only_when_it_went_well() {
+        for (answer, saved, failed) in [
+            (
+                "Process exited with code 1\nOutput:\nnothing to commit",
+                false,
+                true,
+            ),
+            ("Process exited with code 0\nOutput:\n", true, false),
+            ("Script completed\nOutput:\n", false, false),
+            (
+                "Script completed\nOutput:\n[main 1a2b3c4d] add a bell\n 1 file changed",
+                true,
+                false,
+            ),
+            ("Script failed\nOutput:\n", false, true),
+        ] {
+            let (mut file, mut record) = record(Harness::Codex);
+            let rows = [
+                json!({"timestamp": at(1), "type": "response_item", "payload": {"type": "function_call", "call_id": "c",
+                    "name": "shell", "arguments": json!({"command": "git commit -m 'add a bell'"}).to_string()}}),
+                json!({"timestamp": at(2), "type": "response_item", "payload": {"type": "function_call_output",
+                    "call_id": "c", "output": [{"type": "text", "text": answer}]}}),
+            ];
+            for row in rows {
+                file.write_all(format!("{row}\n").as_bytes()).unwrap();
+            }
+            record.read().unwrap();
+            assert_eq!(
+                (record.saved > 0.0, record.failed > 0.0),
+                (saved, failed),
+                "{answer}"
+            );
+        }
+    }
+
+    #[test]
+    fn tasks_made_one_by_one_are_progress() {
+        let (mut file, mut record) = record(Harness::Claude);
+        let mut step = 0;
+        let mut act = |name: &str, given: &Value, answer: &str| {
+            step += 1;
+            let id = format!("t{step}");
+            let part = json!({"type": "tool_result", "tool_use_id": id, "content": answer});
+            file.write_all(uses(&id, &format!("m{step}"), name, given, step).as_bytes())
+                .unwrap();
+            file.write_all(row("user", step, &json!({ "content": [part] })).as_bytes())
+                .unwrap();
+        };
+        act(
+            "TaskCreate",
+            &json!({"subject": "Read it"}),
+            "Task #1 created successfully: Read it",
+        );
+        act(
+            "TaskCreate",
+            &json!({"subject": "Mend it", "activeForm": "Mending it"}),
+            "Task #2 created",
+        );
+        act(
+            "TaskCreate",
+            &json!({"subject": "Drop it"}),
+            "Task #3 created",
+        );
+        act(
+            "TaskUpdate",
+            &json!({"taskId": "1", "status": "completed"}),
+            "Updated task #1",
+        );
+        act(
+            "TaskUpdate",
+            &json!({"taskId": "2", "status": "in_progress"}),
+            "Updated task #2",
+        );
+        act(
+            "TaskUpdate",
+            &json!({"taskId": "3", "status": "deleted"}),
+            "Updated task #3",
+        );
+        record.read().unwrap();
+        let plan = record.todo.unwrap();
+        assert_eq!(
+            (plan.done, plan.of, plan.now.as_str()),
+            (1, 2, "Mending it")
+        );
+    }
+
+    #[test]
     fn a_turn_ends_and_starts_again() {
         let (mut file, mut record) = record(Harness::Claude);
         let said = json!({"id": "m1", "content": [{"type": "text", "text": "**Done.** All is well."}], "stop_reason": "end_turn"});
@@ -889,6 +1132,11 @@ mod tests {
         record.read().unwrap();
         assert!(!record.ended);
         assert_eq!(record.asked, "Mend the parser, please"); // "go on" is no job
+        let summary = json!({"type": "user", "timestamp": at(3), "isCompactSummary": true,
+            "message": {"content": "This session is being continued from a previous one."}});
+        file.write_all(format!("{summary}\n").as_bytes()).unwrap();
+        record.read().unwrap();
+        assert_eq!(record.asked, "Mend the parser, please");
     }
 
     #[test]

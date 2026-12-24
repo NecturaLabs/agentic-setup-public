@@ -180,10 +180,6 @@ export class Sprites {
     this.mesh.renderOrder = 2;
   }
 
-  get isBusy(): boolean {
-    return this.#live.length > 0;
-  }
-
   /** Forgets the last picture and draws what still flies. */
   begin(seconds: number): void {
     this.#count = 0;
@@ -228,10 +224,6 @@ export class Sprites {
     }
     this.mesh.count = this.#count;
     this.mesh.visible = this.#count > 0;
-  }
-
-  clear(): void {
-    this.#live.length = 0;
   }
 
   #fly(life: number, draw: Spark["draw"], delay = 0): void {
@@ -316,19 +308,6 @@ export class Sprites {
         0.28,
       );
     }
-  }
-
-  halo(x: number, y: number, z: number, colour = WARM): void {
-    this.#fly(0.5, (age) => ({
-      x,
-      y,
-      z,
-      size: 10 + 26 * (1 - (1 - age) ** 3),
-      colour,
-      alpha: 0.9 * (1 - age),
-      kind: KIND.ring,
-      glow: 0.6,
-    }));
   }
 
   steam(x: number, y: number, z: number, size = 1): void {

@@ -18,6 +18,9 @@ export const TYPES = { far: 20.6, z: -6.4 } as const;
 /** How far from the middle of its bench somebody stands who works at it. */
 export const WORKS = 26.4;
 
+/** How far it reaches to its left at its bench, and where that bench ends to its right. */
+const [REACH, BENCH] = [21, WORKS + 12.6];
+
 export interface Spot {
   x: number;
   /** Which way it looks there. */
@@ -184,7 +187,7 @@ function fitRows(
   const largest = size / 128;
   for (let u = Math.max(1, largest); u >= 1; u -= 0.1) {
     const cell = (width / u - (rooms - 1) * POST) / widest;
-    if (cell * u < (isTight ? 118 : 140) * Math.max(1, zoom) || cell < 50) {
+    if (cell * u < (isTight ? 118 : 140) * Math.max(1, zoom) || cell < REACH + BENCH) {
       continue;
     }
     const plate = (f: number, lines: number) => DEEP * u + f * (5.3 + 1.28 * lines);
@@ -325,7 +328,8 @@ function bay(x: number, w: number, row: number): Cell {
     };
   }
   const hasPile = w >= 92;
-  const axis = x + w / 2 + (hasPile ? 0 : -13.7);
+  // In a narrow place it stands as far from the wall as its hands reach, and its bench ends before the next one.
+  const axis = x + (hasPile ? w / 2 : Math.max(w / 2 - 13.7, Math.min(REACH, w - BENCH)));
   const here = { x: axis, dir: 1 };
   return {
     x,

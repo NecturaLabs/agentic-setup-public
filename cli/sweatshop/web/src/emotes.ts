@@ -5,15 +5,11 @@ export const EMOTES = [
   "failed",
   "heart",
   "call",
-  "question",
   "sleep",
-  "music",
   "star",
-  "sweat",
   "coffee",
   "hello",
   "trophy",
-  "fire",
   "parcel",
   "spark",
 ] as const;
@@ -79,9 +75,6 @@ const drawings: Record<Emote, (pen: Pen) => void> = {
     path(pen, "#ffd23e", () => pen.roundRect(-11, -42, 22, 52, 10));
     path(pen, "#ffd23e", () => pen.arc(0, 29, 12, 0, 7));
   },
-  question(pen) {
-    letter(pen, "?", "#66d9ff", 92);
-  },
   sleep(pen) {
     pen.save();
     pen.translate(-12, 12);
@@ -89,25 +82,6 @@ const drawings: Record<Emote, (pen: Pen) => void> = {
     pen.restore();
     pen.translate(24, -22);
     letter(pen, "z", "#c3c9ff", 48);
-  },
-  music(pen) {
-    path(pen, "#c59bff", () => {
-      pen.ellipse(-17, 24, 13, 10, -0.3, 0, 7);
-      pen.moveTo(32, 14);
-      pen.ellipse(20, 15, 13, 10, -0.3, 0, 7);
-    });
-    line(pen, INK, 17, [
-      [-7, 22],
-      [-7, -26],
-      [30, -35],
-      [30, 12],
-    ]);
-    line(pen, "#c59bff", 8, [
-      [-7, 22],
-      [-7, -26],
-      [30, -35],
-      [30, 12],
-    ]);
   },
   star(pen) {
     path(pen, "#ffd23e", () => {
@@ -117,18 +91,6 @@ const drawings: Record<Emote, (pen: Pen) => void> = {
       }
       pen.closePath();
     });
-  },
-  sweat(pen) {
-    path(pen, "#5cc8ff", () => {
-      pen.moveTo(0, -38);
-      pen.bezierCurveTo(12, -14, 25, 0, 25, 14);
-      pen.arc(0, 14, 25, 0, Math.PI);
-      pen.bezierCurveTo(-25, 0, -12, -14, 0, -38);
-    });
-    line(pen, "#ffffff", 7, [
-      [-11, 14],
-      [-8, 23],
-    ]);
   },
   coffee(pen) {
     path(pen, "#fff0d8", () => {
@@ -205,23 +167,6 @@ const drawings: Record<Emote, (pen: Pen) => void> = {
       [-13, -27],
       [-11, -13],
     ]);
-  },
-  fire(pen) {
-    path(pen, "#ff7a2b", () => {
-      pen.moveTo(2, -44);
-      pen.bezierCurveTo(8, -22, 33, -12, 31, 14);
-      pen.bezierCurveTo(29, 40, -29, 42, -31, 13);
-      pen.bezierCurveTo(-32, -2, -22, -10, -18, -22);
-      pen.bezierCurveTo(-10, -14, -8, -10, -6, -6);
-      pen.bezierCurveTo(-2, -18, 4, -26, 2, -44);
-    });
-    pen.fillStyle = "#ffd94a";
-    pen.beginPath();
-    pen.moveTo(2, -5);
-    pen.bezierCurveTo(5, 6, 16, 10, 14, 20);
-    pen.bezierCurveTo(12, 34, -14, 34, -15, 19);
-    pen.bezierCurveTo(-15, 9, 0, 8, 2, -5);
-    pen.fill();
   },
   parcel(pen) {
     path(pen, "#d9964f", () => pen.roundRect(-31, -26, 62, 57, 7));

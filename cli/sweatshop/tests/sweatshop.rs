@@ -261,6 +261,102 @@ fn agents_of_two_computers_never_take_each_others_place() {
     });
 }
 
+/// The program reaches a computer without a copy of its own, and leaves none there.
+#[cfg(unix)]
+#[test]
+fn it_sends_itself_and_leaves_nothing_behind() {
+    let mut home = Home::new();
+    let there = Home::new();
+    let read = uses("Read", &json!({ "file_path": "/x/orbit.rs" }));
+    fs::write(there.session("one", "Sign-in page"), &read).unwrap();
+    let drop_off = there.folder.path().join("tmp");
+    fs::create_dir(&drop_off).unwrap();
+    let config = json!({ "machines": { "studio": { "ssh": ["sh", "-c"],
+        "env": { "CLAUDE_CONFIG_DIR": there.folder.path().join("claude"), "TMPDIR": drop_off },
+    }}});
+    fs::write(home.folder.path().join("config.json"), config.to_string()).unwrap();
+    home.serve();
+    home.listen(|state| state["agents"][0]["name"] == "Sign-in page");
+    assert_eq!(fs::read_dir(&drop_off).unwrap().count(), 0);
+}
+
+#[test]
+fn a_taken_port_is_said_and_nothing_starts() {
+    let home = Home::new();
+    let _taken = TcpListener::bind((Ipv4Addr::LOCALHOST, home.port)).unwrap();
+    // It accepts nothing, so asking who is there takes the patience of the program.
+    let answer = home.run(&["start"]);
+    assert!(!answer.status.success());
+    let words = String::from_utf8(answer.stderr).unwrap();
+    assert!(words.contains("is not free"), "{words}");
+}
+
+#[test]
+fn a_project_goes_by_its_own_name_and_a_discreet_page_quotes_nobody() {
+    let mut home = Home::new();
+    let transcript = home.session("one", "Continue");
+    let words = json!({"type": "user", "cwd": "/nowhere/Atlas", "timestamp": "2026-01-31T12:00:00Z",
+        "message": {"content": "Please draw every planet of the map"}});
+    let read = uses("Read", &json!({ "file_path": "/x/orbit.rs" }));
+    fs::write(&transcript, format!("{words}\n{read}")).unwrap();
+    let config = json!({ "projects": {"Atlas": "Star Atlas"}, "discreet": true });
+    fs::write(home.folder.path().join("config.json"), config.to_string()).unwrap();
+    home.serve();
+    home.listen(|state| {
+        let agent = &state["agents"][0];
+        assert_eq!(agent["project"], "Star Atlas");
+        assert_eq!(agent["name"], "Star Atlas agent");
+        assert_eq!(agent["job"], "Its steps should show up soon");
+        true
+    });
+    assert_eq!(home.run(&["stop"]).stdout, b"stopped\n");
+    home.server.take().unwrap().wait().unwrap();
+    let config = json!({ "projects": {"Atlas": "Star Atlas"}, "agents": [{"project": "Star Atlas", "name": "Star map"}] });
+    fs::write(home.folder.path().join("config.json"), config.to_string()).unwrap();
+    home.serve();
+    home.listen(|state| {
+        let agent = &state["agents"][0];
+        assert_eq!(agent["name"], "Star map");
+        assert_eq!(agent["job"], "Please draw every planet of the map");
+        true
+    });
+}
+
+#[test]
+fn a_helper_of_codex_stands_with_its_session() {
+    let mut home = Home::new();
+    let folder = home.folder.path().join("codex/sessions/2026/01/31");
+    fs::create_dir_all(&folder).unwrap();
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
+    let write = |id: &str, about: Value| {
+        let first =
+            json!({ "timestamp": stamp(now.as_secs()), "type": "session_meta", "payload": about });
+        let begun = json!({ "timestamp": stamp(now.as_secs()), "type": "event_msg",
+            "payload": {"type": "task_started"} });
+        let file = folder.join(format!("rollout-2026-01-31T12-00-00-{id}.jsonl"));
+        fs::write(file, format!("{first}\n{begun}\n")).unwrap();
+    };
+    write("a", json!({"id": "a", "cwd": "/nowhere/Atlas"}));
+    write(
+        "b",
+        json!({"id": "b", "cwd": "/nowhere/Atlas", "parent_thread_id": "a", "agent_nickname": "Kepler"}),
+    );
+    home.serve();
+    home.listen(|state| {
+        let agents = state["agents"].as_array().unwrap();
+        let find = |id: &str| agents.iter().find(|agent| agent["id"] == id);
+        let (Some(leader), Some(helper)) = (find("a"), find("b")) else {
+            return false;
+        };
+        assert_eq!(
+            (&leader["parent"], &helper["parent"]),
+            (&Value::Null, &json!("a"))
+        );
+        assert_eq!(helper["name"], "Kepler");
+        true
+    });
+}
+
 #[test]
 fn only_this_computers_own_pages_get_an_answer() {
     let mut home = Home::new();

@@ -4,7 +4,7 @@ use crate::config::{Asked, Config, HERE, Remote};
 use crate::limits::Limit;
 use crate::machine::{Agent, Machine, Places};
 use crate::now;
-use crate::remote::{self, Word};
+use crate::remote::{self, Ended, Word};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
@@ -18,9 +18,11 @@ pub const BEAT: f64 = 5.0;
 /// Seconds between looks at the limits.
 const COUNT: f64 = 5.0;
 /// Seconds without a word before a computer counts as lost.
-const LOST: f64 = 15.0;
+pub const LOST: f64 = 15.0;
 /// The longest wait before a lost computer is tried again.
 const PATIENCE: Duration = Duration::from_secs(30);
+/// The wait after this program could not start there: that seldom mends itself, and each try sends it anew.
+const LONG: Duration = Duration::from_secs(600);
 
 /// One computer, as the page needs it.
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -122,17 +124,15 @@ impl Floor {
         let mut wait = Duration::from_secs(1);
         loop {
             let mut has_spoken = false;
-            let ended = remote::follow(remote, &asked, |word| {
+            let (ended, why) = remote::follow(remote, &asked, |word| {
                 has_spoken = true;
                 self.hear(name, word);
             });
-            if let Err(error) = ended {
-                crate::service::note(&format!("{name}: {error}"));
-            }
-            wait = if has_spoken {
-                Duration::from_secs(1)
-            } else {
-                (wait * 2).min(PATIENCE)
+            crate::service::note(&format!("{name}: {why}"));
+            wait = match ended {
+                Ended::CannotStart => LONG,
+                Ended::Broken if has_spoken => Duration::from_secs(1),
+                Ended::Broken => (wait * 2).min(PATIENCE),
             };
             thread::sleep(wait);
         }
@@ -236,7 +236,7 @@ impl Floor {
 
 /// Look at this computer's agents for as long as `tell` wants to hear of them.
 pub fn collect(asked: Asked, mut tell: impl FnMut(&Word) -> bool) {
-    let mut machine = Machine::new(Places::usual(), asked.agents, asked.projects);
+    let mut machine = Machine::new(Places::usual(), asked);
     let mut word = Word {
         now: 0.0,
         agents: Vec::new(),

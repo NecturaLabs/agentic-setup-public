@@ -48,6 +48,25 @@ function flock(size: number) {
       void of(figure).set(bone, matrix.clone()),
     hide: (figure: number, bone: number) => void of(figure).delete(bone),
     note: () => undefined,
+    copy: (figure: number, from: { seen: typeof seen }, other: number, x: number, z: number) => {
+      const bones = [...(from.seen.get(other) ?? [])].map(([bone, matrix]) => {
+        const moved = matrix.clone();
+        moved.elements[12] = (moved.elements[12] as number) + x;
+        moved.elements[14] = (moved.elements[14] as number) + z;
+        return [bone, moved] as const;
+      });
+      seen.set(figure, new Map(bones));
+    },
+    keep: (figure: number) => new Map(seen.get(figure)),
+    mix: (figure: number, was: Map<number, Matrix4>, share: number) => {
+      for (const [bone, matrix] of of(figure)) {
+        const before = was.get(bone);
+        if (before) {
+          const now = matrix.elements;
+          matrix.fromArray(now.map((n, i) => n + ((before.elements[i] as number) - n) * share));
+        }
+      }
+    },
   };
 }
 
@@ -258,6 +277,8 @@ for (const [crew, projects, width, height, seconds] of [
   [6, 2, 1707, 880, 30],
   [9, 3, 1164, 600, 20],
   [11, 3, 1164, 600, 20],
+  [19, 8, 1707, 810, 20],
+  [25, 8, 1707, 810, 15],
 ] as const) {
   test(`${crew} robots of ${projects} projects on ${width} by ${height} stay out of everything`, () => {
     expect(rehearse(crew, projects, width, height, seconds)).toEqual([]);
@@ -286,4 +307,58 @@ test("whoever finishes a step goes on at the table where it worked", () => {
     expect(actor.isSettled, kind).toBe(true);
     expect(Math.abs(actor.x - actor.cell.spots[places[kind]].x), kind).toBeLessThan(1);
   }
+});
+
+test("a crowd that does the same shares its motion, and nobody jumps into or out of it", () => {
+  sameEveryTime(5);
+  const crew = Array.from({ length: 10 }, (_, i): Agent => ({ ...agent(i, 1), kind: "write" }));
+  const view = plan(crew, 2560, 1300, 1, 20);
+  const theatre = new Theatre({ time: 0 } as State);
+  const sills = view.rows.map(() => [new Vector3(view.wide * 0.37, 40, -19)]);
+  Object.assign(theatre, { view, wide: view.wide, sills });
+  const nothing = new Proxy({}, { get: () => () => undefined });
+  const floors = view.rows.map(() => ({
+    crew: flock(14),
+    bays: flock(14),
+    pets: petFlocks(),
+    sprites: nothing,
+  }));
+  for (const [i, one] of crew.entries()) {
+    theatre.actors.set(one.id, new Actor(one, "write", view.cells.get(one.id) as never, i, 0));
+  }
+  const hands = () =>
+    [...theatre.actors.values()].map((actor) => {
+      const { row } = actor.cell;
+      const here = [...theatre.actors.values()].filter(({ cell }) => cell.row === row);
+      const hand = floors[row]?.crew.seen.get(here.indexOf(actor))?.get(BONE.handRight);
+      return new Vector3().setFromMatrixPosition(hand as Matrix4).setComponent(0, 0);
+    });
+  /** How many move as somebody else does. */
+  const sharing = () => {
+    const all = hands();
+    return all.filter((a, i) => all.some((b, j) => i !== j && a.distanceTo(b) < 1e-6)).length;
+  };
+  const play = (seconds: number) => {
+    let furthest = 0;
+    let before = hands();
+    for (let frame = 0; frame < seconds / FRAME; frame++) {
+      theatre.play(floors as unknown as Floor[], FRAME, false);
+      const after = hands();
+      for (const [i, hand] of after.entries()) {
+        furthest = Math.max(furthest, hand.distanceTo(before[i] ?? hand));
+      }
+      before = after;
+    }
+    return furthest;
+  };
+  theatre.play(floors as unknown as Floor[], FRAME, false);
+  const alone = play(2);
+  expect(sharing()).toBe(0);
+  const joining = play(8);
+  expect(sharing()).toBe(10);
+  const [first] = crew as [Agent];
+  theatre.actors.get(first.id)?.hear({ ...first, kind: "think" }, "think", theatre);
+  const leaving = play(6);
+  expect(sharing()).toBeLessThan(10);
+  expect([joining, leaving].map((far) => far < Math.max(alone, 1) * 1.5)).toEqual([true, true]);
 });

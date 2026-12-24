@@ -1,14 +1,15 @@
 //! Who is at work on this computer: running sessions and their helpers, grouped by project.
 
-use crate::config::Named;
+use crate::config::Asked;
 use crate::limits::{Limit, Limits};
 use crate::record::{Harness, Pace, Progress, Record, ticked};
 use crate::work::{self, Kind};
-use crate::{capital, short};
+use crate::{capital, discreet, short};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
-use std::fs::{self, DirEntry};
+use std::fs::{self, DirEntry, File};
+use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -28,14 +29,20 @@ const LEAVE_GONE: f64 = 60.0;
 const LEAVE_IDLE: f64 = 1800.0;
 /// An agent whose tool never came back.
 const LEAVE_STUCK: f64 = 3.0 * 3600.0;
-/// The newest folders of Codex records that are looked through: it makes one a day.
+/// The newest folders of Codex records that are looked through each time: it makes one a day.
 const CODEX_DAYS: usize = 3;
+/// Seconds between looks through all of them, for an old session that goes on.
+const CODEX_ALL: f64 = 60.0;
+/// The first line of a Codex record is not longer than this many bytes.
+const CODEX_HEAD: u64 = 2_000_000;
+/// How many leaders above a helper are followed up to the session itself.
+const DEPTH: usize = 8;
 /// The longest title, in characters.
 const TITLE: usize = 90;
 /// The longest name before a colon, in characters.
 const NAME: usize = 28;
 /// No small JSON file is larger than this many bytes.
-const SMALL: u64 = 200_000;
+const SMALL: u64 = 5_000_000;
 
 /// What the page shows of one agent.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
@@ -159,8 +166,7 @@ impl Places {
 #[derive(Debug)]
 pub struct Machine {
     places: Places,
-    named: Vec<Named>,
-    projects: BTreeMap<String, String>,
+    asked: Asked,
     sessions: HashMap<String, Value>,
     records: BTreeMap<String, Record>,
     folders: HashMap<String, String>,
@@ -168,15 +174,15 @@ pub struct Machine {
     limits: Limits,
     found: f64,
     swept: f64,
+    swept_all: f64,
 }
 
 impl Machine {
     /// Nobody has been looked for yet.
-    pub fn new(places: Places, named: Vec<Named>, projects: BTreeMap<String, String>) -> Self {
+    pub fn new(places: Places, asked: Asked) -> Self {
         Self {
             places,
-            named,
-            projects,
+            asked,
             sessions: HashMap::new(),
             records: BTreeMap::new(),
             folders: HashMap::new(),
@@ -184,6 +190,7 @@ impl Machine {
             limits: Limits::default(),
             found: 0.0,
             swept: 0.0,
+            swept_all: 0.0,
         }
     }
 
@@ -299,8 +306,12 @@ impl Machine {
         let mut found = Vec::new();
         for folder in entries(&self.places.claude.join("projects")) {
             for entry in entries(&folder.path()).filter(is_recent) {
-                found.push((entry.path(), Harness::Claude));
+                found.push(entry.path());
             }
+        }
+        let is_all = now - self.swept_all >= CODEX_ALL;
+        if is_all {
+            self.swept_all = now;
         }
         let mut days = vec![self.places.codex.join("sessions")];
         for _ in ["year", "month", "day"] {
@@ -310,22 +321,57 @@ impl Machine {
                 .map(|entry| entry.path())
                 .collect();
             days.sort();
-            days = days.split_off(days.len().saturating_sub(CODEX_DAYS));
+            if !is_all {
+                days = days.split_off(days.len().saturating_sub(CODEX_DAYS));
+            }
         }
         for day in days {
             for entry in entries(&day).filter(is_recent) {
-                found.push((entry.path(), Harness::Codex));
+                self.add_codex(entry.path());
             }
         }
-        for (path, harness) in found {
+        for path in found {
             let id = path
                 .file_stem()
                 .map(|name| name.to_string_lossy().into_owned());
             if let Some(id) = id {
-                self.add(path, &id, None, harness);
+                self.add(path, &id, None, Harness::Claude);
             }
         }
         self.sweep_antigravity(now);
+    }
+
+    /// A Codex record, whose first line says which session it is and which one it helps.
+    fn add_codex(&mut self, path: PathBuf) {
+        if self.records.values().any(|record| record.path == path) {
+            return;
+        }
+        let mut line = Vec::new();
+        let read = File::open(&path)
+            .map(|file| BufReader::new(file.take(CODEX_HEAD)).read_until(b'\n', &mut line));
+        let first: Value = read
+            .ok()
+            .and_then(|_| serde_json::from_slice(&line).ok())
+            .unwrap_or_default();
+        let about = &first["payload"];
+        let name = path.file_stem().map(|name| name.to_string_lossy());
+        let Some(id) = about["id"].as_str().or(name.as_deref()).map(str::to_owned) else {
+            return;
+        };
+        self.add(
+            path,
+            &id,
+            about["parent_thread_id"].as_str(),
+            Harness::Codex,
+        );
+        if let Some(record) = self.records.get_mut(&id) {
+            if let Some(name) = about["agent_nickname"].as_str() {
+                name.clone_into(&mut record.title);
+            }
+            if let Some(folder) = about["cwd"].as_str() {
+                folder.clone_into(&mut record.folder);
+            }
+        }
     }
 
     /// Antigravity keeps a folder for each conversation, and tells elsewhere where it works.
@@ -414,10 +460,7 @@ impl Machine {
     /// What the page shows of one agent; `None` when it has left.
     fn tell(&mut self, id: &str, now: f64) -> Option<Agent> {
         let record = self.records.get(id).filter(|record| record.last > 0.0)?;
-        let leader = record
-            .parent
-            .as_ref()
-            .and_then(|parent| self.records.get(parent));
+        let leader = leader_of(&self.records, record);
         let session = self.sessions.get(record.parent.as_deref().unwrap_or(id));
         let about = if record.parent.is_some() {
             self.files
@@ -430,7 +473,7 @@ impl Machine {
         if gone > 0.0 && now - gone > LEAVE_GONE {
             return None;
         }
-        let (kind, text, since) = state(record, session, &about, now)?;
+        let (kind, text, since) = state(record, session, &about, now, self.asked.discreet)?;
 
         let session = session.unwrap_or(&Value::Null);
         let (mut name, mut job) = title(record, session, &about);
@@ -449,12 +492,14 @@ impl Machine {
                 project(Path::new(folder), &self.places.home),
             );
         }
-        let project = self.folders.get(folder).cloned().unwrap_or_default();
+        let own = self.folders.get(folder).cloned().unwrap_or_default();
+        let project = self.asked.projects.get(&own).unwrap_or(&own).clone();
         let words = format!("{given} {name} {job}").to_lowercase();
         let named = self
-            .named
+            .asked
+            .agents
             .iter()
-            .find(|named| named.is_about(record, &project, &words));
+            .find(|named| named.is_about(record, [&own, &project], &words));
 
         let mut quests: Vec<PathBuf> = Vec::new();
         if let Some(path) = named.and_then(|named| named.quest.as_deref()) {
@@ -497,7 +542,8 @@ impl Machine {
             job.clear();
         }
         if job.is_empty() {
-            let asked = Some(&record.asked).filter(|asked| !asked.is_empty());
+            let asked = Some(&record.asked);
+            let asked = asked.filter(|asked| !asked.is_empty() && !self.asked.discreet);
             job = asked.map_or_else(
                 || {
                     let words = if quest.is_some() {
@@ -516,22 +562,23 @@ impl Machine {
         }
         Some(Agent {
             id: record.id.clone(),
-            parent: record.parent.clone(),
+            // Without its leader on the page it stands for itself.
+            parent: leader.map(|leader| leader.id.clone()),
             harness: record.harness,
-            project: self.projects.get(&project).cloned().unwrap_or(project),
-            name,
-            job,
+            project,
+            name: discreet(&name),
+            job: discreet(&job),
             model: record.model.clone(),
             effort: record.effort.clone(),
             kind,
-            text,
+            text: discreet(&text),
             since,
             started: record.started,
             pace: None,
-            quest,
+            quest: quest.map(|quest| quest.told(discreet)),
             saved: record.saved,
-            subject: record.subject.clone(),
-            failing: record.failing.clone(),
+            subject: discreet(&record.subject),
+            failing: discreet(&record.failing),
             sent: record.sent,
             shelf: record.shelf,
             failed: record.failed,
@@ -540,12 +587,24 @@ impl Machine {
     }
 }
 
+/// The session above a helper, however many helpers stand between them.
+fn leader_of<'a>(records: &'a BTreeMap<String, Record>, record: &Record) -> Option<&'a Record> {
+    let mut leader = records.get(record.parent.as_ref()?)?;
+    for _ in 0..DEPTH {
+        let above = leader.parent.as_ref().and_then(|id| records.get(id));
+        let Some(above) = above else { break };
+        leader = above;
+    }
+    Some(leader)
+}
+
 /// What an agent is doing, in what words and since when; `None` when it has left.
 fn state(
     record: &Record,
     session: Option<&Value>,
     about: &Value,
     now: f64,
+    is_discreet: bool,
 ) -> Option<(Kind, String, f64)> {
     let is_helper = record.parent.is_some();
     let silent = now - record.last;
@@ -574,8 +633,8 @@ fn state(
     let say = |kind, words: &str| Some((kind, words.to_owned(), record.last));
     if has_ended {
         return match record.harness {
-            Harness::Claude if is_helper => say(Kind::Done, "Finished its part"),
             Harness::Claude if is_session => say(Kind::Rest, "Waiting for you"),
+            _ if is_helper => say(Kind::Done, "Finished its part"),
             _ => say(Kind::Done, "Finished"),
         };
     }
@@ -583,13 +642,16 @@ fn state(
         return say(Kind::Ask, "Needs your answer");
     }
     if let Some(call) = call {
+        if is_discreet && call.kind == Kind::Ask {
+            return say(Kind::Ask, "Needs your answer");
+        }
         return Some((call.kind, call.text.clone(), call.at));
     }
     if silent > QUIET {
         return say(Kind::Quiet, "Has gone quiet");
     }
     let has_spoken = !record.said.0.is_empty() && record.said.1 >= record.last_call;
-    if has_spoken {
+    if has_spoken && !is_discreet {
         return say(Kind::Think, &record.said.0);
     }
     say(Kind::Think, &thinking(&record.did))
@@ -628,8 +690,9 @@ fn title(record: &Record, session: &Value, about: &Value) -> (String, String) {
         return split_title(name.or(own).unwrap_or(other));
     }
     let job = text("description");
-    let own_name =
-        text("name").filter(|name| !text("agentType").is_some_and(|kind| name.starts_with(kind)));
+    let own_name = text("name")
+        .filter(|name| !text("agentType").is_some_and(|kind| name.starts_with(kind)))
+        .or_else(|| Some(record.title.as_str()).filter(|title| !title.is_empty()));
     own_name.map_or_else(
         || split_title(job.or_else(|| text("agentType")).unwrap_or("Helper")),
         |name| {

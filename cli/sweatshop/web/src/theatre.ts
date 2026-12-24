@@ -5,8 +5,9 @@ import type { Emote } from "./emotes.js";
 import type { Perch } from "./parrot.js";
 import { type Ground, Pets } from "./pets.js";
 import { type Cell, SIGN, type View } from "./plan.js";
+import type { Mirrored } from "./robot.js";
 import { settings } from "./settings.js";
-import { KIND, rgb } from "./sprites.js";
+import { KIND, rgb, type Sprites } from "./sprites.js";
 import type { Floor } from "./stage.js";
 import { isResting, type State } from "./state.js";
 import { type Bay, TABLE, WORKED } from "./station.js";
@@ -16,6 +17,12 @@ const LAMP = rgb("#ffbf6e");
 const SCREEN = rgb("#59b8ff");
 const BUBBLE = { good: rgb("#6dffbd"), bad: rgb("#ff7a6b") };
 const SHADE = rgb("#0a0716");
+
+/** From so many on, robots that do the same share a motion, and at most so many share one. */
+const CROWD = 8;
+const TOGETHER = 4;
+/** Within so much of somebody on the move, each moves by itself. */
+const NEAR = 60;
 
 export class Theatre implements World {
   readonly actors = new Map<string, Actor>();
@@ -37,13 +44,18 @@ export class Theatre implements World {
     this.#state = state;
   }
 
-  /** Milliseconds to wait before the next picture: quick while somebody walks, slow while all sleep. */
-  get pause(): number {
-    const all = [...this.actors.values()];
-    if (all.some((actor) => actor.isBusy)) {
-      return 8;
-    }
-    return all.some((actor) => !isResting(actor.kind)) ? 24 : 60;
+  /** The most pictures a second that are set. */
+  get most(): number {
+    return settings.rate === "all" ? Number.POSITIVE_INFINITY : Number(settings.rate);
+  }
+
+  /** The same, and few while all sleep. */
+  get rate(): number {
+    const { most } = this;
+    const isAwake = [...this.actors.values()].some(
+      (actor) => actor.isBusy || !isResting(actor.kind),
+    );
+    return isAwake ? most : Math.min(most, 10);
   }
 
   isFree(one: Actor): boolean {
@@ -147,13 +159,28 @@ export class Theatre implements World {
       }
     }
     this.#playPets(floors, seconds, isSharp);
+    this.#crowd(isTick, isSharp);
     const parents = new Set([...this.actors.values()].map(({ agent }) => agent.parent));
+    const crews = floors.map((_, r) =>
+      [...this.actors.values()].filter(({ cell }) => cell.row === r),
+    );
+    // Whoever shares a motion comes after the one it is taken from, on whatever floor that stands.
+    for (const isShared of [false, true]) {
+      for (const [r, floor] of floors.entries()) {
+        if (!isShared) {
+          floor.sprites.begin(seconds);
+        }
+        for (const [i, actor] of (crews[r] ?? []).entries()) {
+          if (this.#guides.has(actor) === isShared) {
+            this.#robot(floor, actor, i, seconds, isSharp, parents.has(actor.id));
+          }
+        }
+      }
+    }
     for (const [r, floor] of floors.entries()) {
-      const here = [...this.actors.values()].filter((actor) => actor.cell.row === r);
-      floor.sprites.begin(seconds);
+      const here = crews[r] ?? [];
       let bay = 0;
-      for (const [i, actor] of here.entries()) {
-        this.#robot(floor, actor, i, seconds, isSharp, parents.has(actor.id));
+      for (const actor of here) {
         if (actor.presence > 0.02) {
           this.#bay(floor, actor, bay, seconds, isSharp, isTick);
           bay += 1;
@@ -164,6 +191,74 @@ export class Theatre implements World {
       floor.bays.mesh.count = bay;
       floor.bays.mesh.visible = bay > 0;
       floor.sprites.end();
+    }
+  }
+
+  /** Who shares whose motion, and where those were drawn that are shared. */
+  readonly #guides = new Map<Actor, Actor>();
+  readonly #drawn = new Map<Actor, Mirrored>();
+
+  /** Where many are at work, those who do the same share one motion, some at a time: that costs a fraction. */
+  #crowd(isTick: boolean, isSharp: boolean): void {
+    const all = [...this.actors.values()];
+    const isCrowd = all.length >= CROWD && !isSharp;
+    const astir = isCrowd ? all.filter((actor) => !actor.isAtWork(this.clock)) : [];
+    // Somebody who comes by meets each as it moves by itself: those motions were made to keep clear of each other.
+    const isCalm = (actor: Actor) =>
+      actor.isAtWork(this.clock) &&
+      !astir.some(({ cell, x }) => cell.row === actor.cell.row && Math.abs(x - actor.x) < NEAR);
+    for (const [actor, guide] of this.#guides) {
+      const isFit =
+        isCrowd &&
+        [actor, guide].every((one) => this.actors.get(one.id) === one && isCalm(one)) &&
+        actor.pose === guide.pose &&
+        actor.tool === guide.tool &&
+        actor.dir === guide.dir;
+      if (!isFit) {
+        this.#guides.delete(actor);
+      }
+    }
+    if (!isCrowd || !isTick) {
+      return;
+    }
+    const groups = new Map<string, Actor[]>();
+    for (const actor of all) {
+      if (isCalm(actor)) {
+        const { pose, tool, dir, load, robot, cell } = actor;
+        const tables = this.#tables(actor).map((x) => (x - actor.x).toFixed(1));
+        const side = cell.desk === null ? 1 : -1;
+        const like = [pose, tool, dir, load, robot.model?.size ?? 1, side, ...tables].join("|");
+        groups.set(like, [...(groups.get(like) ?? []), actor]);
+      }
+    }
+    const followers = new Set(this.#guides.keys());
+    for (const group of groups.values()) {
+      const ids = new Set(group);
+      for (const actor of group) {
+        const guide = this.#guides.get(actor);
+        if (guide && !ids.has(guide)) {
+          this.#guides.delete(actor); // it stands otherwise now
+          followers.delete(actor);
+        }
+      }
+      const leads = group.filter((actor) => !followers.has(actor));
+      const count = new Map(leads.map((lead) => [lead, 0]));
+      for (const guide of this.#guides.values()) {
+        if (count.has(guide)) {
+          count.set(guide, (count.get(guide) ?? 0) + 1);
+        }
+      }
+      // Whoever leads nobody joins the first that has room.
+      for (const actor of leads.toReversed()) {
+        const guide = leads.find(
+          (lead) =>
+            lead !== actor && !this.#guides.has(lead) && (count.get(lead) ?? 0) < TOGETHER - 1,
+        );
+        if (guide && count.get(actor) === 0) {
+          this.#guides.set(actor, guide);
+          count.set(guide, (count.get(guide) ?? 0) + 1);
+        }
+      }
     }
   }
 
@@ -252,7 +347,7 @@ export class Theatre implements World {
     isSharp: boolean,
     isLead: boolean,
   ): void {
-    const { robot, station, cell } = actor;
+    const { robot, cell } = actor;
     if (figure >= crew.size) {
       return;
     }
@@ -260,10 +355,21 @@ export class Theatre implements World {
     robot.isLead = isLead;
     robot.lit = isResting(actor.kind) && actor.kind !== "done" ? 0.62 : 1;
     robot.onHit = () => {
-      sprites.strike(cell.bench + actor.shift - WORKED.anvil, TABLE + 6, 3);
-      station.push(0.05);
+      this.#strike(actor);
+      for (const [one, guide] of this.#guides) {
+        if (guide === actor) {
+          this.#strike(one);
+        }
+      }
     };
     const { pose, since } = actor.shown(this.clock);
+    const guide = this.#drawn.get(this.#guides.get(actor) ?? actor);
+    if (guide && guide.robot !== robot) {
+      robot.mirror(seconds, x, guide, crew, figure);
+      this.#shade(sprites, actor, x);
+      return;
+    }
+    this.#drawn.set(actor, { robot, flock: crew, figure, x });
     robot.update(
       seconds,
       {
@@ -286,7 +392,14 @@ export class Theatre implements World {
       figure,
       isSharp,
     );
-    // Its soft shadow on the floor, which holds it to the ground.
+    this.#shade(sprites, actor, x);
+    if (this.landed.delete(actor)) {
+      sprites.puff(x, 0, 4, 9, 1.4);
+    }
+  }
+
+  /** Its soft shadow on the floor, which holds it to the ground. */
+  #shade(sprites: Sprites, actor: Actor, x: number): void {
     sprites.put({
       x,
       y: 0.25,
@@ -297,9 +410,11 @@ export class Theatre implements World {
       alpha: 0.55,
       kind: KIND.shade,
     });
-    if (this.landed.delete(actor)) {
-      sprites.puff(x, 0, 4, 9, 1.4);
-    }
+  }
+
+  #strike({ cell, shift, station }: Actor): void {
+    this.#floors[cell.row]?.sprites.strike(cell.bench + shift - WORKED.anvil, TABLE + 6, 3);
+    station.push(0.05);
   }
 
   #bay(

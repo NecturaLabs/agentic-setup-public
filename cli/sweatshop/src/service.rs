@@ -3,17 +3,18 @@
 use crate::floor::Snapshot;
 use serde_json::{Value, json};
 use std::io::{self, Read, Write};
-use std::net::{Ipv4Addr, TcpStream};
-use std::process::{Command, Stdio};
+use std::net::{Ipv4Addr, TcpListener, TcpStream};
+use std::process::{Child, Command, Stdio};
 use std::thread;
 use std::time::Duration;
 
 /// Variables that the service needs from the shell that starts it.
-const PASSED: [&str; 5] = [
+const PASSED: [&str; 6] = [
     "AGENT_SWEATSHOP_CONFIG",
     "XDG_CONFIG_HOME",
     "CLAUDE_CONFIG_DIR",
     "CODEX_HOME",
+    "XDG_STATE_HOME",
     "SSH_AUTH_SOCK",
 ];
 const PATIENCE: Duration = Duration::from_secs(3);
@@ -99,18 +100,56 @@ pub fn start(port: u16) -> io::Result<()> {
     if is_running(port) {
         return Ok(());
     }
-    if !as_unit(port)? {
-        detached(port)?;
+    // Found out here, since what starts in the background can tell nobody.
+    if let Err(error) = TcpListener::bind((Ipv4Addr::LOCALHOST, port)) {
+        return Err(io::Error::new(
+            error.kind(),
+            format!("port {port} is not free ({error}); choose another with --port"),
+        ));
     }
+    let own = if as_unit(port)? {
+        None
+    } else {
+        Some(detached(port)?)
+    };
     for _ in 0..50 {
         if is_running(port) {
             return Ok(());
         }
         thread::sleep(STEP);
     }
+    // Nothing of it may come up later, unasked.
+    if let Some(mut child) = own {
+        child.kill()?;
+        child.wait()?;
+    } else {
+        end_unit(port);
+    }
     let words =
         format!("nothing answers on port {port}; `agent-sweatshop serve --port {port}` says why");
     Err(io::Error::other(words))
+}
+
+fn unit(port: u16) -> String {
+    format!("agent-sweatshop-{port}.service")
+}
+
+/// End the service that systemd keeps for this port, also one that waits to be started again; false without one.
+fn end_unit(port: u16) -> bool {
+    if !cfg!(target_os = "linux") {
+        return false;
+    }
+    let systemd = |words: &[&str]| {
+        let mut command = Command::new("systemctl");
+        command.arg("--user").args(words).arg(unit(port));
+        command.stderr(Stdio::null()).output()
+    };
+    let state = systemd(&["show", "--property=ActiveState", "--value"]);
+    let state = state.map(|told| String::from_utf8_lossy(&told.stdout).trim().to_owned());
+    if !state.is_ok_and(|state| ["active", "activating", "reloading"].contains(&state.as_str())) {
+        return false;
+    }
+    systemd(&["stop"]).is_ok_and(|done| done.status.success())
 }
 
 /// Where systemd runs a person's services, one of them: it outlives the terminal or app that asked,
@@ -128,10 +167,12 @@ fn as_unit(port: u16) -> io::Result<bool> {
     ]);
     command.args([
         "--property=Restart=on-failure",
+        // What it says itself with this code, such as a taken port, does not mend by trying again.
+        "--property=RestartPreventExitStatus=1",
         "--property=RestartSec=2",
         "--property=Nice=10",
     ]);
-    command.arg(format!("--unit=agent-sweatshop-{port}"));
+    command.arg(format!("--unit={}", unit(port)));
     for name in PASSED {
         if let Ok(value) = std::env::var(name) {
             command.arg(format!("--setenv={name}={value}"));
@@ -148,7 +189,7 @@ fn as_unit(port: u16) -> io::Result<bool> {
 }
 
 /// Anywhere else, a process of its own that the end of this terminal does not reach.
-fn detached(port: u16) -> io::Result<()> {
+fn detached(port: u16) -> io::Result<Child> {
     let mut command = Command::new(std::env::current_exe()?);
     command.args(["serve", "--port", &port.to_string()]);
     command
@@ -163,13 +204,13 @@ fn detached(port: u16) -> io::Result<()> {
         const APART: u32 = 0x0800_0000 | 0x0000_0200;
         std::os::windows::process::CommandExt::creation_flags(&mut command, APART);
     }
-    command.spawn().map(drop)
+    command.spawn()
 }
 
 /// Ask it to end, and wait until it has; false when none ran.
 pub fn stop(port: u16) -> io::Result<bool> {
     if !is_running(port) {
-        return Ok(false);
+        return Ok(end_unit(port));
     }
     request(port, "POST", "/stop")?;
     for _ in 0..50 {

@@ -36,6 +36,7 @@ alone. Run `agent-sweatshop restart` after a change.
 | Key | Meaning |
 |---|---|
 | `title` | the heading, instead of the usual one |
+| `discreet` | `true` to quote no sentence of a conversation: no request, no last words, no question |
 | `home` | the projects that the bare address shows; all of them when it is missing. `?all` in the address always shows all |
 | `projects` | what to call a project, by the name of its folder |
 | `machines` | other computers, by a short name of your choice (not `here`) |
@@ -48,7 +49,7 @@ here. An entry picks agents by any of these and then tells more about them:
 
 | Picks by | |
 |---|---|
-| `project` | the project's name |
+| `project` | the project's name, as the page shows it |
 | `session` | the start of the session's ID |
 | `match` | words in a subagent's name or description. Without it the entry is about the session itself |
 | `machine` | the short name of the computer; this one when missing |
@@ -70,13 +71,15 @@ such a file as `quest-<name>.json` itself is found without an entry.
 
 `ssh` holds the words that run a command there, as a list, so that no shell reads them. `~/` at the start of a word means the home folder. The
 connection has to work without a question: a key in an agent or a file, a known host. Set it up and test it with the owner first; connecting to
-a machine is their decision.
+a machine is their decision. Only the configuration of this computer names machines.
 
 - The page sends its own program over that connection, runs it at low priority and has it delete its file at once. That takes the same system
-  and processor on both sides.
-- For any other pair, install `agent-sweatshop` there and name it: `"program": "~/.cargo/bin/agent-sweatshop"`.
+  and processor on both sides, and on Linux a C library there that is no older.
+- For any other pair, install `agent-sweatshop` there and name it: `"program": "~/.cargo/bin/agent-sweatshop"`. That
+  is one path without spaces or options.
 - `env` sets variables for the command that connects, if a wrapper script needs some.
-- One connection stays open for each machine. When it breaks, the page says so and tries again.
+- One connection stays open for each machine. When it breaks, the page says so and tries again at once; when the program cannot start
+  there, after ten minutes.
 
 ## The reminder hook
 
@@ -102,12 +105,12 @@ and after a compaction, run `agent-sweatshop status`. While it runs, keep your s
 |---|---|
 | nothing answers | `agent-sweatshop status` exits with 1: it is not running. `agent-sweatshop serve` in the foreground says why it cannot |
 | the port is taken | give every command `--port` with another number |
-| an agent is missing | it ended, or has been quiet: one that finished leaves after 2 minutes, a session that waits for its person after 30. The settings can also hide resting ones |
+| an agent is missing | it ended, or has been quiet: one that finished leaves after 2 minutes, a Claude Code session that waits for its person after 30. The settings can also hide resting ones |
 | an agent shows `0 of ?` | it told no steps: see "Show your own steps" in the skill |
 | an agent of Codex or Antigravity is missing | the page looks in `CODEX_HOME` (or `~/.codex`) and `~/.gemini`; start it from a shell where the variable is set |
 | no usage limits | the harness has written no figures on this computer yet. The page asks no service for them |
 | words but no rooms | the browser has neither WebGPU nor WebGL 2, or hardware acceleration is off |
-| high load | choose "Light" under Picture or "Calm" under Movement. A page that is out of sight draws nothing |
+| high load | choose 15 under Frames a second, "Light" under Picture or "Calm" under Movement. From eight robots on, those who do the same share their movement anyway. A page that is out of sight draws nothing |
 
 ## Command line
 
@@ -115,7 +118,7 @@ and after a compaction, run `agent-sweatshop status`. While it runs, keep your s
 |---|---|
 | `start`, `stop`, `restart` | runs it in the background: under systemd as the user's unit `agent-sweatshop-<port>` where there is one, else as a process of its own |
 | `status` | the address and one line for each agent |
-| `url [--project NAME]… [--board]` | prints an address, whether it runs or not |
+| `url [--project NAME]… [--board]` | prints an address, whether it runs or not. `?all` shows every project, `page=2` the second page of them |
 | `remind` | the note for the hook |
 | `serve [--page FOLDER]` | runs in the foreground; with `--page` it takes the page's files from a folder, to work on them |
 

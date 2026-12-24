@@ -4,7 +4,9 @@ import { ICONS } from "./icons.js";
 import { COLOURS, effortOf, type Maker, modelOf } from "./model.js";
 import type { View } from "./plan.js";
 import { suitOf } from "./robot.js";
+import { colourOf } from "./room.js";
 import { type Agent, ago, isResting, type Seen, type State } from "./state.js";
+import { tintOf } from "./tints.js";
 
 const LEAST = 14; // pixels: a smaller name cannot be read from a chair
 const READ = 0.5; // seconds that words stay before others take their place
@@ -47,13 +49,13 @@ interface Fit {
   size: number;
 }
 
-/** Shows `text` in at most `most` lines and `tall` pixels; its letters shrink from `from` to `least` before a word goes. */
+/** Shows `text` in at most `most` lines and `tall` pixels; its letters shrink from `from` to `least` before a word goes. `end` marks where some did. */
 export function fitText(
   one: HTMLElement,
   plain: string,
   most: number,
   least: number,
-  { from = 1, tall = Number.POSITIVE_INFINITY } = {},
+  { from = 1, tall = Number.POSITIVE_INFINITY, end = "" } = {},
 ): Fit {
   // A line may end within a word that has a hyphen only where there are more lines than one.
   const text = most > 1 ? plain : plain.replace(/(\w)-(?=\w)/gu, "$1-\u2060");
@@ -78,7 +80,7 @@ export function fitText(
   }
   const words = text.split(" ");
   for (let left = words.length - 1; left > 0 && isFull(); left--) {
-    put(one, phrase(words, left));
+    put(one, phrase(words, left) + end);
   }
   return { lines: count(), size };
 }
@@ -112,13 +114,20 @@ export interface Ground {
   called: string;
 }
 
-/** The forms of the line with the model, the fullest first: its letters shrink a little before the maker's name goes, which its mark tells too, and then words of the effort. */
+/**
+ * The forms of the line with the model, the fullest first: its letters shrink a little before the maker's name goes,
+ * which its mark tells too, then words of the effort, and last the words of its count and the model.
+ */
 const TAGS = [
   { isSlim: false, cut: (effort: string) => effort },
   { isSlim: true, cut: (effort: string) => effort },
   { isSlim: true, cut: (effort: string) => effort.replace(" Effort", "") },
   { isSlim: true, cut: () => "" },
-].flatMap((form) => [0.84, 0.8, 0.77, 0.74].map((size) => ({ ...form, size })));
+  { isSlim: true, cut: () => "", isShort: true },
+  { isSlim: true, cut: () => "", isShort: true, isNameless: true },
+].flatMap((form) =>
+  [0.84, 0.8, 0.77, 0.74].map((size) => ({ isShort: false, isNameless: false, ...form, size })),
+);
 
 /** One robot's words. */
 export class Card {
@@ -128,6 +137,8 @@ export class Card {
   tag = 0;
   #called = "";
   #shape = "";
+  #count = { short: "", full: "" };
+  #hasShort = false;
   /** Pixels from its robot to both ends of its bay. */
   #reach = { left: 0, right: 0 };
   #said = "";
@@ -174,7 +185,7 @@ export class Card {
     this.#tag = part("tag");
     this.#effort = part("effort");
     this.#away = part("away");
-    this.#track = part("track");
+    this.#track = part("who");
     this.#bar = part("bar");
     this.#counts = [...this.element.querySelectorAll<HTMLElement>(".count")];
     this.element.style.setProperty("--suit", suitOf(suitIndex));
@@ -271,7 +282,7 @@ export class Card {
   /** Makes all words fit in full: more lines first, then smaller letters. What others must match is only measured. */
   #fit({ isTight, said, lines, called, tall, f }: View, kind: Seen): void {
     const wide = this.element.style.getPropertyValue("--w");
-    const count = this.#counts[0]?.textContent?.length;
+    const count = this.#count.short.length;
     const key = [
       this.#said,
       this.#called,
@@ -309,7 +320,7 @@ export class Card {
     if (kind === "ask") {
       // A question is the one thing that must be read in full.
       const pad = (isTight ? 0.3 : 0.92) * f;
-      fitText(this.#now as HTMLElement, main, 9, 0.8, { tall: tall - pad });
+      fitText(this.#now as HTMLElement, main, 9, 0.8, { tall: tall - pad, end: "\u2026" });
       put(this.#live, "");
     } else {
       const used = fitText(this.#now as HTMLElement, main, small ? said : said + 1, 0.84).lines;
@@ -324,8 +335,11 @@ export class Card {
 
   /** Whether its line with the model fits in this form. */
   #wear(index: number): boolean {
-    const { isSlim, cut, size } = TAGS[index] as (typeof TAGS)[number];
+    const { isSlim, isShort, isNameless, cut, size } = TAGS[index] as (typeof TAGS)[number];
     this.#tag.classList.toggle("slim", isSlim);
+    this.#tag.classList.toggle("nameless", isNameless);
+    this.#hasShort = isShort;
+    this.#writeCount();
     put(this.#effort, cut(this.#effort.title));
     this.#tag.style.fontSize = `${size}em`;
     return this.#tag.scrollWidth <= this.#tag.clientWidth + 1;
@@ -402,21 +416,27 @@ export class Card {
     }
   }
 
+  #writeCount(): void {
+    const { short, full } = this.#count;
+    put(this.#counts[0] ?? null, short);
+    put(this.#counts[1] ?? null, this.#hasShort ? short : full);
+  }
+
   #progress({ quest }: Agent, kind: Seen): void {
     this.#track.classList.toggle("untold", !quest);
-    const [short, full] = this.#counts;
-    put(short as HTMLElement, `${quest?.done ?? 0}/${quest?.of ?? "?"}`);
-    put(full as HTMLElement, `${quest?.done ?? 0} of ${quest?.of ?? "?"}`);
+    const [done, of] = [quest?.done ?? 0, quest?.of ?? "?"];
+    this.#count = { short: `${done}/${of}`, full: `${done} of ${of}` };
+    this.#writeCount();
     this.#track.title = quest ? "" : "It has not told its steps";
     const tiles = quest ? Math.min(quest.of, 20) : 1;
-    const done = quest ? Math.floor((quest.done / quest.of) * tiles) : 0;
+    const full = quest ? Math.floor((quest.done / quest.of) * tiles) : 0;
     if (this.#bar.children.length !== tiles) {
       this.#bar.replaceChildren(
         ...Array.from({ length: tiles }, () => document.createElement("i")),
       );
     }
     for (const [i, tile] of [...this.#bar.children].entries()) {
-      const look = i < done ? "done" : quest && i === done && !isResting(kind) ? "now" : "";
+      const look = i < full ? "done" : quest && i === full && !isResting(kind) ? "now" : "";
       if (tile.className !== look) {
         tile.className = look;
       }
@@ -442,7 +462,7 @@ export function layNames(
     ...names.map(({ project, x, y, size }) => {
       const sign = document.createElement("h3");
       sign.textContent = project;
-      sign.style.cssText = `left: ${x}px; top: ${y}px; font-size: ${size}px`;
+      sign.style.cssText = `left: ${x}px; top: ${y}px; font-size: ${size}px; --room: ${colourOf(tintOf(project))}`;
       return sign;
     }),
   );

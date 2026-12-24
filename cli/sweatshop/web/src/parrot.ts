@@ -91,6 +91,12 @@ export class Parrot {
       this.#at = null;
       this.#way = null;
     }
+    // A new plan of the floors moves the perches, and it goes along with its own.
+    const own = perches.find(({ id }) => id === this.#at?.id);
+    if (own && !this.#way) {
+      this.#at = own;
+      this.row = own.row;
+    }
     if (!this.#at) {
       const at = perches[floor(Math.random() * perches.length)];
       if (!at) {
@@ -110,8 +116,7 @@ export class Parrot {
       }
       return true;
     }
-    const isThere = perches.some(({ id }) => id === this.#at?.id);
-    if (!isThere) {
+    if (!own && !perches.includes(this.#at)) {
       this.#leave(perches);
     } else if (this.#time > this.#until) {
       const next = Math.random();

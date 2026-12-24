@@ -7,7 +7,8 @@ compatibility: The agent-sweatshop command, built from this repository with Rust
 # Agents' sweatshop
 
 `agent-sweatshop` reads the records that the harnesses keep on disk anyway and serves one page on `127.0.0.1`. Nobody has to report
-to it. The page finds sessions and their subagents by itself, follows them within a second or so, and lets those that ended leave.
+to it. The page finds sessions and their subagents by itself and lets those that ended leave. It follows them within a second or so; a new
+Codex or Antigravity session takes up to five.
 
 **Off by default.** Start it only when the owner asks for it in this conversation. Never start it from a hook, at login or because it would be
 useful. While it does not run, agents owe it nothing.
@@ -33,17 +34,18 @@ agent-sweatshop stop
 5. **Stop it** when the owner has seen enough. It ends when the computer restarts at the latest, and does not come back by itself.
 
 **Update:** install again, then `agent-sweatshop restart`. Open pages load the new version themselves. Check that `status` answers before you
-say it is updated. `restart` is also what makes it read a changed configuration.
+say it is updated. On Windows, `stop` it before you install: a program that runs cannot be replaced there. `restart` is also what makes it read a changed configuration.
 
 ## What the page tells
 
 - **Rooms:** one for each project, with a robot for each agent: what it does now, its harness, model and effort, its steps and its job.
   A crown marks a session that leads others. Click a robot for its whole plan.
+- **Pages:** many projects come in pages, for the rooms and the board alike. `page=2` in the address opens the second.
 - **Board:** one lane for each project, one row for each agent: done, now, next.
-- **Top bar:** who needs the owner, how many are at work, the share of steps done, and the time left. That time comes from the pace of the steps
+- **Top bar:** who needs the owner (a click goes there and shows the question), how many are at work, the share of steps done, and the time left. That time comes from the pace of the steps
   finished so far, and is missing until there is one.
 - **Usage limits:** what is left for each harness, with a warning before one that is in use runs out.
-- **Settings:** movement, size of the words, day or night, quality, emotes, pets, and whether resting agents are shown. They stay in that browser.
+- **Settings:** movement, size of the words, day or night, quality, frames a second (30 at first), emotes, pets, and whether resting agents are shown. They stay in that browser.
 
 It shows only what the records hold. `0 of ?` means that an agent told no steps, never that it does nothing. When another machine is out of
 reach the page says so, and dims what it last heard.
@@ -52,7 +54,7 @@ reach the page says so, and dims what it last heard.
 
 While it runs, keep your steps where it finds them. Any one of these does:
 
-- the to-do tool of your harness;
+- the to-do tool of your harness (`TodoWrite`, `TaskCreate` and `TaskUpdate`, `update_plan`);
 - Markdown tick boxes, `- [ ]` and `- [x]`, in `checklist.md` in the session's scratchpad folder, or in a checklist file that you write;
 - a progress file, which [the configuration](references/configuration.md) describes.
 
@@ -69,7 +71,11 @@ and what to do when an agent is missing or the page stays empty.
 ## Safety
 
 - The page is for this computer alone: it listens on `127.0.0.1`, refuses other host names and loads nothing from elsewhere. Do not put it
-  behind a tunnel, a proxy or a public address: names of projects and tasks are private.
+  behind a tunnel, a proxy or a public address: names of projects and tasks are private. Other accounts on the same computer can open it too, so
+  on a shared one ask the owner first.
+- It quotes short pieces of what the records hold: titles of sessions, descriptions of tasks, the first sentence of the latest request, the last words
+  of an agent, its questions, what it searches for and the subjects of commits. Words that look like a key become "…". With `"discreet": true` in the
+  configuration it quotes no request, no last words and no question.
 - It never shows a command's text, since that may hold a key. It shows the description that the agent wrote, or a general sentence.
 - It only reads. On another machine it runs a copy of itself that leaves nothing behind. Connecting to a machine is the owner's decision.
 - Stop it with `agent-sweatshop stop`, never by a process name.

@@ -173,11 +173,11 @@ export class Board {
   }
 
   /** The words that wait to be fitted, which takes that they are on the page. */
-  readonly #unfit: { one: HTMLElement; text: string; lines: number }[] = [];
+  readonly #unfit: { one: HTMLElement; text: string; lines: number; end?: string }[] = [];
 
   #fit(): void {
-    for (const { one, text, lines } of this.#unfit.splice(0)) {
-      fitText(one, text, lines, 0.88);
+    for (const { one, text, lines, end } of this.#unfit.splice(0)) {
+      fitText(one, text, lines, 0.88, end ? { end } : {});
       one.title = text;
     }
   }
@@ -276,7 +276,9 @@ export class Board {
     const step = isFinished ? "All done" : isPlain ? live : quest?.now || live;
     const more = isFinished ? live : isPlain ? (kind === "ask" ? "" : (quest?.now ?? "")) : live;
     const isBoth = room.lines > 1 && more !== "" && more !== step;
-    this.#unfit.push({ one: main, text: step, lines: isBoth ? 1 : room.lines });
+    // Of a question it has to be seen that it goes on.
+    const end = kind === "ask" ? "\u2026" : "";
+    this.#unfit.push({ one: main, text: step, lines: isBoth ? 1 : room.lines, end });
     if (isBoth) {
       this.#unfit.push({ one: small, text: more, lines: 1 });
     }
@@ -395,7 +397,7 @@ export class Board {
     if (lane && !this.#isPointed && this.#board.scrollHeight > this.#board.clientHeight + 2) {
       this.#board.scrollTo({
         top: lane.offsetTop - this.#board.clientHeight / 2 + lane.offsetHeight / 2,
-        behavior: "smooth",
+        behavior: document.body.classList.contains("still") ? "auto" : "smooth",
       });
     }
   }

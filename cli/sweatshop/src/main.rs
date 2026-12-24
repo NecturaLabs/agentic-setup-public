@@ -150,11 +150,18 @@ fn run(does: Does) -> io::Result<ExitCode> {
 }
 
 fn status(port: u16, out: &mut impl Write) -> io::Result<ExitCode> {
-    let Some(state) = service::ask(port) else {
+    if !service::is_running(port) {
         writeln!(out, "not running")?;
         return Ok(ExitCode::FAILURE);
-    };
+    }
     writeln!(out, "{}", service::address(port, &[]))?;
+    let Some(state) = service::ask(port) else {
+        writeln!(
+            out,
+            "another version of it runs; `agent-sweatshop restart` replaces it"
+        )?;
+        return Ok(ExitCode::SUCCESS);
+    };
     for place in state
         .machines
         .values()

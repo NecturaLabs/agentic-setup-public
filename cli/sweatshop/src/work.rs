@@ -1,7 +1,8 @@
 //! What a tool call is about, in plain words.
 //!
 //! A command is never repeated: it may hold a key or a private address. The page shows the
-//! description its agent wrote, or a sentence from here.
+//! description its agent wrote, or a sentence from here. Of a command itself only the name of its
+//! program and the first line of a commit's message are told.
 
 use crate::short;
 use regex_lite::Regex;
@@ -47,14 +48,17 @@ struct Shell {
     commands: Regex,
 }
 
+// Git with the options that may stand before its subcommand: "git stash push" publishes nothing.
+const COMMITS: &str =
+    r#"\bgit(?:\s+-[Cc]\s+(?:'[^']*'|"[^"]*"|\S+)|\s+--?[\w-]+(?:=\S+)?)*\s+commit(?:\s|$|[;&|)])"#;
+const PUSHES: &str =
+    r#"\bgit(?:\s+-[Cc]\s+(?:'[^']*'|"[^"]*"|\S+)|\s+--?[\w-]+(?:=\S+)?)*\s+push(?:\s|$|[;&|)])"#;
+const PUBLISHES: &str = r#"\bgit(?:\s+-[Cc]\s+(?:'[^']*'|"[^"]*"|\S+)|\s+--?[\w-]+(?:=\S+)?)*\s+push(?:\s|$|[;&|)])|\bgh pr (?:create|merge)\b"#;
+
 // The first that matches wins.
 const SHELL: [(Kind, &str, &str); 10] = [
-    (Kind::Ship, "Saving its work", r"\bgit\b[^;|&\n]*\scommit\b"),
-    (
-        Kind::Ship,
-        "Publishing its work",
-        r"\bgit\b[^;|&\n]*\spush\b|\bgh pr (?:create|merge)\b",
-    ),
+    (Kind::Ship, "Saving its work", COMMITS),
+    (Kind::Ship, "Publishing its work", PUBLISHES),
     (
         Kind::Test,
         "Running the tests",
@@ -93,8 +97,11 @@ const SHELL: [(Kind, &str, &str); 10] = [
     (Kind::Read, "Searching the code", r"\b(?:rg|grep|fd|find)\b"),
 ];
 
-const PROGRESS_FILE: &str =
-    r#"[^\s'"`;|&<>()=]*(?:quest-[\w.-]+\.json|(?:checklist|todo|TODO|tasks|progress)[\w-]*\.md)"#;
+/// The file names of progress files and checklists.
+const PROGRESS_NAME: &str =
+    r"(?:quest-[\w.-]+\.json|(?:checklist|todo|TODO|tasks|progress)[\w-]*\.md)";
+/// The same with the folders before it, as a word of a command.
+const PROGRESS_FOLDERS: &str = r#"[^\s'"`;|&<>()=]*"#;
 
 /// A pattern written in this file. The tests build every one, so none is ever left out.
 fn pattern(text: &str) -> Option<Regex> {
@@ -113,27 +120,35 @@ static COMMANDS: LazyLock<Vec<Shell>> = LazyLock::new(|| {
     };
     SHELL.into_iter().filter_map(row).collect()
 });
-static COMMIT: LazyLock<Option<Regex>> = LazyLock::new(|| pattern(SHELL[0].2));
-static PUSH: LazyLock<Option<Regex>> = LazyLock::new(|| pattern(r"\bgit\b[^;|&\n]*\spush\b"));
+static COMMIT: LazyLock<Option<Regex>> = LazyLock::new(|| pattern(COMMITS));
+static PUSH: LazyLock<Option<Regex>> = LazyLock::new(|| pattern(PUSHES));
+static TRIAL: LazyLock<Option<Regex>> = LazyLock::new(|| pattern(r"\s--dry-run\b"));
+// Only what belongs to the commit itself: the file that a later command writes on the same line may hold a key.
 static SUBJECT: LazyLock<Option<Regex>> = LazyLock::new(|| {
-    pattern(
-        r#"\bcommit\b[^\n]*<<-?\s*['"]?\w+['"]?[^\n]*\n\s*([^\n]+)|\bcommit\b[^\n]*?\s-\w*m\s*["']([^"'\n$]+)"#,
-    )
+    pattern(&format!(
+        r#"(?:{COMMITS})[^;|&\n]*?(?:-\w*m\s*(?:"\$\(cat\s+<<-?\s*['"]?\w+['"]?\s*\n\s*([^\n]+)|'([^'\n]+)|"([^"\n$`]+))|(?:-\w*F\s*|--file[\s=])-\s+<<-?\s*['"]?\w+['"]?[^\n]*\n\s*([^\n]+))"#
+    ))
 });
 static NO_EDIT: LazyLock<Option<Regex>> =
     LazyLock::new(|| pattern(r"\d?>+\s*(?:/dev/null|&\d)|2>\S+"));
 static MOVES: LazyLock<Option<Regex>> = LazyLock::new(|| {
     pattern(
-        r"^\s*(?:cd\s+[^;&|\n]+(?:&&|;|\n)\s*|set\s+-\S+[^;&|\n]*(?:&&|;|\n)\s*|\w+=\S*\s*(?:&&|;|\n)\s*)+",
+        r#"^\s*(?:cd\s+(?:'[^']*'|"[^"]*"|[^\s'";&|])+\s*(?:&&|;|\n)\s*|set\s+-\S+[^;&|\n]*(?:&&|;|\n)\s*|\w+=(?:'[^']*'|"[^"$`]*"|[^\s'"$`;&|()\\])*\s*(?:&&|;|\n)\s*)+"#,
     )
 });
-static PROGRAM: LazyLock<Option<Regex>> =
-    LazyLock::new(|| pattern(r"^\s*(?:\w+=\S*\s+)*(?:sudo\s+)?(?:[\w.~-]*/)*([\w.-]+)"));
+// A value may hold spaces between quotes. Whatever does not read as one plain word after another names no program.
+static PROGRAM: LazyLock<Option<Regex>> = LazyLock::new(|| {
+    pattern(
+        r#"^\s*(?:\w+=(?:'[^']*'|"[^"$`]*"|[^\s'"$`;&|()\\])*\s+)*(?:sudo\s+)?(?:[\w.~-]*/)*([\w.-]+)(?:\s|$|[;&|)])"#,
+    )
+});
 static WAITS: LazyLock<Option<Regex>> = LazyLock::new(|| pattern("(?i)wait|sleep|monitor|poll"));
-static PROGRESS: LazyLock<Option<Regex>> = LazyLock::new(|| pattern(&format!("^{PROGRESS_FILE}$")));
+static PROGRESS: LazyLock<Option<Regex>> = LazyLock::new(|| pattern(&format!("^{PROGRESS_NAME}$")));
+static PATCHED: LazyLock<Option<Regex>> =
+    LazyLock::new(|| pattern(r"(?m)^\*\*\* (?:Add|Update) File: (.+?)\s*$"));
 static WRITES_PROGRESS: LazyLock<Option<Regex>> = LazyLock::new(|| {
     pattern(&format!(
-        r#"(?:>\s*|\btee\s+(?:-\w+\s+)*|\b(?:mv|cp)\s+\S+\s+)['"]?({PROGRESS_FILE})"#
+        r#"(?:>\s*|\btee\s+(?:-\w+\s+)*|\b(?:mv|cp)\s+\S+\s+)['"]?({PROGRESS_FOLDERS}{PROGRESS_NAME})"#
     ))
 });
 
@@ -201,7 +216,20 @@ pub fn shell(command: &str) -> (Kind, String) {
 
 /// Whether a command commits, and whether it pushes.
 pub fn ships(command: &str) -> (bool, bool) {
-    (is_match(&COMMIT, command), is_match(&PUSH, command))
+    let is_real = !is_match(&TRIAL, command);
+    (
+        is_real && is_match(&COMMIT, command),
+        is_real && is_match(&PUSH, command),
+    )
+}
+
+/// The files that a patch in Codex's form adds or changes.
+fn patched(patch: &str) -> impl Iterator<Item = &str> {
+    let found = PATCHED.as_ref().map(|pattern| pattern.captures_iter(patch));
+    found
+        .into_iter()
+        .flatten()
+        .filter_map(|found| Some(found.get(1)?.as_str()))
 }
 
 /// Verbs that agents begin the description of a call with. Those of the second list double their last letter.
@@ -259,7 +287,7 @@ fn doing(said: &str) -> String {
 /// What a commit says it does: the first line of its message, without the kind of change before it.
 pub fn subject(command: &str) -> Option<String> {
     let found = SUBJECT.as_ref()?.captures(command)?;
-    let line = found.get(1).or_else(|| found.get(2))?.as_str().trim();
+    let line = found.iter().skip(1).flatten().next()?.as_str().trim();
     let line = match line.split_once(": ") {
         Some((kind, rest)) if kind.len() < 40 && !kind.contains(' ') => rest,
         _ => line,
@@ -272,7 +300,11 @@ pub fn subject(command: &str) -> Option<String> {
 /// The kind of work of any tool call, and one line on it.
 pub fn describe(name: &str, given: &Value) -> (Kind, String) {
     let said = text(given, &["description"]);
-    let path = text(given, &["file_path", "notebook_path", "path"]);
+    let path = if name == "apply_patch" {
+        patched(text(given, &["patch"])).next().unwrap_or_default()
+    } else {
+        text(given, &["file_path", "notebook_path", "path"])
+    };
     let file = Path::new(path)
         .file_name()
         .map(|name| name.to_string_lossy())
@@ -333,6 +365,8 @@ pub fn describe(name: &str, given: &Value) -> (Kind, String) {
             if is_match(&WAITS, last) {
                 return (Kind::Wait, "Waiting for a run to finish".to_owned());
             }
+            // What other tools call a description may be the text of a ticket or a letter.
+            let said = text(given, &["toolSummary"]);
             (
                 Kind::Read,
                 or(&doing(said), &format!("Using {}", last.replace('_', " "))),
@@ -343,13 +377,24 @@ pub fn describe(name: &str, given: &Value) -> (Kind, String) {
 
 /// The progress file (`quest-NAME.json`, or a checklist in Markdown) that a call writes, if it writes one.
 pub fn progress_file(name: &str, given: &Value, folder: &str, home: &Path) -> Option<PathBuf> {
+    let is_one = |path: &&str| {
+        let name = Path::new(path).file_name().and_then(|name| name.to_str());
+        name.is_some_and(|name| is_match(&PROGRESS, name))
+    };
     let found = if matches!(name, "Write" | "Edit") {
-        let path = text(given, &["file_path"]);
-        is_match(&PROGRESS, path).then(|| path.to_owned())?
+        Some(text(given, &["file_path"]))
+            .filter(is_one)
+            .map(str::to_owned)?
+    } else if name == "apply_patch" {
+        let files = patched(text(given, &["patch"]));
+        files.filter(is_one).last().map(str::to_owned)?
     } else {
         let command = command(name, given)?;
-        let last = WRITES_PROGRESS.as_ref()?.captures_iter(&command).last()?;
-        last.get(1)?.as_str().to_owned()
+        let written = WRITES_PROGRESS.as_ref()?.captures_iter(&command).last();
+        let written = written.and_then(|found| Some(found.get(1)?.as_str()));
+        written
+            .or_else(|| patched(&command).filter(is_one).last())
+            .map(str::to_owned)?
     };
     Some(resolve(&found, folder, home))
 }
@@ -368,6 +413,11 @@ pub fn desk(given: &Value, session: &str) -> Option<PathBuf> {
     let end = format!("/{session}/scratchpad");
     given.as_object()?.values().find_map(|value| {
         let text = value.as_str()?;
+        let text = if cfg!(windows) {
+            text.replace('\\', "/")
+        } else {
+            text.to_owned()
+        };
         let place = text.find(&end)?;
         let start = text
             .get(..place)?
@@ -398,6 +448,7 @@ pub fn from_antigravity(call: &Value) -> (String, Value) {
     let given = serde_json::json!({
         "command": plain("CommandLine"),
         "description": plain("toolSummary"),
+        "toolSummary": plain("toolSummary"),
         "file_path": plain("Path").or_else(|| plain("TargetFile")).or_else(|| plain("AbsolutePath")),
         "content": plain("Content"),
         "query": plain("query").or_else(|| plain("Query")),
@@ -444,6 +495,9 @@ mod tests {
             &MOVES,
             &PROGRAM,
             &WAITS,
+            &TRIAL,
+            &SUBJECT,
+            &PATCHED,
             &PROGRESS,
             &WRITES_PROGRESS,
         ] {
@@ -505,6 +559,71 @@ mod tests {
         assert_eq!(words, "Running upload");
         let (_, words) = describe("Bash", &json!({"command": "upload --token hunter3"}));
         assert_eq!(words, "Running upload");
+        for (command, words) in [
+            (
+                "DB_PASSWORD='correct horse battery' ./migrate",
+                "Running migrate",
+            ),
+            (
+                "DB_PASSWORD=\"correct horse battery\" ./migrate",
+                "Running migrate",
+            ),
+            ("P='a; hunter x' && ./migrate", "Running migrate"),
+            ("P='a; hunter x' ./migrate", "Running migrate"),
+            ("KEY=$(pass show hunter two) ./migrate", "Running a command"),
+            (
+                "KEY=\"$(pass show hunter two)\" ./migrate",
+                "Running a command",
+            ),
+            ("KEY='it'\\''s hunter two' ./migrate", "Running a command"),
+            ("cd '/a; hunter b' && ./migrate", "Running migrate"),
+        ] {
+            assert_eq!(shell(command).1, words, "{command}");
+        }
+    }
+
+    #[test]
+    fn only_a_commit_tells_its_subject() {
+        for command in [
+            "git commit && cat > .env <<EOF\nAPI_KEY=hunter2\nEOF",
+            "git commit --amend; login -m 'hunter2'",
+            "git log --grep commit -m 'hunter2'",
+        ] {
+            assert_eq!(subject(command), None, "{command}");
+        }
+        let command = "git commit -m \"fix: x\" && cat > .env <<EOF\nAPI_KEY=hunter2\nEOF";
+        assert_eq!(subject(command).as_deref(), Some("X"));
+    }
+
+    #[test]
+    fn only_git_itself_commits_and_pushes() {
+        for (command, commits, pushes) in [
+            ("git commit -m x", true, false),
+            (
+                "git -C '/a b' -c user.name=x commit && git push",
+                true,
+                true,
+            ),
+            ("git --no-pager push", false, true),
+            ("git stash push -m wip", false, false),
+            ("git log --grep commit", false, false),
+            ("git commit-tree abc", false, false),
+            ("git push --dry-run", false, false),
+        ] {
+            assert_eq!(ships(command), (commits, pushes), "{command}");
+        }
+        assert_eq!(shell("git stash push -m wip").1, "Running git");
+    }
+
+    #[test]
+    fn other_tools_descriptions_are_not_told() {
+        let given = json!({"title": "x", "description": "Mrs. Example wrote that"});
+        assert_eq!(
+            describe("mcp__tracker__create_issue", &given).1,
+            "Using create issue"
+        );
+        let given = json!({"toolSummary": "Look at the list"});
+        assert_eq!(describe("list_things", &given).1, "Looking at the list");
     }
 
     #[test]
@@ -576,5 +695,21 @@ mod tests {
             Some(PathBuf::from("/tmp/quest-b.json"))
         );
         assert_eq!(progress_file("Read", &write, "", home), None);
+        let spaced = json!({"file_path": "/code/my notes/checklist.md"});
+        assert_eq!(
+            progress_file("Write", &spaced, "", home),
+            Some(PathBuf::from("/code/my notes/checklist.md"))
+        );
+        let patch = "*** Begin Patch\n*** Update File: src/a.rs\n+x\n*** Add File: my notes/todo.md\n+- [ ] a\n*** End Patch";
+        let made = Some(PathBuf::from("/work/app/my notes/todo.md"));
+        assert_eq!(
+            progress_file("apply_patch", &json!({"patch": patch}), "/work/app", home),
+            made
+        );
+        assert_eq!(bash(&format!("apply_patch <<'E'\n{patch}\nE")), made);
+        assert_eq!(
+            describe("apply_patch", &json!({"patch": patch})).1,
+            "Editing a.rs"
+        );
     }
 }

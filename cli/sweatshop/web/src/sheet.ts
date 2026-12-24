@@ -1,10 +1,10 @@
 // The whole plan of one clanker: what it is, how far it is, and every step that it told, in order.
-import { element, faceOf, track } from "./bits.js";
+import { element, faceOf, settle, track } from "./bits.js";
 import { ICONS } from "./icons.js";
 import { COLOURS, effortOf, modelOf } from "./model.js";
 import { type Agent, ago, isResting, type State } from "./state.js";
 import { capital, span, timeLeft } from "./topbar.js";
-import { calledOf, find, sentenceOf } from "./words.js";
+import { calledOf, find, put, sentenceOf } from "./words.js";
 
 const TICK =
   '<svg class="tick" viewBox="0 0 24 24" role="img" aria-label="Done"><path d="M5 12.5l4.6 4.6L19 7.5"/></svg>';
@@ -12,11 +12,42 @@ const TICK =
 const more = (count: number, word: string): HTMLElement[] =>
   count > 0 ? [element("li", "more", `${count} ${word} ${count === 1 ? "step" : "steps"}`)] : [];
 
+/** Writes markup of this page's own making, when it is another than before. */
+function fill(one: HTMLElement, inner: string): void {
+  if (one.dataset["was"] !== inner) {
+    one.dataset["was"] = inner;
+    one.innerHTML = inner;
+  }
+}
+
 export class Sheet {
   readonly #sheet = find("plan");
+  /** Its parts stay in place and only what is in them changes, so that nobody loses the focus or a selection. */
+  readonly #face = element("div", "");
+  readonly #name = element("h2", "");
+  readonly #facts = element("div", "facts");
+  readonly #job = element("p", "job");
+  readonly #asks = element("p", "asks");
+  readonly #count = element("p", "how");
+  readonly #bar = element("div", "");
+  readonly #steps = element("ol", "steps");
   #id = "";
   #key = "";
   #write: () => void = () => undefined;
+
+  constructor() {
+    this.#name.id = "planned";
+    const close = element("button", "close");
+    close.setAttribute("type", "button");
+    close.setAttribute("aria-label", "Close");
+    close.setAttribute("autofocus", "");
+    close.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>';
+    close.addEventListener("click", () => this.close());
+    this.#face.style.display = "contents";
+    const head = element("header", "", this.#face, this.#name, close, this.#facts);
+    this.#sheet.append(head, this.#job, this.#asks, this.#count, this.#bar, this.#steps);
+  }
 
   open(id: string): void {
     this.#id = id;
@@ -51,19 +82,31 @@ export class Sheet {
       ? `Resting for ${ago(state.time - agent.since)}`
       : sentenceOf(agent, kind, state);
     const time = quest && quest.done < quest.of ? timeLeft([{ ...agent, quest }]) : null;
-    const key = JSON.stringify([agent.name, agent.model, agent.effort, job, quest, live, pace]);
+    const key = JSON.stringify([
+      agent.name,
+      agent.model,
+      agent.effort,
+      job,
+      quest,
+      kind,
+      live,
+      pace,
+    ]);
     if (key === this.#key) {
       return;
     }
     this.#key = key;
-    const head = element("header", "");
-    head.innerHTML = faceOf(suit, isResting(kind));
+    fill(this.#face, faceOf(suit, isResting(kind)));
     const crew = agents.filter((one) => one.project === project);
-    head.append(element("h2", "", calledOf(agent, true, crew)), this.#facts(agent, state, machine));
-    const steps = element("ol", "steps");
+    put(this.#name, calledOf(agent, true, crew));
+    this.#tellFacts(agent, state, machine);
+    put(this.#job, /through its list$/u.test(job) ? "" : job);
+    const isAsking = kind === "ask";
+    put(this.#asks, isAsking ? live : "");
+    const steps: HTMLElement[] = [];
     if (quest) {
       const isOn = quest.now !== "" && quest.done < quest.of;
-      steps.append(
+      steps.push(
         ...more(quest.done - quest.did.length, "earlier"),
         ...quest.did.map((text) => {
           const step = element("li", "did");
@@ -72,46 +115,47 @@ export class Sheet {
           return step;
         }),
         ...(isOn
-          ? [element("li", "on", element("b", "", quest.now), element("small", "", live))]
+          ? [
+              element(
+                "li",
+                "on",
+                element("b", "", quest.now),
+                ...(isAsking ? [] : [element("small", "", live)]),
+              ),
+            ]
           : []),
         ...quest.next.map((text) => element("li", "", text)),
         ...more(quest.of - quest.done - (isOn ? 1 : 0) - quest.next.length, "more"),
       );
-    } else {
-      steps.append(element("li", "on", element("b", "", live)));
+    } else if (!isAsking) {
+      steps.push(element("li", "on", element("b", "", live)));
     }
-    const count = element(
-      "p",
-      "how",
-      element("b", "", `${quest?.done ?? 0} of ${quest?.of ?? "?"}`),
+    const left = quest
+      ? quest.done === quest.of
+        ? "All done"
+        : time
+          ? `${capital(span(time.low, time.high))} left`
+          : ""
+      : "It has not told its plan yet";
+    const told = element("b", "", `${quest?.done ?? 0} of ${quest?.of ?? "?"}`);
+    fill(this.#count, told.outerHTML + element("span", "", left).outerHTML);
+    this.#bar.replaceChildren(track(quest)); // markup may not carry its own style here
+    settle(
+      this.#steps,
+      steps.map((step, i) => {
+        const old = this.#steps.children[i] as HTMLElement | undefined;
+        return old?.outerHTML === step.outerHTML ? old : step;
+      }),
     );
-    count.append(
-      quest
-        ? quest.done === quest.of
-          ? "All done"
-          : time
-            ? `${capital(span(time.low, time.high))} left`
-            : ""
-        : "It has not told its plan yet",
-    );
-    const from = this.#sheet.querySelector(".steps")?.scrollTop ?? 0;
-    this.#sheet.replaceChildren(
-      head,
-      ...(job && !/through its list$/u.test(job) ? [element("p", "job", job)] : []),
-      count,
-      track(quest),
-      steps,
-    );
-    steps.scrollTop = from;
   }
 
-  #facts({ model, effort, project }: Agent, state: State, machine: string): HTMLElement {
-    const facts = element("div", "facts");
+  #tellFacts({ model, effort, project }: Agent, state: State, machine: string): void {
+    const facts = element("div", "");
     const on = element("p", "");
     const told = modelOf(model);
     if (told) {
       if (told.maker !== "other") {
-        facts.style.setProperty("--maker", COLOURS[told.maker]);
+        this.#facts.style.setProperty("--maker", COLOURS[told.maker]);
         on.innerHTML = `<svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[told.maker]}"/></svg>`;
       }
       on.append(element("span", "", `${told.brand} ${told.name} ${effortOf(effort)}`.trim()));
@@ -119,6 +163,6 @@ export class Sheet {
     }
     const place = machine === "here" ? "" : (state.now.machines[machine]?.label ?? "");
     facts.append(element("p", "", place ? `${project} on ${place}` : project));
-    return facts;
+    fill(this.#facts, facts.innerHTML);
   }
 }

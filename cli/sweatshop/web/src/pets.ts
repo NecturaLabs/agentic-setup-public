@@ -63,6 +63,10 @@ class Stroller {
       this.row = max(0, grounds.length - 1);
       this.#next = null;
     }
+    if (this.#next !== null && this.#next >= grounds.length) {
+      this.#next = null; // the floor it was on its way to is gone
+      this.#rest("sit", 1);
+    }
     const ground = grounds[this.row];
     if (!ground) {
       return;

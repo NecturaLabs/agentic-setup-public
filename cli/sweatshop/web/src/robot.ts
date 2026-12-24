@@ -441,6 +441,16 @@ export function joint(
   return parent ? out.multiplyMatrices(parent, own) : out.copy(own);
 }
 
+/** Somebody whose motion others share, and where it stands. */
+export interface Mirrored {
+  robot: Robot;
+  flock: Flock;
+  figure: number;
+  x: number;
+}
+
+type Springs = ReturnType<typeof springs>;
+
 export class Robot {
   /** Told of a blow, for what flies off then. */
   onHit: () => void = () => undefined;
@@ -481,6 +491,10 @@ export class Robot {
   /** The furthest a palm turns in one picture. */
   #twist = 9;
   readonly #springs = springs();
+  /** Whom it moves with, where it was before that, and how much of that is still seen. */
+  #guide: Mirrored | null = null;
+  #was: Float32Array | null = null;
+  #drift = 0;
 
   /** `seed` decides what sets it apart: the shape of its head, its antenna, its rhythm. */
   constructor(suitIndex: number, seed: number) {
@@ -494,6 +508,9 @@ export class Robot {
    * for a picture that does not move.
    */
   update(seconds: number, now: Act, flock: Flock, figure: number, isSharp = false): void {
+    if (this.#guide) {
+      this.#leaveGuide();
+    }
     const aim = stance();
     this.#presence = now.presence ?? 1;
     this.#time += seconds;
@@ -522,10 +539,78 @@ export class Robot {
     this.#look(aim, t, seconds, flock, figure, isSharp);
   }
 
+  /**
+   * Moves just as `guide` does, who does the same elsewhere, which costs next to nothing. What sets it apart stays its
+   * own: its colour, its mark, its head and its blinking. It drifts into that motion, and goes on by itself from there.
+   */
+  mirror(seconds: number, x: number, guide: Mirrored, flock: Flock, figure: number): void {
+    const { robot } = guide;
+    if (this.#guide?.robot !== robot) {
+      this.#guide = guide;
+      this.#was = flock.keep(figure);
+      this.#drift = 1;
+    }
+    this.#guide.x = guide.x;
+    this.#time += seconds;
+    this.#lastX = x;
+    const by = x - guide.x;
+    flock.copy(figure, guide.flock, guide.figure, by, 0);
+    const [body, head, part] = [
+      this.#body.copy(robot.#body),
+      this.#head.copy(robot.#head),
+      this.#part,
+    ];
+    for (const { elements } of [body, head]) {
+      elements[12] = (elements[12] as number) + by;
+    }
+    this.#wearOwn(flock, figure, body, head, part);
+    this.#drift = max(0, this.#drift - seconds / 0.45);
+    if (this.#drift > 0 && this.#was) {
+      flock.mix(figure, this.#was, this.#drift * this.#drift * (3 - 2 * this.#drift));
+    } else {
+      this.#was = null;
+    }
+    // Its eyes look as those of its guide do, but they shut when it wants.
+    const e = robot.#springs.eyes;
+    this.#tint.copy(robot.#tint);
+    this.#dim += (this.lit - this.#dim) * (1 - exp(-seconds * 3));
+    const isShut = e.p(4) < 0.5 && this.#isBlinking(this.#time + this.#phase);
+    flock.note(figure, 0, this.suit.r, this.suit.g, this.suit.b, this.#dim);
+    flock.note(figure, 1, max(0.3, e.p(0)), isShut ? 0.2 : max(0.4, e.p(1)), e.p(2), e.p(3));
+    flock.note(figure, 2, clamp(e.p(4)), e.p(5), e.p(6), max(0, e.p(7)));
+    flock.note(figure, 3, clamp(e.p(8)), 0, 0, 0);
+    flock.note(figure, 4, this.#tint.r, this.#tint.g, this.#tint.b, 1);
+  }
+
+  /** Goes on by itself from where its guide has brought it. */
+  #leaveGuide(): void {
+    const { robot } = this.#guide as Mirrored;
+    this.#guide = null;
+    this.#was = null;
+    for (const [name, spring] of Object.entries(this.#springs)) {
+      if (name !== "crown") {
+        spring.adopt(robot.#springs[name as keyof Springs]);
+      }
+    }
+    for (const i of [0, 1] as const) {
+      this.#palms[i].copy(robot.#palms[i]);
+      this.#elbows[i].copy(robot.#elbows[i]);
+      this.#rests[i].copy(robot.#rests[i]);
+      this.#sleeves[i].copy(robot.#sleeves[i]);
+      this.#nudges[i].copy(robot.#nudges[i]);
+      this.#grasps[i] = robot.#grasps[i];
+    }
+    this.#held = { ...robot.#held };
+  }
+
+  #isBlinking(t: number): boolean {
+    return t % (2.6 + (this.#seed % 5) * 0.7) < 0.13;
+  }
+
   #move(seconds: number, x: number, aim: Aim, t: number, isSharp: boolean): void {
     const { eyes } = aim;
     const all = this.#springs;
-    const isBlinking = eyes.joy < 0.5 && eyes.h > 1 && t % (2.6 + (this.#seed % 5) * 0.7) < 0.13;
+    const isBlinking = eyes.joy < 0.5 && eyes.h > 1 && this.#isBlinking(t);
     // The nearest way round, so that a turn that is broken off never spins back.
     const spin = aim.spin + Math.round((all.spin.p(0) - aim.spin) / (PI * 2)) * PI * 2;
     const goals: Record<keyof typeof all, readonly number[]> = {
@@ -623,9 +708,34 @@ export class Robot {
     const wide = 1 + squash * 0.6;
     const tall = max(0.001, (this.model?.size ?? 1) * this.#presence);
     joint(root, null, [x, 0, z], [0, s.turn.p(0) + s.spin.p(0), 0], [tall, tall, tall]);
-    const maker = this.model?.maker ?? "other";
     joint(body, root, [sway * -12, high, 0], [lean, twist, sway], [wide, 1 - squash, wide]);
     set("body", body);
+    joint(
+      head,
+      body,
+      [0, 11.6, 0],
+      [s.head.p(0), s.head.p(1), s.head.p(2)],
+      [1 + squash * 0.35, 1 - squash * 0.5, 1 + squash * 0.35],
+    );
+    this.#wearOwn(flock, figure, body, head, part);
+    this.#legs(aim, sway, high, hop, set);
+    const style = HEADS[this.model?.maker ?? "other"] ?? 2;
+    this.#things.gather(body, head, this.#feet, style, now, tall);
+    const { both } = aim.hold;
+    if (both) {
+      const grip = this.#held.both === both ? clamp(s.grip.p(0), 0.02, 1) : 0.02;
+      this.#things.hold(this.#bothAt(both === "book", grip), both === "book", tall * grip);
+    }
+    this.#arm(0, s.left, s.rolls.p(0), s.rolls.p(2), aim.hold.left, set);
+    this.#arm(1, s.right, s.rolls.p(1), s.rolls.p(3), aim.hold.right, set);
+    this.#hold(aim, flock, figure);
+  }
+
+  /** What sets it apart: the mark on its chest, its head, and what stands on that. */
+  #wearOwn(flock: Flock, figure: number, body: Matrix4, head: Matrix4, part: Matrix4): void {
+    const s = this.#springs;
+    const set = (bone: BoneName, matrix: Matrix4) => flock.bone(figure, BONE[bone], matrix);
+    const maker = this.model?.maker ?? "other";
     set("chest", joint(part, body, [0, 5.6, 0]));
     for (const one of MAKERS) {
       if (one === maker) {
@@ -634,13 +744,6 @@ export class Robot {
         flock.hide(figure, BONE[one]);
       }
     }
-    joint(
-      head,
-      body,
-      [0, 11.6, 0],
-      [s.head.p(0), s.head.p(1), s.head.p(2)],
-      [1 + squash * 0.35, 1 - squash * 0.5, 1 + squash * 0.35],
-    );
     const style = HEADS[maker] ?? 2;
     for (const i of [0, 1, 2]) {
       if (i === style) {
@@ -668,17 +771,6 @@ export class Robot {
         [crown, crown, crown],
       ),
     );
-
-    this.#legs(aim, sway, high, hop, set);
-    this.#things.gather(body, head, this.#feet, style, now, tall);
-    const { both } = aim.hold;
-    if (both) {
-      const grip = this.#held.both === both ? clamp(s.grip.p(0), 0.02, 1) : 0.02;
-      this.#things.hold(this.#bothAt(both === "book", grip), both === "book", tall * grip);
-    }
-    this.#arm(0, s.left, s.rolls.p(0), s.rolls.p(2), aim.hold.left, set);
-    this.#arm(1, s.right, s.rolls.p(1), s.rolls.p(3), aim.hold.right, set);
-    this.#hold(aim, flock, figure);
   }
 
   /** A hand goes where the pose wants it, as near as its arm, its body, the table and what it holds allow. */
@@ -1149,11 +1241,9 @@ class Thing {
     const { half, round } = this.#box;
     const room = (r * this.thick) / this.#scale;
     local.copy(point).applyMatrix4(this.#back);
-    const [x, y, z] = [
-      abs(local.x) - half[0] + round,
-      abs(local.y) - half[1] + round,
-      abs(local.z) - half[2] + round,
-    ];
+    const x = abs(local.x) - half[0] + round;
+    const y = abs(local.y) - half[1] + round;
+    const z = abs(local.z) - half[2] + round;
     const most = max(x, y, z);
     if (most > round + room) {
       return;

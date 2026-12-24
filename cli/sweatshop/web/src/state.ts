@@ -76,12 +76,15 @@ export interface Snapshot {
 export type Seen = Kind | "lost";
 
 const SILENT = 12; // seconds without the server before the page says so
+const MEETING = 20; // seconds that a computer has for its first word
 
 /** The newest word of the server, and what follows from it. */
 export class State {
   now: Snapshot;
   isCut = false;
   #arrived = performance.now();
+  readonly #opened = performance.now();
+  #missed = "";
 
   constructor(first: Snapshot) {
     this.now = first;
@@ -102,7 +105,20 @@ export class State {
   watch(): boolean {
     const wasCut = this.isCut;
     this.isCut = this.silence > SILENT;
-    return this.isCut || wasCut;
+    const missed = this.unmet.join("|");
+    const isNews = missed !== this.#missed;
+    this.#missed = missed;
+    return this.isCut || wasCut || isNews;
+  }
+
+  /** The other computers, by name and label, that had time enough for a first word and never gave one. */
+  get unmet(): [name: string, label: string][] {
+    if (performance.now() - this.#opened < MEETING * 1000) {
+      return [];
+    }
+    return Object.entries(this.now.machines)
+      .filter(([name, { met }]) => name !== "here" && !met)
+      .map(([name, { label }]) => [name, label]);
   }
 
   /** The server's time by this moment. */
@@ -126,6 +142,9 @@ const RESTING: ReadonlySet<Seen> = new Set<Seen>(["rest", "done", "quiet", "lost
 export const isResting = (kind: Seen): boolean => RESTING.has(kind);
 
 export function ago(seconds: number): string {
+  if (seconds < 45) {
+    return "a few seconds";
+  }
   if (seconds < 90) {
     return "a minute";
   }

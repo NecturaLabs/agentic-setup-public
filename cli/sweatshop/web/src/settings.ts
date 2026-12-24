@@ -2,6 +2,8 @@
 export interface Settings {
   motion: "auto" | "full" | "calm" | "off";
   detail: "auto" | "high" | "medium" | "low";
+  /** The most pictures a second. */
+  rate: "15" | "30" | "60" | "all";
   words: "small" | "normal" | "large";
   sky: "auto" | "day" | "night";
   emotes: boolean;
@@ -12,6 +14,7 @@ export interface Settings {
 const DEFAULTS: Settings = {
   motion: "auto",
   detail: "auto",
+  rate: "30",
   words: "normal",
   sky: "auto",
   emotes: true,
@@ -19,7 +22,7 @@ const DEFAULTS: Settings = {
   resting: true,
 };
 
-const KEY = "workshop"; // what earlier versions called it, so that nobody loses their choices
+const KEY = "sweatshop";
 
 export const ZOOM = { small: 0.86, normal: 1, large: 1.2 } as const;
 
@@ -62,7 +65,11 @@ export function openSettings(changed: () => void): void {
     const field = target as HTMLInputElement;
     const name = field.name as keyof Settings;
     Object.assign(settings, { [name]: field.type === "checkbox" ? field.checked : field.value });
-    localStorage.setItem(KEY, JSON.stringify(settings));
+    try {
+      localStorage.setItem(KEY, JSON.stringify(settings));
+    } catch {
+      // A browser that keeps nothing: the choice holds until the page is closed.
+    }
     changed();
   });
   form.addEventListener("submit", (event) => event.preventDefault());
