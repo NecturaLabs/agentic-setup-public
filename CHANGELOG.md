@@ -3,7 +3,11 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 6.3.0 — 2026-12-24
+
+### Added
+
+- `remote-worker`: moving builds, test suites or a whole agent task to another machine of yours, only with your yes each time, and checking the result here. It also sets such a machine up, with an unprivileged, capped account.
 
 ### Fixed
 
