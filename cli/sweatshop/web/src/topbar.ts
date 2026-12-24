@@ -127,7 +127,7 @@ export class TopBar {
         .filter((part) => part && !/^board(?:=|$)/u.test(part));
       const query = hasBoard() ? asked : [...asked, "board"];
       history.pushState(null, "", query.length > 0 ? `?${query.join("&")}` : location.pathname);
-      this.#changed(false);
+      this.#changed(true);
     });
   }
 

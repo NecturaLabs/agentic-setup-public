@@ -23,7 +23,7 @@ body { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); heigh
 .opening body { visibility: hidden; } /* nothing shows until the first picture is whole */
 /* The page before this one stays in sight until then, where the browser can do that. */
 @view-transition { navigation: auto; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 140ms; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
 .opening::view-transition-old(root) { animation: hold 5s; }
 .opening::view-transition-new(root) { animation: none; opacity: 0; }
 @keyframes hold { from, to { opacity: 1; } }
@@ -137,7 +137,7 @@ main { position: relative; overflow: hidden; }
 .flat #signs h3 { padding: 0.2em 0.7em 0.3em; border-radius: 0.4em; background: var(--room); }
 #crew { padding: 0; list-style: none; font-size: var(--f); }
 #crew li { position: absolute; top: 0; left: 0; width: var(--w); height: 0; transition: opacity 200ms, transform 320ms cubic-bezier(0.2, 0.9, 0.3, 1); }
-.opening #crew li { transition: none; }
+:is(.opening, .cut) #crew li { transition: none; }
 #crew li > * { cursor: pointer; }
 #crew li.leaves { opacity: 0; transition: opacity 220ms 420ms; }
 

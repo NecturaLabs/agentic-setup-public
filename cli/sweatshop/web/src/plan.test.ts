@@ -62,3 +62,18 @@ test("a few robots share their floors evenly", () => {
     expect(new Set(each).size, `${count} robots`).toBe(1);
   }
 });
+
+test("the floors stay while they do nearly as well, and change where they do not", () => {
+  const floors = (count: number, now: number) =>
+    plan(crew(count, 2), 1164, 595, 1, 20, now).rows.length;
+  let changes = 0;
+  let now = floors(1, 0);
+  for (let count = 2; count <= 25; count++) {
+    const next = floors(count, now);
+    changes += Number(next !== now);
+    now = next;
+    // One who leaves and one who comes again change nothing.
+    expect(floors(count, floors(count - 1, now)), `${count} robots`).toBe(now);
+  }
+  expect(changes).toBeGreaterThan(0);
+});

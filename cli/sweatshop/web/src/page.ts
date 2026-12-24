@@ -3,7 +3,7 @@ import { Actor } from "./actor.js";
 import { keep, recall } from "./bits.js";
 import { Board } from "./board.js";
 import { modelOf } from "./model.js";
-import { MOST, type Paging, paging, roomFor } from "./pages.js";
+import { keepPlaces, MOST, type Paging, paging, roomFor } from "./pages.js";
 import { type Cell, PRESENTER, plan, type Room, SIGN, type View } from "./plan.js";
 import { Presenter } from "./presenter.js";
 import { EARLY, nextDue } from "./rate.js";
@@ -31,7 +31,7 @@ const theatre = new Theatre(state);
 const cards = new Map<string, Card>();
 const topBar = new TopBar(
   state,
-  (isAnew) => refresh(isAnew, isAnew),
+  (isAnew) => (isAnew ? dissolve(true) : refresh()),
   () => answer(),
 );
 const sheet = new Sheet();
@@ -79,12 +79,17 @@ function shown(page: readonly Agent[]): Agent[] {
     return [...page];
   }
   const here = new Set(state.now.agents.map(({ id }) => id));
-  const leaving = [...theatre.actors.values()]
-    .map(({ agent }) => agent)
-    .filter((agent) => !here.has(agent.id) && isChosen(agent))
-    .slice(0, Math.max(0, MOST - page.length)); // of a whole crew that ends at once, some go without a farewell
-  return byProject([...page, ...leaving]);
+  const before = [...theatre.actors.values()].map(({ agent }) => agent);
+  const gone = before.filter((agent) => !here.has(agent.id) && isChosen(agent));
+  // Of a whole crew that ends at once, some go without a farewell.
+  return keepPlaces(page, cardsInOrder(), gone.slice(0, Math.max(0, MOST - page.length)));
 }
+
+/** Who has a card, from the first to the last. */
+const cardsInOrder = (): string[] => {
+  const ids = new Map<Element, string>([...cards].map(([id, { element }]) => [element, id]));
+  return [...find("crew").children].flatMap((item) => ids.get(item) ?? []);
+};
 
 let answered = "";
 /** Shows who needs somebody, on whatever page, and what it asks; the next one each time. */
@@ -150,6 +155,42 @@ function signOf({ project, w }: Room, { u, f }: View): { size: number; wide: num
 
 const shapeOf = (one: View): string => JSON.stringify([{ ...one, cells: 0 }, [...one.cells]]);
 
+/** Another layout is on its way, and whether everybody stands there at once. */
+let pending: { isAnew: boolean } | null = null;
+let isDissolving = false;
+
+/** Goes softly over to a picture that is laid out otherwise, where things could only jump. */
+function dissolve(isAnew: boolean): void {
+  if (pending) {
+    pending.isAnew ||= isAnew;
+    return;
+  }
+  if (isStill() || document.hidden || !stage || !("startViewTransition" in document)) {
+    isDissolving = true;
+    refresh(isAnew, isAnew);
+    isDissolving = false;
+    return;
+  }
+  pending = { isAnew };
+  const { ready } = document.startViewTransition(() => {
+    const isAll = pending?.isAnew ?? false;
+    pending = null;
+    isDissolving = true;
+    document.body.classList.add("cut");
+    try {
+      refresh(isAll, isAll);
+    } finally {
+      isDissolving = false;
+    }
+    requestAnimationFrame(() => document.body.classList.remove("cut"));
+  });
+  ready.catch(() => undefined); // one that is broken off by the next changes the page all the same
+}
+
+/** Whether the picture shows another size or other floors, so that nobody could slide to a new place. */
+const isCut = (from: View, to: View): boolean =>
+  from.rows.length !== to.rows.length || Math.abs(from.u / to.u - 1) > 0.01;
+
 /** Takes in the newest state: who came, who left, who moved, and all the words. */
 function refresh(isFirst = false, isAnew = false): void {
   const pages = pagingNow();
@@ -172,7 +213,18 @@ function refresh(isFirst = false, isAnew = false): void {
     refresh(true, true);
     return;
   }
-  const next = plan(agents, innerWidth, main.clientHeight, ZOOM[settings.words], widestJob(agents));
+  const next = plan(
+    agents,
+    innerWidth,
+    main.clientHeight,
+    ZOOM[settings.words],
+    widestJob(agents),
+    isFirst ? 0 : before?.rows.length,
+  );
+  if (before && !isDissolving && !isFirst && !isAnew && (pending || isCut(before, next))) {
+    dissolve(false);
+    return;
+  }
   const isNew =
     !before || shapeOf(before) !== shapeOf(next) || (stage && theatre.isDay !== isDaytime());
   view = next;
@@ -313,9 +365,9 @@ function move(actor: Actor, cell: Cell, before: View | null): void {
   const old = actor.cell;
   const { kind } = actor;
   actor.cell = cell;
-  if (isStill() || old.row !== cell.row) {
+  if (isStill() || isDissolving || old.row !== cell.row) {
     actor.settle(kind, theatre.clock);
-    if (old.row !== cell.row && !isStill()) {
+    if (old.row !== cell.row && !isStill() && !isDissolving) {
       theatre.landed.add(actor);
     }
   } else if (before && view && (old.axis !== cell.axis || before.wide !== view.wide)) {

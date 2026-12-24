@@ -120,13 +120,20 @@ interface Choice {
 const projectsOf = (agents: readonly Agent[]): number =>
   new Set(agents.map((agent) => agent.project)).size;
 
-/** `zoom` makes the words larger or smaller, at the cost of the picture; `longest` is the widest job, in ems. */
+/** How much better other floors must be than those that are there, or the rooms would change with everybody who comes and goes. */
+const WORTH = 1.15;
+
+/**
+ * `zoom` makes the words larger or smaller, at the cost of the picture; `longest` is the widest job, in ems; `floors` is
+ * how many there are now.
+ */
 export function plan(
   agents: readonly Agent[],
   width: number,
   height: number,
   zoom: number,
   longest: number,
+  floors = 0,
 ): View {
   const hasManyProjects = projectsOf(agents) > 1;
   const most = Math.min(7, Math.max(1, agents.length));
@@ -136,8 +143,9 @@ export function plan(
     for (let count = 1; count <= most; count++) {
       const rows = agents.length > 0 ? deal(agents, count) : [[]];
       const choice = fitRows(rows, { width, height, zoom: size, longest, hasManyProjects });
-      if (choice && (!best || choice.score > best.score * 1.02)) {
-        best = choice;
+      if (choice) {
+        choice.score *= count === floors ? WORTH : 1;
+        best = !best || choice.score > best.score * 1.02 ? choice : best;
       }
     }
     if (best) {

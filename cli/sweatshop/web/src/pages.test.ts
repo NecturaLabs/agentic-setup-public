@@ -1,6 +1,6 @@
 // Which projects share a page, and which have a button in the bar.
 import { expect, test } from "bun:test";
-import { pagesOf, paging, roomFor } from "./pages.js";
+import { keepPlaces, pagesOf, paging, roomFor } from "./pages.js";
 import type { Agent } from "./state.js";
 
 const ROOM = { robots: 25, projects: 4 };
@@ -76,4 +76,26 @@ test("a page of any size has room for a crew of 25", () => {
   expect(roomFor(800, 500)).toEqual({ robots: 25, projects: 4 });
   expect(roomFor(1164, 595).projects).toBe(6);
   expect(roomFor(2560, 1330)).toEqual({ robots: 40, projects: 10 });
+});
+
+test("whoever leaves keeps its place until it has gone", () => {
+  const all = crews(3, 1, 2);
+  const before = all.map(({ id }) => id);
+  for (const drop of [
+    ["a0"],
+    ["a1"],
+    ["a2"],
+    ["b0"],
+    ["c1"],
+    ["a0", "a1"],
+    ["a1", "b0", "c0"],
+    before,
+  ]) {
+    const page = all.filter(({ id }) => !drop.includes(id));
+    const gone = all.filter(({ id }) => drop.includes(id)).toReversed();
+    expect(keepPlaces(page, before, gone).map(({ id }) => id)).toEqual(before);
+  }
+  // Somebody new comes behind those who were there.
+  const [first, second, third] = crews(3) as [Agent, Agent, Agent];
+  expect(keepPlaces([first, third], ["a0", "a1"], [second])).toEqual([first, second, third]);
 });

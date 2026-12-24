@@ -87,3 +87,23 @@ export function paging(
   }
   return { agents: (isAsked ? pages[at] : own[0]) ?? [], projects, at, pages, isOwn };
 }
+
+/** The same with those who just left, each after whom it stood beside; `before` is who stood there, from left to right. */
+export function keepPlaces(
+  agents: readonly Agent[],
+  before: readonly string[],
+  gone: readonly Agent[],
+): Agent[] {
+  const all = [...agents];
+  for (const one of gone.toSorted((a, b) => before.indexOf(a.id) - before.indexOf(b.id))) {
+    const place = before.indexOf(one.id);
+    const left = all.findLastIndex(
+      ({ id, project }) =>
+        project === one.project && before.includes(id) && before.indexOf(id) < place,
+    );
+    const first = all.findIndex(({ project }) => project === one.project);
+    const next = all.findIndex(({ project }) => project.localeCompare(one.project) > 0);
+    all.splice(left >= 0 ? left + 1 : first >= 0 ? first : next >= 0 ? next : all.length, 0, one);
+  }
+  return all;
+}
