@@ -79,7 +79,10 @@ the name that this tool gives.
 ## Reload plugins (Claude Code)
 
 Use it when the work needs a plugin that was just installed or updated, not routinely: a reload that changes the MCP tools costs the
-prompt cache too. In T3 Code this step fails: tell the user that a new thread has the new version.
+prompt cache too.
+
+In T3 Code this tool cannot do it. Call T3 Code's `t3_thread_send` twice, both with your own `threadId` (`echo $T3CODE_THREAD_ID`) and
+`mode: queue`: first the message `/reload-plugins --force`, then the one to resume with. End the turn, and plan any other step after it.
 
 ## When a plan does not run
 

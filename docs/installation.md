@@ -151,7 +151,8 @@ its model or effort, reload plugins, and send itself a message to carry on. The 
 message that follows lists what was done. Subagents cannot use it, and it refuses in `claude -p` and in programs that run Claude Code
 without its own interface, except T3 Code.
 
-In T3 Code everything works but the reload of the plugins, which Claude Code does not allow there: start a new thread to use a new version.
+In T3 Code a plugin may not reload the plugins, but a message to the thread does: type `/reload-plugins`, or let the agent send it to its own
+thread with T3 Code's `t3_thread_send`, as the tool tells it. The other steps work as everywhere.
 A rename there changes Claude Code's name of the session; the agent changes the thread's title with T3 Code's own `t3_thread_update`.
 T3 Code's model picker keeps showing the thread's own model while a switch holds, and no line says that one does. Choose another model or
 effort in it and the switch ends, at the latest with your next message.

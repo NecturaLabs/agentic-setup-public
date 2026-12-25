@@ -17,6 +17,7 @@ type Host = {
   onCheck?: (world: any) => Promise<unknown>
   messages?: string[] // of a conversation that is resumed
   hangs?: string // a command that never comes back
+  refusesReload?: boolean // as in a session that is driven from elsewhere
   compacts?: string // what /compact prints; nothing by itself
   onCompact?: () => { skip: string } | { deny: string } | undefined
   duringCompact?: () => Promise<unknown>
@@ -91,7 +92,7 @@ async function session($: any, on: any, host: Host = {}) {
     ran.push(`/${e.command} ${e.args}`.trim())
     if (e.command === host.hangs) return new Promise(() => {})
     if (e.command === 'compact') print('compact', host.compacts ?? 'Compacted ')
-    if (host.surfaces?.length === 0 && e.command === 'reload-plugins') return { text: "/reload-plugins isn't available over a remote connection in this session." }
+    if (host.refusesReload && e.command === 'reload-plugins') return { text: "/reload-plugins isn't available over a remote connection in this session." }
     return e.command === 'reload-plugins' ? { text: 'Reloaded: 1 plugin' } : {}
   })
   on('session.compact', async ($: any, e: any) => {
@@ -293,20 +294,37 @@ test('refuses a run without an interface that was started from the shell of T3 C
   expect((await call($, PLAN)).deny).toContain('without an interface')
 })
 
-test('in T3 Code it runs every step but the reload, and says that this one failed', async ($: any, on: any) => {
+test('in T3 Code it runs every step but the reload', async ($: any, on: any) => {
   const world = await session($, on, T3)
   await turn($)
-  const { result } = await call($, PLAN)
-  expect(result).toContain('rename, compact, effort, model, reload_plugins, resume')
+  const { reload_plugins, ...rests } = PLAN
+  const { result } = await call($, rests)
+  expect(result).toContain('rename, compact, effort, model, resume')
   expect(result).toContain('t3_thread_update')
   await end($)
   await rest(world)
   const steps = commands(world)
-  expect(steps.slice(0, 3)).toEqual(['/rename atlas', '/compact keep the plan', '/reload-plugins --force'])
-  expect(steps).toHaveLength(4)
-  for (const line of ['- compact: done', '- effort: now high', '- model: now claude-haiku-5-5', "- reload_plugins failed: /reload-plugins isn't available", 'do step 4']) expect(steps[3]).toContain(line)
+  expect(steps.slice(0, 2)).toEqual(['/rename atlas', '/compact keep the plan'])
+  expect(steps).toHaveLength(3)
+  for (const line of ['- compact: done', '- effort: now high', '- model: now claude-haiku-5-5', 'do step 4']) expect(steps[2]).toContain(line)
   await request($, world)
   expect(world.requests).toEqual(['haiku high'])
+})
+
+test('in T3 Code it plans no reload, says how it is done, and keeps the plan before', async ($: any, on: any) => {
+  const world = await session($, on, T3)
+  await turn($)
+  await call($, { rename: 'atlas' })
+  const { deny } = await call($, PLAN)
+  for (const words of ['t3_thread_send', '/reload-plugins --force', 'T3CODE_THREAD_ID', 'The plan you made before still stands.']) expect(deny).toContain(words)
+  await end($)
+  await rest(world)
+  expect(commands(world)).toEqual(['/rename atlas'])
+})
+
+test('a reload that Claude Code does not allow has failed', async ($: any, on: any) => {
+  const world = await session($, on, { refusesReload: true })
+  expect(await switched($, world, { reload_plugins: true })).toContain("reload_plugins failed: /reload-plugins isn't available")
 })
 
 test('in T3 Code a compaction that Claude Code does not confirm has failed', async ($: any, on: any) => {

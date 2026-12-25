@@ -1,4 +1,4 @@
-import { DESCRIPTION, SCHEMA, dropped, parse, planned, report } from './plan.js'
+import { DESCRIPTION, RELOAD_IN_T3_CODE, SCHEMA, dropped, parse, planned, report } from './plan.js'
 
 // The plan is held by Claude Code, not by this module, so a reloaded copy of the mod finds it. Every
 // change is made against the version read, so of two copies only one can claim a step.
@@ -343,7 +343,8 @@ export function register(on) {
     const isT3 = !isOpen && (await isInT3Code($))
     if (!isOpen && !isT3) return { deny: 'Nothing is planned: this is a run without an interface (claude -p or a program), which can end with this turn.' }
     if (unread) return { deny: 'Nothing is planned: the user has just sent a message that you have not read yet. Read it first, then decide again.' }
-    const { plan, error } = parse(args, await $.env.get('SELF_SWITCH_NEEDS_APPROVAL'))
+    const { plan, error: refusal } = parse(args, await $.env.get('SELF_SWITCH_NEEDS_APPROVAL'))
+    const error = refusal ?? (isT3 && plan.todo.includes('reload_plugins') ? RELOAD_IN_T3_CODE : undefined)
     const { value: old } = await $.state.get(PLAN)
     if (error) return { deny: old ? `${error} The plan you made before still stands.` : error }
     if (old?.doing) return { deny: `Nothing is planned: the ${old.doing} step of the plan before is still running.` }

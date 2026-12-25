@@ -3,6 +3,13 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.6.3 — 2026-12-25
+
+### Fixed
+
+- `session-control` for Claude Code (0.1.3): in T3 Code the agent can reload the plugins too, with a message to its own thread. The tool and
+  the `self-control` skill say how; 6.6.1 said wrongly that it is not possible there.
+
 ## 6.6.2 — 2026-12-25
 
 ### Fixed

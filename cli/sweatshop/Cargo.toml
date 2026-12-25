@@ -1,6 +1,6 @@
 [package]
 name = "agent-sweatshop"
-version = "6.6.2"
+version = "6.6.3"
 edition = "2024"
 rust-version = "1.88"
 description = "A live, local page of the coding agents at work: Claude Code, Codex and Antigravity, here and on other machines over SSH."

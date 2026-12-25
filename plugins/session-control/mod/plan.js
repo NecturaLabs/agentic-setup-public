@@ -27,7 +27,7 @@ export const SCHEMA = {
     compact: { type: 'string', maxLength: MAX_TEXT, description: 'Compact the conversation; the text says what the summary must keep' },
     model: { type: 'string', description: 'opus, sonnet, haiku, fable or a claude-* model id; all but haiku take a [1m] at the end' },
     effort: { type: 'string', enum: EFFORTS },
-    reload_plugins: { type: 'boolean', description: 'Reload the plugins, to use one that was just installed or updated; T3 Code cannot do it' },
+    reload_plugins: { type: 'boolean', description: 'Reload the plugins, to use one that was just installed or updated; in T3 Code the answer says how' },
     resume: { type: 'string', maxLength: MAX_TEXT, description: 'The message you get when the steps are done' },
     user_approved: { type: 'boolean', description: 'True only after the user agreed to this model, where the tool asked for that' },
   },
@@ -75,6 +75,10 @@ export function parse(args, approvalList) {
   }
   return { plan: { rename, compact, model, effort, resume, isReady: false, todo, doing: null, done: [] } }
 }
+
+// In T3 Code only a message to the thread reloads the plugins, and it would cancel a plan as the user's own does.
+export const RELOAD_IN_T3_CODE =
+  'This call plans nothing: in T3 Code the plugins are reloaded with its own tool. Call t3_thread_send twice, with the threadId from $T3CODE_THREAD_ID and mode "queue": first the message "/reload-plugins --force", then the one you want to resume with. End the turn then, and plan the other steps in the turn that follows.'
 
 export function planned(plan, replaced, isInT3Code) {
   const steps = [...plan.todo, ...(plan.resume ? ['resume'] : [])].join(', ')
