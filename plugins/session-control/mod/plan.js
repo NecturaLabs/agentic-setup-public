@@ -27,7 +27,7 @@ export const SCHEMA = {
     compact: { type: 'string', maxLength: MAX_TEXT, description: 'Compact the conversation; the text says what the summary must keep' },
     model: { type: 'string', description: 'opus, sonnet, haiku, fable or a claude-* model id; all but haiku take a [1m] at the end' },
     effort: { type: 'string', enum: EFFORTS },
-    reload_plugins: { type: 'boolean', description: 'Reload the plugins, to use one that was just installed or updated' },
+    reload_plugins: { type: 'boolean', description: 'Reload the plugins, to use one that was just installed or updated; T3 Code cannot do it' },
     resume: { type: 'string', maxLength: MAX_TEXT, description: 'The message you get when the steps are done' },
     user_approved: { type: 'boolean', description: 'True only after the user agreed to this model, where the tool asked for that' },
   },
@@ -76,7 +76,7 @@ export function parse(args, approvalList) {
   return { plan: { rename, compact, model, effort, resume, isReady: false, todo, doing: null, done: [] } }
 }
 
-export function planned(plan, replaced) {
+export function planned(plan, replaced, isInT3Code) {
   const steps = [...plan.todo, ...(plan.resume ? ['resume'] : [])].join(', ')
   const lines = [`Planned for the end of this turn: ${steps}. End the turn now.`]
   if (replaced) lines.unshift('This replaces the plan you made before.')
@@ -84,6 +84,9 @@ export function planned(plan, replaced) {
     lines.push(
       'Without `compact`, the next request reads this whole conversation again without the prompt cache, which is slow and costly when it is long. To avoid that, call again now with `compact` as well.',
     )
+  }
+  if (plan.rename !== undefined && isInT3Code) {
+    lines.push('`rename` names the session in Claude Code only. The title that T3 Code shows is changed with its own tool, t3_thread_update.')
   }
   return lines.join('\n')
 }

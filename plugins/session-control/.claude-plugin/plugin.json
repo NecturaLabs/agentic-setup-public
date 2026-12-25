@@ -1,7 +1,7 @@
 {
   "name": "session-control",
   "description": "Gives the main agent one tool to compact, rename or switch the model or effort of its own session, or reload its plugins, once its turn has ended. A switch holds for the requests of that session alone and changes no settings.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "author": {
     "name": "NecturaLabs",
     "url": "https://github.com/NecturaLabs"

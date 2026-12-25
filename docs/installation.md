@@ -148,7 +148,13 @@ your permissions. It works without the rest of the advanced profile: `/plugin in
 
 It gives the main conversation one tool, `mcp__session-control__after_turn`. With it the agent can compact, rename the session, switch
 its model or effort, reload plugins, and send itself a message to carry on. The steps run when its turn has ended, and the
-message that follows lists what was done. Subagents cannot use it, and it refuses in `claude -p`.
+message that follows lists what was done. Subagents cannot use it, and it refuses in `claude -p` and in programs that run Claude Code
+without its own interface, except T3 Code.
+
+In T3 Code everything works but the reload of the plugins, which Claude Code does not allow there: start a new thread to use a new version.
+A rename there changes Claude Code's name of the session; the agent changes the thread's title with T3 Code's own `t3_thread_update`.
+T3 Code's model picker keeps showing the thread's own model while a switch holds, and no line says that one does. Choose another model or
+effort in it and the switch ends, at the latest with your next message.
 
 - **It works by itself.** Installing the plugin means that the agent may compact and switch its session without you. The advanced settings
   allow the tool. If you install the plugin alone, Claude Code asks you the first time, as for any tool; choose "don't ask again", or

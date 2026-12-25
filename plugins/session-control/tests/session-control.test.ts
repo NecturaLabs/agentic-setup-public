@@ -17,6 +17,7 @@ type Host = {
   onCheck?: (world: any) => Promise<unknown>
   messages?: string[] // of a conversation that is resumed
   hangs?: string // a command that never comes back
+  compacts?: string // what /compact prints; nothing by itself
   onCompact?: () => { skip: string } | { deny: string } | undefined
   duringCompact?: () => Promise<unknown>
   drops?: boolean // refuses messages of plugins
@@ -89,6 +90,8 @@ async function session($: any, on: any, host: Host = {}) {
     }
     ran.push(`/${e.command} ${e.args}`.trim())
     if (e.command === host.hangs) return new Promise(() => {})
+    if (e.command === 'compact') print('compact', host.compacts ?? 'Compacted ')
+    if (host.surfaces?.length === 0 && e.command === 'reload-plugins') return { text: "/reload-plugins isn't available over a remote connection in this session." }
     return e.command === 'reload-plugins' ? { text: 'Reloaded: 1 plugin' } : {}
   })
   on('session.compact', async ($: any, e: any) => {
@@ -151,6 +154,7 @@ test('runs every step once, in order, after the turn, then resumes', async ($: a
   await turn($)
   const answer = await call($, PLAN)
   expect(answer.result).toContain('rename, compact, effort, model, reload_plugins, resume')
+  expect(answer.result).not.toContain('T3')
   await rest(world)
   expect(world.ran).toEqual([])
   await end($)
@@ -279,6 +283,76 @@ test('refuses a run without an interface', async ($: any, on: any) => {
   await turn($)
   expect((await call($, PLAN)).deny).toContain('without an interface')
 })
+
+// T3 Code drives Claude Code without an interface and keeps it open between the turns.
+const T3 = { surfaces: [], env: { CLAUDE_CODE_ENTRYPOINT: 't3-code' } }
+
+test('refuses a run without an interface that was started from the shell of T3 Code', async ($: any, on: any) => {
+  await session($, on, { surfaces: [], env: { ...T3.env, CLAUDE_CODE_CHILD_SESSION: '1' } })
+  await turn($)
+  expect((await call($, PLAN)).deny).toContain('without an interface')
+})
+
+test('in T3 Code it runs every step but the reload, and says that this one failed', async ($: any, on: any) => {
+  const world = await session($, on, T3)
+  await turn($)
+  const { result } = await call($, PLAN)
+  expect(result).toContain('rename, compact, effort, model, reload_plugins, resume')
+  expect(result).toContain('t3_thread_update')
+  await end($)
+  await rest(world)
+  const steps = commands(world)
+  expect(steps.slice(0, 3)).toEqual(['/rename atlas', '/compact keep the plan', '/reload-plugins --force'])
+  expect(steps).toHaveLength(4)
+  for (const line of ['- compact: done', '- effort: now high', '- model: now claude-haiku-5-5', "- reload_plugins failed: /reload-plugins isn't available", 'do step 4']) expect(steps[3]).toContain(line)
+  await request($, world)
+  expect(world.requests).toEqual(['haiku high'])
+})
+
+test('in T3 Code a compaction that Claude Code does not confirm has failed', async ($: any, on: any) => {
+  const world = await session($, on, { ...T3, compacts: 'Not enough messages to compact.' })
+  expect(await switched($, world, { compact: 'x' })).toContain('compact failed: Not enough messages to compact.')
+})
+
+for (const [name, own, effort, next] of [
+  ['a model', 'claude-sonnet-5-6', 'medium', 'claude-sonnet-5-6 medium'],
+  ['an effort', OWN, 'low', `${OWN} low`],
+  ['both', 'claude-sonnet-5-6', 'low', 'claude-sonnet-5-6 low'],
+  ['nothing', OWN, 'medium', 'haiku high'],
+] as const) {
+  test(`the user chooses ${name} in T3 Code, which no event tells`, async ($: any, on: any) => {
+    const world = await session($, on, T3)
+    await request($, world)
+    await switched($, world)
+    await request($, world)
+    Object.assign(world, { own, ownEffort: effort })
+    await request($, world)
+    await request($, world, { index: 1 })
+    expect(world.requests).toEqual([`${OWN} medium`, 'haiku high', next, next])
+    await says($, 'next')
+    expect(world.ran.at(-1)!.includes('is another one now')).toBe(name !== 'nothing')
+  })
+}
+
+for (const [name, isHeld, args, chosen, next, told] of [
+  ['a model, over a switch that holds', true, { effort: 'high' }, { own: 'claude-sonnet-5-6' }, 'claude-sonnet-5-6 medium', 'effort failed: the user has just chosen claude-sonnet-5-6'],
+  ['a model, over the first switch', false, { model: 'haiku' }, { own: 'claude-sonnet-5-6' }, 'claude-sonnet-5-6 medium', 'model failed: the user has just chosen claude-sonnet-5-6'],
+  ['an effort', false, { model: 'haiku' }, { ownEffort: 'low' }, `${OWN} low`, 'model: now'],
+] as const) {
+  test(`the user chooses ${name}, in T3 Code while the turn of the plan runs`, async ($: any, on: any) => {
+    const world = await session($, on, T3)
+    if (isHeld) await switched($, world, { model: 'haiku' })
+    await turn($)
+    await request($, world)
+    await call($, { ...args, resume: 'go on' })
+    Object.assign(world, chosen)
+    await end($)
+    await rest(world)
+    expect(commands(world).at(-1)).toContain(told)
+    await request($, world, { turnId: 't2' })
+    expect(world.requests.at(-1)).toBe(next)
+  })
+}
 
 test('refuses bad input through the tool, and a model the user wants to be asked about', async ($: any, on: any) => {
   const world = await session($, on, { env: { SELF_SWITCH_NEEDS_APPROVAL: 'opus' } })

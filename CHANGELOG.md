@@ -3,6 +3,15 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.6.1 — 2026-12-25
+
+### Fixed
+
+- `session-control` for Claude Code (0.1.2) works in T3 Code: the agent can compact, rename and switch its own session there. It refused
+  before, as it does in `claude -p`. A model or effort that you choose in T3 Code ends the agent's switch.
+  The title of the thread is changed with T3 Code's own tool, as the answer to a rename says.
+- A reload of the plugins that Claude Code does not allow is reported as failed, not as done. T3 Code sessions cannot reload them.
+
 ## 6.6.0 — 2026-12-24
 
 ### Added

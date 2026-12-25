@@ -97,7 +97,7 @@ const [offer, refusal] = [code.match(/on\('tool\.offer', \{ tool: '(\w[\w-]*)' \
 check('offers its tool to the main conversation only', offer?.[1] === 'mcp__session-control__after_turn' && offer[2] === '($, e, next) => (e.agentId === undefined ? next(e) : { isOffered: false }))')
 check("refuses a subagent's call before anything else", refusal > code.indexOf("on('tool.run'") && !/\bawait\b|\breturn\b/.test(code.slice(code.indexOf("on('tool.run'"), refusal)))
 const typed = [...code.matchAll(/ run\(\$, '([\w-]+)'/g)].map((match) => match[1]).sort()
-check('runs only its two commands', typed.join() === 'reload-plugins,rename')
+check('runs only its three commands', typed.join() === 'compact,reload-plugins,rename')
 check('never submits as the user', !code.includes('asUser'))
 const types = readFileSync(`${root}/plugins/session-control/types/index.d.ts`, 'utf8')
 const states = [...code.matchAll(/plugin: 'session-control', key: '(\w+)'/g)].map((match) => match[1])
