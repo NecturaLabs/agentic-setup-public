@@ -1,7 +1,7 @@
 ---
 name: self-control
 description: Lets the main agent of a Claude Code, Codex or OpenCode session run its own session commands instead of asking the user to type them. It compacts its context (/compact), names its session (/rename), switches its model or reasoning effort (/model, /effort) and, in Claude Code, reloads plugins (/reload-plugins) with one tool that acts after the turn, then resumes the work with a message the agent wrote to itself. Use when the agent decides to compact itself, when its session needs a name or a better one, when its model or effort should change, when it needs a plugin version it just updated, or when the user asks it to do one of these itself. Not for choosing a subagent's model (agent-orchestration), and not for installing or updating plugins (agent-sync).
-compatibility: Claude Code 2.1.354 or later, on its own or in T3 Code, with the session-control plugin of this marketplace, Codex 0.179.0 on its shared server, or OpenCode 2.6.6, each with the session-control file of this repository (the versions it was tested on). Anywhere else it says what to do without the tool.
+compatibility: Claude Code 2.1.354 or later (T3 Code included) with the session-control plugin of this marketplace, Codex 0.179.0 on its shared server, or OpenCode 2.6.6, each with the session-control file of this repository (the versions it was tested on). Anywhere else it says what to do without the tool.
 ---
 
 # Self-control
@@ -11,6 +11,7 @@ No harness documents a tool with which an agent runs its session's own commands.
 - **Claude Code:** `mcp__session-control__after_turn`.
 - **Codex:** `after_turn` of the MCP server `session-control`; in code mode `tools.mcp__session_control__after_turn(…)`.
 - **OpenCode:** `session_control_after_turn`.
+- **Claude Code in T3 Code:** the same tool, which then answers with the steps to take, see [below](#in-t3-code).
 
 Its description lists the fields and limits. It plans the steps, and they run once the turn has ended: rename, compact, model and
 effort, in Claude Code also a reload of the plugins, then the `resume` message.
@@ -25,6 +26,20 @@ effort, in Claude Code also a reload of the plugins, then the `resume` message.
 A step the tool reports as not run is handled the same way.
 Tell the user once how to add it: with Claude Code 2.1.354 or later `/plugin install session-control@necturalabs` and `/reload-plugins`; for
 Codex and OpenCode, the section "Session control" of the repository's installation guide.
+
+## In T3 Code
+
+Call the tool there too. It plans nothing, but answers with your own thread's id and the calls to make with T3 Code's own tools, so that the
+thread shows each step. Make them at once, in the order given, then end the turn:
+
+- **Rename:** `t3_thread_update`.
+- **Compact, reload, resume:** `t3_thread_send` with `mode: queue`, one message each: `/compact <what to keep>`, `/reload-plugins --force` and
+  your resume message. Nothing else wakes you, so never leave the last one out.
+- **Model and effort:** `t3_thread_configure`. It holds for every message that has not run yet and until someone chooses another. After a
+  compaction, not before it: otherwise the new model reads the whole conversation just to compact it.
+
+Take the thread id from the tool's answer only. A message names the thread that sent it, and a `claude -p` run that was started in a thread
+inherits that thread's id: with either you would compact somebody else's session. If the tool refuses, leave the threads alone.
 
 ## When to use it
 
@@ -58,8 +73,6 @@ it holds until someone chooses another. To go back, name the old model and effor
 **In Claude Code** only your own requests in this session change:
 
 - Subagents that inherit the model get the session's own, so name a model for them when it matters.
-- In T3 Code the model picker keeps showing the thread's own model, and another model or effort chosen in it ends
-  the switch.
 - The switch lasts through compaction and reloads. It ends when the user chooses a model or effort, and with `/clear`, `/resume`, `/branch` or
   the end of Claude Code. To end it yourself, switch to the session's own model.
 - If the model gives no answer, the session's own takes over and you are told.
@@ -73,16 +86,10 @@ Follow the user's convention. Without one, use lowercase words joined by hyphens
 `atlas-optimizations`. Rename when the name is missing, generic or no longer fits the work, and pick one that no other running session
 has. A rename alone needs no `resume`.
 
-In T3 Code with Claude Code, rename the thread with T3 Code's own tool `t3_thread_update` (`action: rename`) instead: its sidebar doesn't show
-the name that this tool gives.
-
 ## Reload plugins (Claude Code)
 
 Use it when the work needs a plugin that was just installed or updated, not routinely: a reload that changes the MCP tools costs the
 prompt cache too.
-
-In T3 Code this tool cannot do it. Call T3 Code's `t3_thread_send` twice, both with your own `threadId` (`echo $T3CODE_THREAD_ID`) and
-`mode: queue`: first the message `/reload-plugins --force`, then the one to resume with. End the turn, and plan any other step after it.
 
 ## When a plan does not run
 

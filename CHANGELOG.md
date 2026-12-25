@@ -3,6 +3,14 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.6.4 — 2026-12-25
+
+### Fixed
+
+- `session-control` for Claude Code (0.1.4): compaction in T3 Code. The thread showed nothing while a plugin compacted it, and a command such
+  as `/reload-plugins` in between left the agent waiting for a message. The tool now names T3 Code's own tools for each step, and the
+  `self-control` skill has them too: the thread shows each step, the resume message always comes, and the model picker shows a switch.
+
 ## 6.6.3 — 2026-12-25
 
 ### Fixed

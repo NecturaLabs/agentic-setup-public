@@ -1,12 +1,11 @@
-import { DESCRIPTION, RELOAD_IN_T3_CODE, SCHEMA, dropped, parse, planned, report } from './plan.js'
+import { DESCRIPTION, SCHEMA, dropped, inT3Code, parse, planned, report } from './plan.js'
 
 // The plan is held by Claude Code, not by this module, so a reloaded copy of the mod finds it. Every
 // change is made against the version read, so of two copies only one can claim a step.
 const PLAN = { plugin: 'session-control', key: 'plan' }
 const NOTE = { plugin: 'session-control', key: 'note' }
 // What the main conversation's requests ask for instead of the session's own: { model, id, effort } or null.
-// Never set in a session that has just been opened (see takeStock). `own` is what the session itself was on
-// when the agent asked for the switch.
+// Never set in a session that has just been opened (see takeStock).
 const SWITCH = { plugin: 'session-control', key: 'switch' }
 
 // Prompts nobody typed: any other origin counts as the user and cancels the plan.
@@ -27,14 +26,12 @@ let isAdvancing = false
 let isDue = false // something happened while the steps were being run
 let heldUp = null // { id, timer } of the plan an open prompt holds up
 let choice = null // { command, start } of the user's /model or /effort, until its outcome can be read
-let ownEffort // the session's own, as its last turn began
 let unread = null // a message the user typed over the running turn: the agent reads it at the next 'step' or 'turn'
 
-// Without an interface of its own Claude Code runs for a program or as `claude -p`, and most of these end
-// with the turn. T3 Code keeps it open between the turns. What is started from the shell in there inherits
-// T3 Code's variable, and has the second one too.
-const hasInterface = async ($) => (await $.session.surfaces()).length > 0
-const isInT3Code = async ($) => (await $.env.get('CLAUDE_CODE_ENTRYPOINT')) === 't3-code' && !(await $.env.get('CLAUDE_CODE_CHILD_SESSION'))
+// The thread, when this session is one of T3 Code, which runs Claude Code without an interface too. What is started from the shell in there inherits its variable,
+// and has the second one as well.
+const t3Thread = async ($) =>
+  (await $.env.get('CLAUDE_CODE_ENTRYPOINT')) === 't3-code' && !(await $.env.get('CLAUDE_CODE_CHILD_SESSION')) ? await $.env.get('T3CODE_THREAD_ID') : undefined
 
 const reason = (error) => String(error?.message ?? error).slice(0, 500)
 
@@ -123,27 +120,8 @@ async function readChoice($) {
   if (/^(Set effort level|Effort level set) |with `?\w+`? effort/.test(said)) await endFor($, 'effort')
 }
 
-// Without an interface no event tells that the user has chosen a model or an effort, but the session's own
-// is another one then. T3 Code sets both in one choice, so that ends all of the switch.
-async function noticeChoice($, { own }, { index, effort }) {
-  if (!own || (await hasInterface($))) return
-  const model = await $.session.model()
-  // A skill can set the effort of later requests, so only the first one of a turn counts.
-  const isEffortNew = index === 0 && own.effort !== undefined && own.effort !== effort
-  if (own.model === model && !isEffortNew) return
-  await hold($, GIVEN_UP)
-  await tell($, `The session's own model or effort is another one now, which the user chooses. Your switch is over, and your requests use the session's own: ${model}${effort ? `, effort ${effort}` : ''}.`)
-}
-
-// The same between the turn that made the plan and its steps. An effort shows only with the next request.
-async function refuseOverChoice($, { own }) {
-  const model = await $.session.model()
-  if (own && own.model !== model && !(await hasInterface($))) throw new Error(`the user has just chosen ${model}`)
-}
-
 // One small request shows that the model exists, is allowed and answers, before the conversation depends on it.
 async function setModel($, plan) {
-  await refuseOverChoice($, plan)
   let answer
   try {
     answer = await $.model.complete({ model: plan.model, prompt: 'Reply with: ok', maxTokens: 16 })
@@ -154,20 +132,18 @@ async function setModel($, plan) {
   if (answer.reason === 'aborted') throw new Error('the check of the model was cut short')
   const { value: now } = await $.state.get(PLAN)
   if (now?.id !== plan.id || now.doing !== 'model') throw new Error('it was cancelled')
-  await refuseOverChoice($, plan)
   const [id, own] = [answer.model ?? plan.model, await $.session.model()]
   if (id === own) {
-    await hold($, { model: undefined, id: undefined, own: plan.own })
+    await hold($, { model: undefined, id: undefined })
     return `model: the session's own again, ${own}`
   }
-  await hold($, { model: plan.model, id, own: plan.own })
+  await hold($, { model: plan.model, id })
   return `model: now ${id} for your requests. /model and your system prompt still name ${own}`
 }
 
-async function setEffort($, { effort, own }) {
-  await refuseOverChoice($, { own })
+async function setEffort($, effort) {
   if (await $.env.get('CLAUDE_CODE_EFFORT_LEVEL')) throw new Error('the user has fixed it with CLAUDE_CODE_EFFORT_LEVEL')
-  await hold($, { effort, own })
+  await hold($, { effort })
   return `effort: now ${effort} for your requests, as far as the model and the user's limits allow`
 }
 
@@ -181,18 +157,6 @@ async function giveUpSwitch($, held, isTurnOver) {
   $.prompt.submit({ text, wait: false }).then(({ drop }) => (drop ? tell($, text) : undefined), () => tell($, text))
 }
 
-async function compact($, instructions) {
-  if (!(await hasInterface($))) {
-    // $.session.compact refuses here, the command does not.
-    const said = await run($, 'compact', instructions)
-    if (!said.startsWith('Compacted')) throw new Error(said || 'Claude Code did not confirm it')
-    return 'compact: done'
-  }
-  const { skip, tokensBefore, tokensAfter } = await $.session.compact({ instructions })
-  if (skip) throw new Error(skip)
-  return tokensBefore && tokensAfter ? `compact: ${tokensBefore} to ${tokensAfter} tokens` : 'compact: done'
-}
-
 async function perform($, step, plan) {
   if (step === 'rename') {
     await run($, 'rename', plan.rename)
@@ -201,8 +165,10 @@ async function perform($, step, plan) {
   // Without --force it skips a reload that costs the prompt cache.
   if (step === 'reload_plugins') return `reload_plugins: ${(await run($, 'reload-plugins', '--force')) || 'done'}`
   if (step === 'model') return setModel($, plan)
-  if (step === 'effort') return setEffort($, plan)
-  return compact($, plan.compact)
+  if (step === 'effort') return setEffort($, plan.effort)
+  const { skip, tokensBefore, tokensAfter } = await $.session.compact({ instructions: plan.compact })
+  if (skip) throw new Error(skip)
+  return tokensBefore && tokensAfter ? `compact: ${tokensBefore} to ${tokensAfter} tokens` : 'compact: done'
 }
 
 // Fails when the work takes too long. Work that has started cannot be stopped, but the plan goes on. Time
@@ -339,17 +305,17 @@ export function register(on) {
   on('tool.run', { tool: 'mcp__session-control__after_turn' }, async ($, e) => {
     const { tool, tool_use_id: id, agentId, requestMeta, ...args } = e
     if (agentId !== undefined) return { deny: 'Only the main conversation can use this tool, not a subagent.' }
-    const isOpen = await hasInterface($)
-    const isT3 = !isOpen && (await isInT3Code($))
-    if (!isOpen && !isT3) return { deny: 'Nothing is planned: this is a run without an interface (claude -p or a program), which can end with this turn.' }
+    const hasInterface = (await $.session.surfaces()).length > 0
+    const threadId = hasInterface ? undefined : await t3Thread($)
+    if (!hasInterface && !threadId) return { deny: 'Nothing is planned: this is a run without an interface (claude -p or a program), which can end with this turn.' }
     if (unread) return { deny: 'Nothing is planned: the user has just sent a message that you have not read yet. Read it first, then decide again.' }
-    const { plan, error: refusal } = parse(args, await $.env.get('SELF_SWITCH_NEEDS_APPROVAL'))
-    const error = refusal ?? (isT3 && plan.todo.includes('reload_plugins') ? RELOAD_IN_T3_CODE : undefined)
+    const { plan, error } = parse(args, await $.env.get('SELF_SWITCH_NEEDS_APPROVAL'))
     const { value: old } = await $.state.get(PLAN)
     if (error) return { deny: old ? `${error} The plan you made before still stands.` : error }
+    if (threadId) return { result: inT3Code(plan, threadId) }
     if (old?.doing) return { deny: `Nothing is planned: the ${old.doing} step of the plan before is still running.` }
-    await $.state.set(PLAN, { id, ...plan, own: { model: await $.session.model(), effort: ownEffort } })
-    return { result: planned(plan, !!old, isT3) }
+    await $.state.set(PLAN, { id, ...plan })
+    return { result: planned(plan, !!old) }
   })
 
   on('turn.start', async ($, e, next) => {
@@ -364,13 +330,9 @@ export function register(on) {
     if (e.agentId !== undefined) return yield* next(e)
     if (unread === 'step') unread = null
     await readChoice($)
-    // A request for another model than the session's: Claude Code fell back to it, or a skill asks for it.
-    const isOwn = e.model === (await $.session.model())
-    const { value: before } = await $.state.get(SWITCH)
-    if (before && isOwn) await noticeChoice($, before, e)
-    if (isOwn && e.index === 0) ownEffort = e.effort
     const { value: held } = await $.state.get(SWITCH)
-    if (!held || !isOwn) return yield* next(e)
+    // A request for another model than the session's: Claude Code fell back to it, or a skill asks for it.
+    if (!held || e.model !== (await $.session.model())) return yield* next(e)
     const { model = e.model, effort = e.effort } = held
     const stream = next({ ...e, model, effort })
     let early = [] // what came before the first piece of an answer; null after that

@@ -18,7 +18,7 @@ cp "$PLUGIN/mod/plan.js" "$SANDBOX/plan.mjs" # .mjs: an older node reads .js as 
 
 cat > "$SANDBOX/check.mjs" <<'JS'
 import { readFileSync } from 'node:fs'
-import { MAX_NAME, MAX_TEXT, SCHEMA, STEPS, needsApproval, parse, planned, report } from './plan.mjs'
+import { MAX_NAME, MAX_TEXT, SCHEMA, STEPS, inT3Code, needsApproval, parse, planned, report } from './plan.mjs'
 
 const root = process.argv[2]
 let [passed, failed] = [0, 0]
@@ -78,6 +78,11 @@ check('no list, no question', needsApproval('fable', undefined) === null && need
 const costs = (args) => planned(parse({ ...args, ...R }).plan, false).includes('without the prompt cache')
 check('a switch alone is told what it costs', costs({ model: 'opus' }) && costs({ effort: 'low' }))
 check('nothing else is', !costs({ model: 'opus', compact: 'x' }) && !costs({ reload_plugins: true }))
+const t3 = (args) => inT3Code(parse(args).plan).split('\n').slice(1).map((line) => line.match(/t3_thread_\w+/)[0].slice(10)).join()
+check('T3 Code: a rename alone sends nothing', t3({ rename: 'a' }) === 'update')
+check('T3 Code: a switch comes before the message', t3({ model: 'opus', ...R }) === 'configure,send')
+check('T3 Code: a compaction and a reload come before it', t3({ reload_plugins: true, compact: 'x', ...R }) === 'send,send,send')
+check('T3 Code: a switch waits for the compaction', t3({ effort: 'low', compact: 'x', ...R }) === 'send,send' && /switch first, with t3_thread_configure .*the effort low/.test(inT3Code(parse({ effort: 'low', compact: 'x', ...R }).plan)))
 check('a report names what did not run, and why', report({ done: ['rename: a'], todo: ['model'] }, 'of this') === '- rename: a\n- not run: model, because of this')
 check('the schema allows the listed fields only', SCHEMA.additionalProperties === false && [...STEPS, 'resume', 'user_approved'].sort().join() === Object.keys(SCHEMA.properties).sort().join())
 
@@ -97,7 +102,7 @@ const [offer, refusal] = [code.match(/on\('tool\.offer', \{ tool: '(\w[\w-]*)' \
 check('offers its tool to the main conversation only', offer?.[1] === 'mcp__session-control__after_turn' && offer[2] === '($, e, next) => (e.agentId === undefined ? next(e) : { isOffered: false }))')
 check("refuses a subagent's call before anything else", refusal > code.indexOf("on('tool.run'") && !/\bawait\b|\breturn\b/.test(code.slice(code.indexOf("on('tool.run'"), refusal)))
 const typed = [...code.matchAll(/ run\(\$, '([\w-]+)'/g)].map((match) => match[1]).sort()
-check('runs only its three commands', typed.join() === 'compact,reload-plugins,rename')
+check('runs only its two commands', typed.join() === 'reload-plugins,rename')
 check('never submits as the user', !code.includes('asUser'))
 const types = readFileSync(`${root}/plugins/session-control/types/index.d.ts`, 'utf8')
 const states = [...code.matchAll(/plugin: 'session-control', key: '(\w+)'/g)].map((match) => match[1])

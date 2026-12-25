@@ -1,11 +1,7 @@
 export type SessionControlStep = 'rename' | 'compact' | 'model' | 'effort' | 'reload_plugins'
 
-export type SessionControlOwn = { model: string; effort?: string }
-
 export type SessionControlPlan = {
   id: string
-  /** What the session itself was on when the plan was made. */
-  own?: SessionControlOwn
   rename?: string
   compact?: string
   model?: string
@@ -26,8 +22,6 @@ export type SessionControlSwitch = {
   model?: string
   id?: string
   effort?: string
-  /** What the session itself was on when the agent asked for this. */
-  own?: SessionControlOwn
 }
 
 declare module 'claude-code' {

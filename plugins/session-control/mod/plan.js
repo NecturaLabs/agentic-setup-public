@@ -10,7 +10,7 @@ const MODEL = /^(?:haiku|(?:opus|sonnet|fable|claude(?:-[a-z0-9]+)+)(?:\[1m\])?)
 const NAME = /^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/ // all but tab and newline
 
-export const DESCRIPTION = `Compact, rename or switch this session yourself, once your current turn has ended. Give any of the steps; they run in this order: rename, compact, effort, model, reload_plugins. Then \`resume\` is sent to you as the next message.
+export const DESCRIPTION = `Compact, rename or switch this session yourself, once your current turn has ended. In T3 Code the answer names the tools to do it with instead. Give any of the steps; they run in this order: rename, compact, effort, model, reload_plugins. Then \`resume\` is sent to you as the next message.
 
 - Call it once, last, then end the turn. A second call replaces the plan. A message from the user, or an interruption, cancels it, and you are told.
 - \`resume\` is the only thing that wakes you afterwards. Say where the work stands and the exact next step. It is required for everything but a rename alone.
@@ -27,7 +27,7 @@ export const SCHEMA = {
     compact: { type: 'string', maxLength: MAX_TEXT, description: 'Compact the conversation; the text says what the summary must keep' },
     model: { type: 'string', description: 'opus, sonnet, haiku, fable or a claude-* model id; all but haiku take a [1m] at the end' },
     effort: { type: 'string', enum: EFFORTS },
-    reload_plugins: { type: 'boolean', description: 'Reload the plugins, to use one that was just installed or updated; in T3 Code the answer says how' },
+    reload_plugins: { type: 'boolean', description: 'Reload the plugins, to use one that was just installed or updated' },
     resume: { type: 'string', maxLength: MAX_TEXT, description: 'The message you get when the steps are done' },
     user_approved: { type: 'boolean', description: 'True only after the user agreed to this model, where the tool asked for that' },
   },
@@ -76,11 +76,7 @@ export function parse(args, approvalList) {
   return { plan: { rename, compact, model, effort, resume, isReady: false, todo, doing: null, done: [] } }
 }
 
-// In T3 Code only a message to the thread reloads the plugins, and it would cancel a plan as the user's own does.
-export const RELOAD_IN_T3_CODE =
-  'This call plans nothing: in T3 Code the plugins are reloaded with its own tool. Call t3_thread_send twice, with the threadId from $T3CODE_THREAD_ID and mode "queue": first the message "/reload-plugins --force", then the one you want to resume with. End the turn then, and plan the other steps in the turn that follows.'
-
-export function planned(plan, replaced, isInT3Code) {
+export function planned(plan, replaced) {
   const steps = [...plan.todo, ...(plan.resume ? ['resume'] : [])].join(', ')
   const lines = [`Planned for the end of this turn: ${steps}. End the turn now.`]
   if (replaced) lines.unshift('This replaces the plan you made before.')
@@ -89,10 +85,26 @@ export function planned(plan, replaced, isInT3Code) {
       'Without `compact`, the next request reads this whole conversation again without the prompt cache, which is slow and costly when it is long. To avoid that, call again now with `compact` as well.',
     )
   }
-  if (plan.rename !== undefined && isInT3Code) {
-    lines.push('`rename` names the session in Claude Code only. The title that T3 Code shows is changed with its own tool, t3_thread_update.')
-  }
   return lines.join('\n')
+}
+
+// What the agent does instead in T3 Code. Its own tools and queue show each step in the thread, and nothing the user
+// types there cancels them; what a plugin does between two turns stays unseen there.
+export function inT3Code({ rename, compact, model, effort, resume, todo }, threadId) {
+  const send = `t3_thread_send, with the threadId "${threadId}" and mode "queue"`
+  const wanted = [model && `the model ${model}`, effort && `the effort ${effort}`].filter(Boolean).join(' and ')
+  const change = `t3_thread_configure (without arguments it tells your thread's modelSelection; give that back, again without a threadId, with ${wanted}; orchestrator_capabilities lists the full model ids)`
+  const steps = []
+  if (rename !== undefined) steps.push(`t3_thread_update without a threadId, with action "rename" and the title "${rename}"`)
+  if (wanted && compact === undefined) steps.push(change)
+  if (compact !== undefined) steps.push(`${send}: "/compact " and then the text you gave as compact`)
+  if (todo.includes('reload_plugins')) steps.push(`${send}: "/reload-plugins --force"`)
+  if (resume !== undefined && wanted && compact !== undefined) {
+    steps.push(
+      `${send}: a message that tells you to switch first, with ${change}, then to call ${send}: ${JSON.stringify(resume)}, and to end that turn. Write all of that into the message, as the compaction may drop it from your context. A switch before the compaction would read the whole conversation again without the prompt cache`,
+    )
+  } else if (resume !== undefined) steps.push(`${send}: your resume message`)
+  return `Accepted. In T3 Code you carry this out yourself, with T3 Code's own tools, so that the thread shows each step. Nothing happens until you do. This session's own thread is ${threadId}, from its $T3CODE_THREAD_ID; a thread that is named as the sender of a message is another one. Make these calls now, in this order (load the tools with ToolSearch), then end the turn:\n${steps.map((step, i) => `${i + 1}. ${step}.`).join('\n')}`
 }
 
 export function report(plan, why) {

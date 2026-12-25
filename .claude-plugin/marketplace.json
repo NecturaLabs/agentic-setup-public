@@ -232,7 +232,7 @@
     {
       "name": "session-control",
       "description": "A Claude Code mod: one tool with which the main agent compacts, renames or switches the model or effort of its own session, or reloads its plugins, once its turn has ended, and then carries on by itself. A switch holds for the requests of that session alone, asks nobody about its cost, and changes no settings.",
-      "version": "0.1.3",
+      "version": "0.1.4",
       "source": "./plugins/session-control",
       "license": "Apache-2.0",
       "category": "productivity"
