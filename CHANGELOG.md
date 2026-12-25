@@ -3,6 +3,12 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.6.2 — 2026-12-25
+
+### Fixed
+
+- `agent-sweatshop stop` no longer fails, now and then on Windows, when the page's server is gone before its answer has been read.
+
 ## 6.6.1 — 2026-12-25
 
 ### Fixed

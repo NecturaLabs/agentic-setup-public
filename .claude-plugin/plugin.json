@@ -1,7 +1,7 @@
 {
   "name": "necturalabs",
   "description": "Agent Skills for software work: instruction files, orchestration, independent review, testing, debugging, project docs, memory hygiene, GitHub-issue backlogs, open-source upkeep and app interfaces, for Claude Code, Codex and other Agent Skills harnesses.",
-  "version": "6.6.1",
+  "version": "6.6.2",
   "author": {
     "name": "NecturaLabs",
     "url": "https://github.com/NecturaLabs"

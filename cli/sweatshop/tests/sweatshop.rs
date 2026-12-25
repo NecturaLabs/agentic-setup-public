@@ -514,6 +514,32 @@ fn a_server_of_another_version_can_be_stopped() {
     old.join().unwrap();
 }
 
+/// On Windows its end can reset the connection before the answer has been read.
+#[test]
+fn a_server_that_is_gone_before_it_answers_has_stopped() {
+    let home = Home::new();
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, home.port)).unwrap();
+    let server = std::thread::spawn(move || {
+        loop {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut method = [0; 4];
+            stream.read_exact(&mut method).unwrap();
+            if &method == b"POST" {
+                // Closing with the rest there and unread resets the connection.
+                std::thread::sleep(Duration::from_millis(100));
+                return;
+            }
+            let mut lines = BufReader::new(stream.try_clone().unwrap()).lines();
+            lines.find(|line| line.as_ref().unwrap().is_empty());
+            let body = r#"{"app":"agent-sweatshop"}"#;
+            write!(stream, "HTTP/1.1 200 OK\r\n\r\n{body}").unwrap();
+        }
+    });
+    let answer = home.run(&["stop"]);
+    assert_eq!(answer.stdout, b"stopped\n");
+    server.join().unwrap();
+}
+
 /// Every release carries one version: the plugin's, this program's and its lockfile's.
 #[test]
 fn it_has_the_version_of_the_repository() {

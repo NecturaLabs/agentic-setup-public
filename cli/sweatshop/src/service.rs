@@ -200,13 +200,15 @@ pub fn stop(port: u16) -> io::Result<bool> {
     if !is_running(port) {
         return Ok(end_unit(port));
     }
-    request(port, "POST", "/stop")?;
+    // It can be gone before its answer has been read, so only the port tells whether it has ended.
+    let asked = request(port, "POST", "/stop");
     for _ in 0..50 {
         if TcpStream::connect((Ipv4Addr::LOCALHOST, port)).is_err() {
             return Ok(true);
         }
         thread::sleep(STEP);
     }
+    asked?;
     Err(io::Error::other(format!(
         "the sweatshop on port {port} does not end"
     )))
