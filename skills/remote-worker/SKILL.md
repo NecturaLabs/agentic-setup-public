@@ -36,9 +36,11 @@ another), and [references/apps.md](references/apps.md) how to connect Claude, Co
 
 ## Choose the route
 
-- **T3 Code**, when the owner works in it and the machine is linked: delegate the task to that environment, or hand the thread over.
-  The owner can follow it live, and the link's access level is a limit that holds. The project must exist there: `push` it first.
-- **The script**, for a command and for any other harness.
+- **T3 Code comes first when this session runs in it**, or the owner works in it, and the machine is linked (`t3_environment_links`): delegate the
+  task to that environment, launch a thread there or hand this one over. The owner can follow it live, and the link's access level is a limit
+  that holds. The project must exist there (`t3_project_list` with that environment): `push` it first if it does not. Never start a headless
+  agent over SSH in its place. If the link is missing or expired, ask for it with T3's own card before falling back to the script, and say so.
+- **The script**, for a plain command, for moving commits, and for any other harness.
 - **A headless agent through the script**, for a whole task without T3 Code. Put the brief in a committed file, or in the command, and take the flags
   from `claude-lanes`, `codex-lanes` or `antigravity-lanes`: `run --approved "…" -- bash -c 'claude -p … < brief.md'`.
 

@@ -3,6 +3,13 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.6.6 — 2026-12-28
+
+### Changed
+
+- `remote-worker`: in T3 Code its own link to the machine comes first (a delegate, a thread there or a handoff). A headless agent over SSH no
+  longer takes its place, and a missing or expired link is asked for before falling back to the script.
+
 ## 6.6.5 — 2026-12-27
 
 ### Fixed
