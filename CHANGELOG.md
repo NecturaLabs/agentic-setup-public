@@ -3,6 +3,13 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.6.5 — 2026-12-27
+
+### Fixed
+
+- `lint/` is at the newest lint-standards. Projects in step with it were told that their lint configs are behind, because
+  `.lint/check.sh` compares them with this copy. `project-setup` fetches the same commit.
+
 ## 6.6.4 — 2026-12-25
 
 ### Fixed

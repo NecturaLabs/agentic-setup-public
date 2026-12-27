@@ -144,7 +144,7 @@ Some installs leave that folder empty, because it is a Git submodule: Codex's pl
 commit into a scratch folder and run `lint.py` from there:
 
     git clone https://github.com/NecturaLabs/lint-standards <scratch>/lint
-    git -C <scratch>/lint checkout 6cd351ab21e60c10d394b7216bebcee6e33baffe
+    git -C <scratch>/lint checkout 47974e95459bac35b69cbe8c9fff941583328842
 
 Install the ones the project's stack needs with
 
