@@ -11,14 +11,14 @@ connectors. `impeccable` comes from its own project, https://github.com/pbakaus/
 | Web app or site | the frontend suite (`impeccable`, `web-design-guidelines` and `modern-web-guidance`, Chrome's guides for modern HTML, CSS and client-side JavaScript, used with `app-ui-design`, which the `necturalabs` plugin carries; `modern-web-guidance@necturalabs` leaves out upstream's `chrome-extensions`), `vercel-react-best-practices` for React or Next.js, browser automation | `apple-design` where the site borrows Apple's guidelines, UI/UX design-intelligence skills, Sentry, the host's single-skill plugin (below) |
 | Backend or API | the language server for its language, a security-review skill, error tracking | cloud-platform skills for its host |
 | CLI or library | the language server, `testing`, `independent-review` | release and packaging skills |
-| Game or interactive 3D | the engine's own agent plugin and MCP server (Unity, Godot, Unreal), Blender MCP for modelling, free-asset sources for assets | Meshy for 3D generation |
+| Game or interactive 3D | what `game-development` settled with the user: the engine's own agent plugin and MCP server (Unity, Godot, Unreal), Blender MCP for modelling, `impeccable` for the look, `fab` for assets | the generation services the user picked there (Meshy, Tripo, Higgsfield, ElevenLabs) |
 | Data or ML | the language server, notebook tooling the project already uses | local model and GPU tooling |
 | Desktop or mobile | the framework's skills and language server, the frontend suite with `apple-design` (Apple's Human Interface Guidelines, for any native app) | store and signing tooling |
 | Infrastructure | a security-review skill, the cloud provider's skills | browser automation for dashboards |
 | Docs or content | `project-docs`, a link and prose checker the repo already has | publishing-platform skills |
 
 Always offered: `agent-instructions` for the instruction file, `testing`, `independent-review`,
-`backlog-maintenance` for GitHub issues, `debugging`.
+`backlog-maintenance` for GitHub issues, `debugging`. For a game also `game-development`, which comes back at each milestone.
 
 Host platform skills come as single-skill plugins, since Claude Code cannot switch off individual
 plugin skills: `netlify-deploy` (create, configure and check a site) and `cloudflare-dns` (DNS). Offer one only for the host the

@@ -29,7 +29,10 @@ does not wait on questions that have a sensible default.
 2. **Classify.** One type from the catalog in `references/catalog.md` (web app or site, backend or
    API, CLI or library, game or interactive 3D, data or ML, desktop or mobile, infrastructure,
    docs or content), plus its languages. State the reading; ask only when two readings would change
-   the tool set.
+   the tool set. **For a game or interactive 3D world, load `game-development` now**, before asking
+   anything else: it surveys engines and asset services, interviews the user, has the brief and the look
+   approved, and chooses engine, techniques, tools and agents. Come back to step 3 with its answers and
+   ask only what they leave open.
 3. **Put the choices to the user in groups**, using the harness's selection UI: the multi-select
    question tool where there is one (one question per group, at most four options each, at most
    four questions per round, the recommended options marked and pre-selected in the wording),

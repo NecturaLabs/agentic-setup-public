@@ -38,6 +38,7 @@ Each loads only when a task matches it. Claude Code and Codex list them as `nect
 ### Running a project
 
 - [`project-setup`](skills/project-setup/SKILL.md): starting a project or bringing one up to standard
+- [`game-development`](skills/game-development/SKILL.md): taking a game from an idea to an approved brief, look, engine and plan, and checking it at each milestone
 - [`agent-instructions`](skills/agent-instructions/SKILL.md): writing, auditing or shrinking an `AGENTS.md`
 - [`backlog-maintenance`](skills/backlog-maintenance/SKILL.md): filing, grooming and closing GitHub issues, or converting a TODO file into them
 - [`open-source-repo`](skills/open-source-repo/SKILL.md): taking a repository public, or auditing a public one
