@@ -3,9 +3,19 @@
 Changing a style after the assets exist costs the assets. So the user looks at pictures of the game before there is a game, picks,
 and the pick becomes rules that every later asset is held to.
 
-[Impeccable](https://github.com/pbakaus/impeccable) runs the decision and owns `PRODUCT.md` and `DESIGN.md`. Load it and follow it as
-it is written. It is made for interfaces and does not know games, so this page says what a game adds. Where it is not installed, offer it
-to the user (it is a plugin); if they decline, do the same steps with your own page or image files and the selection UI.
+[Impeccable](https://github.com/pbakaus/impeccable) runs the decision and owns `PRODUCT.md` and `DESIGN.md`. It is made for websites and
+apps and does not know games. So use its steps, its decision page and its file formats, and where its rules for a web page do not fit a
+view of a game, this page decides. Three things to hold on to:
+
+- **Take its path for a project without a look yet**: `document` in seed mode. It sets the direction and stops before implementation. Do
+  not go on to its build, finish review or comp-to-code steps. After the pick, come back here to step 3.
+- **It makes pictures with whatever image tool it finds.** Tell it which service the user chose, and count its pictures against the
+  spending rule. No rule yet means no pictures yet: settle it first.
+- **It knows no game platform.** In `PRODUCT.md` write `web` as the platform, the nearest it accepts, and name the real ones (PC, console,
+  phone) and the engine under Operating Context.
+
+Where it is not installed, offer it to the user (it is a plugin). If they decline, do the same steps with your own page or image files and
+the selection UI.
 
 ## 1. Gather what is already decided
 
@@ -18,10 +28,12 @@ shop and settings are Operate.
 
 ## 2. Show directions
 
-Run Impeccable's direction round with its decision page. Show three or four directions that are truly different, not one style in four
-colors. The user's own idea is always one of them, played to its best.
+Run Impeccable's direction round with its decision page, and let its script deal the directions. Give it the look, the references and the
+refusals from the brief as fixed points. When the user has already settled the whole look, Impeccable skips the round: then show two or
+three readings of *that* look instead, as concepts on the same page or as files. Either way the user picks from pictures, and the choices
+are truly different, not one style in several colors.
 
-**What every card's picture must be:**
+**What every card's picture must be**, in place of Impeccable's rules for a finished web page:
 
 - **The gameplay camera.** The view a player has most of the time, at the real distance and screen shape. Key art and portraits sell
   a style that play never shows.
@@ -32,7 +44,7 @@ colors. The user's own idea is always one of them, played to its best.
 Each card also says in words: the idea, its palette, its materials and light, what is hard about it, and which assets it would need
 (owned, free, generated, by hand).
 
-Make the pictures with the image service the user chose, under their spending rule. With no image service, build the directions from
+Say how many pictures the round needs and what they cost before the first one. With no image service, build the directions from
 real parts: free assets lit in Blender or the engine from the gameplay camera, or painted-over screenshots. Never make the user choose
 from words alone.
 
@@ -58,9 +70,10 @@ upload without the right to use it.
 
 ## 4. Write the rules down
 
-Save the approved set in `docs/concepts/` with prompts, tool and date. Write `DESIGN.md` in Impeccable's format (tokens in the front
-matter, then the sections it reads) as soon as the look is approved: a game cannot wait until it is built, as a website can. Beyond
-what Impeccable asks for, a game needs:
+Save the approved set in `docs/concepts/` with prompts, tool and date. Extend the `DESIGN.md` that the seed
+wrote as soon as the look is approved: a game cannot wait until it is built, as a website can. Leave its front matter as small as the
+seed made it, and put the rules and numbers below into the body, read off the approved concepts and marked as targets until the engine
+has shown them. The interface's tokens come from Impeccable's `document` once the interface exists. A game needs:
 
 - **North star**: one sentence that settles arguments, and what the look is *not*.
 - **Color**: the palette with its jobs. What the brightest and most saturated things on screen may be. Team, danger and rarity colors.

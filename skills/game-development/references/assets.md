@@ -23,12 +23,16 @@ call their balance or usage tool.
 | **Higgsfield** | Images, video, audio, models by others | `higgsfield` CLI, its MCP server or plugin | `higgsfield account status --json`. API money is a separate wallet |
 | **ElevenLabs** | Sound effects, music, voices | its plugin or MCP server, `ELEVENLABS_API_KEY` | the plugin's usage tool, or `GET /v1/user/subscription` |
 | **Codex** | **Images only, here** | `codex exec` with its image skill (see `codex-lanes`) | percent of the plan's allowance used; an image costs several normal turns |
-| **Azure Foundry** | Images | the resource's endpoint and key, or `az login` | **no balance exists**: billed per image. `az cognitiveservices account deployment list` names the deployed image models |
-| **Fab** | Marketplace: models, materials, sound, effects | the `fab` skill and its CLI | what the user already owns there |
+| **Azure Foundry** | Images | the resource's endpoint and key, or `az login` | no single balance: billed per image, spend is in the subscription's cost analysis. `az cognitiveservices account deployment list` names the deployed image models |
+| **Fab** | Marketplace: models, materials, sound, effects | Epic's own Fab tools in Unreal 5.9 and later, else fab.com by hand | what the user already owns there |
 
 A service that is installed but signed out: tell the user the one command that signs them in. A service they do not have: mention it only
-when the game needs what it makes, with what it costs. **Fab** is worth offering to every game: help the user set its CLI up as the `fab`
-skill says, or, if they decline, search fab.com and let them download by hand.
+when the game needs what it makes, with what it costs.
+
+**Fab is worth offering to every game, through Epic's own tools.** Unreal 5.9 has a Fab toolset behind its MCP plugin: search, listing
+details, the user's library, and installing what is owned or free into the open project. Help the user switch on the plugin and that
+toolset; signing in is their step, in the browser window it opens. For other engines the user searches and downloads on fab.com, and
+you say what to look for. Do not write or recommend scripts that call Fab: its terms ask for interfaces that Epic provides or approves.
 
 ## Who makes what
 
@@ -59,7 +63,7 @@ asks for a tag. Google Play wants a way to report content that an app generates 
 
 ## Spending
 
-Ask at setup how paid generation is approved, and say that it can change at any time:
+Ask during the interview, before the first picture, how paid generation is approved, and say that it can change at any time:
 
 - **A budget per service.** Generate freely inside it, stop at the limit.
 - **Ask per batch.** Show the list and the estimated cost, wait for a yes.
@@ -88,6 +92,9 @@ Recommend this order. The user may turn it round, and a strong style often shoul
 A pack is chosen for its fit with `DESIGN.md`, not for its beauty. Three packs in three styles make one bad game.
 
 Public repositories must not hold files whose licence forbids passing them on. Keep those out of Git and restore them with a script.
+
+**Some licences forbid use with AI.** Fab listings marked NoAI and the Sonniss sounds must never be given to a generator, as a reference,
+an input or training material. Check before an asset is uploaded anywhere.
 
 ## Making and judging assets
 

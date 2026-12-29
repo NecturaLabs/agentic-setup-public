@@ -22,7 +22,7 @@ Take the open ones, in this order.
 | **Scope** | Prototype, small finished game or commercial release. Platforms, and the weakest device it must run on. Length of a session and of the whole game. What the first playable version must contain |
 | **Look and sound** | Style family. Two or three games, films or pictures it should feel like, and what exactly about each. **What it must not look like.** Mood, time of day, violence and age rating. Music, voices, silence |
 | **Play** | The core loop, what a player gets better at, what failing costs, how progress is kept. Controls and input devices. What a hit, a jump or a win should feel like. Difficulty and accessibility needs |
-| **Making it** | Engine wishes. Frame rate and resolution target. Which assets may be bought by the user, downloaded, generated or made by hand. How they feel about generated content, and about the store labels it needs. Spending rule. Languages, money model, deadline |
+| **Making it** | Engine wishes. Frame rate and resolution target. Which assets may be bought by the user, downloaded, generated or made by hand. How they feel about generated content, and about the store labels it needs. **How paid generation is approved** (a budget per service, per batch, or every time) and **which service makes the pictures**: the concepts for the look are the first ones that cost money. Languages, money model, deadline |
 
 A network game, a phone and a user-made-content feature each change the architecture. Never leave those three to be found out later.
 
@@ -38,6 +38,8 @@ Write `docs/game-brief.md`, about two pages:
 - Look and sound in words; the pictures come with gate 2.
 - The first playable version: exactly what is in it.
 - **Open questions**, each with your recommendation and the moment it must be settled.
+
+Write the spending rule and the picture service into `docs/assets.md` in the same step.
 
 Show the user the brief itself, not a summary of it, and ask for a yes or changes. Apply changes and show it again. Only a clear yes
 passes the gate; write the date beside it.

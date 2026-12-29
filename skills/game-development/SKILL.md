@@ -1,6 +1,6 @@
 ---
 name: game-development
-description: Takes a game from an idea to an approved, set-up project and checks it again at each milestone — finds the machine's game engines, Blender and asset services (Fab, Meshy, Tripo, Higgsfield, ElevenLabs, Codex and Azure Foundry images) with their balances, interviews the user until the brief is approved, locks the visual direction on concepts the user picked, chooses the engine and its lighting, rendering, animation, audio and game-feel techniques against a frame budget, and sets up the project's tools and specialist agents. Use when a new project is a game or an interactive 3D world (project-setup hands over to it), when choosing an engine, art style or asset source for one, or when an existing game reaches a milestone or needs its direction, technology or asset plan checked. Not for writing gameplay code or driving an engine's editor (the engine's own plugin), not for finding one asset on Fab (fab), and not for a game's website or menus alone (a frontend skill).
+description: Takes a game from an idea to an approved, set-up project and checks it again at each milestone — finds the machine's game engines, Blender and asset services (Meshy, Tripo, Higgsfield, ElevenLabs, Codex and Azure Foundry images, Fab) with their balances, interviews the user until the brief is approved, locks the visual direction on concepts the user picked, chooses the engine and its lighting, rendering, animation, audio and game-feel techniques against a frame budget, and sets up the project's tools and specialist agents. Use when a new project is a game or an interactive 3D world (project-setup hands over to it), when choosing an engine, art style or asset source for one, or when an existing game reaches a milestone or needs its direction, technology or asset plan checked. Not for writing gameplay code or driving an engine's editor (the engine's own plugin), not for fetching a single asset, and not for a game's website or menus alone (a frontend skill).
 license: Apache-2.0. See the repository LICENSE
 compatibility: The survey script needs Python 3.11 or later. Everything else works in any harness that can run commands and ask the user questions.
 metadata:
@@ -15,7 +15,7 @@ these. You bring evidence and a recommendation to each.
 
 ## Two gates
 
-Nothing of the game is built before both are passed. Tools, documents and concepts are not "the game".
+Nothing new of the game is built before both are passed. Tools, documents, concepts and trials in an empty project are not "the game".
 
 1. **The brief is approved.** The user has read `docs/game-brief.md` and said yes to it.
 2. **The look is approved.** The user has picked a direction and approved concepts made for it, and `DESIGN.md` records it.
@@ -26,12 +26,12 @@ A user who wants to skip a gate may; say once what it risks and record that it w
 
 | Step | Do | Read |
 |---|---|---|
-| 1. Survey | Run `python3 <this skill>/scripts/survey.py --balances`, add what only your own tool list shows (a connected MCP server or plugin), and show the user one short table: what is here, what is signed in, what is left | [assets.md](references/assets.md), "Services" |
-| 2. Interview | Ask in rounds, with a recommendation on every question, until you could describe an hour of play without guessing. Write the brief. **Gate 1** | [interview.md](references/interview.md) |
-| 3. Engine | Match the brief to the installed engines first; suggest another only when none of them fits. The user picks. Then research that engine's current version | [engines.md](references/engines.md) |
+| 1. Survey | Run `python3 <this skill>/scripts/survey.py --balances`, add what only your own tool list shows (a connected MCP server or plugin), and show the user one short table: what is here, what is signed in, what is left. Ask whether an engine or service is missing from it, and look again with `--search <folder>` | [assets.md](references/assets.md), "Services" |
+| 2. Interview | Ask in rounds, with a recommendation on every question, until you could describe an hour of play without guessing. Settle the spending rule and who makes pictures here too, since step 4 already needs both. Write the brief. **Gate 1** | [interview.md](references/interview.md); [assets.md](references/assets.md), "Spending" |
+| 3. Engine | Match the brief to the installed engines first; suggest another only when none of them fits. The user picks. Look for a newer stable release, then research the version that will be used | [engines.md](references/engines.md) |
 | 4. Look | Directions as concepts from the gameplay camera, one picked, then locked through Impeccable. **Gate 2** | [visual-direction.md](references/visual-direction.md) |
 | 5. Techniques | Give every area of the technique list a verdict for this game, within a frame budget | [techniques.md](references/techniques.md) |
-| 6. Assets | Agree the source order, which service makes what, and how spending is approved | [assets.md](references/assets.md) |
+| 6. Assets | Agree the source order and which service makes models, sound, music and voices | [assets.md](references/assets.md) |
 | 7. Toolset | Adopt or build the tools, skills and agents this game needs | [toolset.md](references/toolset.md) |
 | 8. Plan | Milestones, each with a gate that can be measured | [milestones.md](references/milestones.md) |
 
@@ -40,7 +40,12 @@ earlier one, say so and ask again rather than bending the later one.
 
 `project-setup` hands over here once it knows the project is a game, and goes on after step 8 with the repository, instruction file,
 linting and CI. Started without it in a new project, do the steps here, then load `project-setup` for the rest.
-An existing game is adopted: read what it has, list which of the documents below are missing, and fill only those.
+The first files need a home: before step 2 writes the brief, make sure the folder is a Git repository with the engine's ignore file, and
+Git LFS for pictures, models and sound.
+
+**An existing game is adopted, not restarted.** Its work goes on. Read what it has, list which of the documents below are missing, and
+write those from what is there, for the user to confirm. Its look is documented as it is (Impeccable's `document`). The gates hold for a
+new direction and for new parts of the game, not for what already runs.
 
 Keep it in proportion. A throwaway game (tic-tac-toe in a terminal, an evening's experiment) needs none of this: build it. A jam entry or
 prototype gets a short brief, one round of concepts and only the techniques that carry its idea.

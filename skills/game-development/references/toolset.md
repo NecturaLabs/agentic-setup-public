@@ -7,7 +7,7 @@ context in every session.
 
 In this order: the engine's own tools and command line; the engine maker's official agent plugin or MCP server; the user's shared tools
 from earlier games; a maintained open-source tool; only then a script of your own. Record what was checked and why it was taken or
-refused.
+refused. The survey lists the helpers that are already here.
 
 Enable the engine's plugin, the Blender connection and the language server for this project only. Then prove each one with a harmless
 call: list the toolsets, read one object, open one scene. A tool in a settings file is not yet a tool that works.
@@ -27,7 +27,7 @@ result instead of the engine's whole log.
 | **import** | Bring an asset in with the project's scale, names, materials, collision and levels of detail, and add it to `docs/assets.md` |
 | **check assets** | Fail on missing sources or licences, wrong scale, oversized textures, missing collision, paints outside the palette |
 | **package** | The build a player gets. Run it from the first milestone: a game that only runs in the editor is not done |
-| **lint** | The strictest setup the stack has, through `project-setup` |
+| **lint** | The strictest setup the stack has. `project-setup` brings it after the plan |
 
 Keep game rules (damage, movement numbers, scoring) in code without engine types where the engine allows it, so they are tested in a
 second. Generate scenes and bulk assets from scripts or data where that is practical: agents repeat and review text far better than
