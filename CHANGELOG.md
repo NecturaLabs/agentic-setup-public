@@ -3,13 +3,15 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 6.8.0 — 2026-12-29
 
 ### Added
 
 - `game-development`: takes a game from an idea to an approved, set-up project and checks it again at each milestone. It finds the installed
   engines, Blender and asset services with their balances, interviews the user, has the brief and the look approved before anything is built,
   and chooses engine, techniques, asset sources, tools and agents with the user. `project-setup` hands game projects to it.
+- `text-slop-reviewer`, a worker agent: reads the words people see in a product, a game's dialogue and item texts included, for generic,
+  padded, repeated or false writing, and returns exact cuts and rewrites.
 
 ## 6.7.0 — 2026-12-29
 

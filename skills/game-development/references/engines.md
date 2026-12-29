@@ -51,7 +51,7 @@ Use these before writing your own. As read on 2026-12-29:
 
 | Engine | Tools |
 |---|---|
-| Unreal | The built-in Unreal MCP plugin (experimental, 5.9; local only and without a password, so never expose its port) with toolsets for the editor and for Fab, Epic's plugin for Claude Code, command-line tools for build, cook, tests and scripts |
+| Unreal | The built-in Unreal MCP plugin (experimental, 5.8 and later; local only and without a password, so never expose its port) with toolsets for the editor and for Fab, Epic's plugin for Claude Code, command-line tools for build, cook, tests and scripts |
 | Unity | The official `unity` command line (`build`, `test`, `run`, `mcp`), Unity's plugin for coding agents |
 | Godot | `godot --headless` with `--import`, `--script`, `--check-only`, `--export-release`; community MCP bridges, to be judged like any third-party code |
 | Three.js | Documentation written for models (`threejs.org/docs/llms.txt`), the browser's own tools |

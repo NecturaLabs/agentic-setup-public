@@ -31,7 +31,8 @@ from pathlib import Path
 HOME = Path.home()
 SYSTEM = platform.system()  # Linux, Darwin or Windows
 TIMEOUT = 15
-SHARED = ("/opt", "/Applications", "/Users/Shared/Epic Games", "C:/Program Files", "C:/Program Files/Epic Games")
+APPS = "/Applications"
+SHARED = ("/opt", APPS, "/Users/Shared/Epic Games", "C:/Program Files", "C:/Program Files/Epic Games")
 # Python 3.12 and later then leave the current folder out of a search on Windows.
 os.environ.setdefault("NoDefaultCurrentDirectoryInExePath", "1")
 
@@ -72,12 +73,25 @@ def end(process):
     process.wait()
 
 
-def as_json(text):
+def json_of(text):
     try:
-        value = json.loads(text) if text else None
+        return json.loads(text) if text else None
     except ValueError:
-        return {}
+        return None
+
+
+def as_json(text):
+    value = json_of(text)
     return value if isinstance(value, dict) else {}
+
+
+def strings(value):
+    """Every string in a JSON value, however deep."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, (list, dict)):
+        for inner in value.values() if isinstance(value, dict) else value:
+            yield from strings(inner)
 
 
 def read(path):
@@ -116,8 +130,10 @@ def names_in(folder):
 
 
 def matching(folders, pattern):
-    """Entries of these folders, and of their direct children, whose name matches in any case."""
+    """These folders, their entries and the entries of those, where the name matches in any case."""
     for folder in folders:
+        if re.match(pattern, os.path.basename(folder), re.IGNORECASE):
+            yield folder
         for name in names_in(folder):
             path = os.path.join(folder, name)
             if re.match(pattern, name, re.IGNORECASE):
@@ -167,9 +183,10 @@ def by_name(engine, folders, pattern):
     """Unpacked copies, told by their name: a program found lying about is never started."""
     rows = []
     for path in matching(folders, pattern):
-        version = re.search(r"\d+\.\d+(?:\.\d+)?(?:-[a-z]+\d*)?", os.path.basename(path))
-        # A folder or a program, not an archive, a signature or a note beside it. Some drives mark every file as a program.
-        program = os.path.isdir(path) or (os.access(path, os.X_OK) and re.search(r"(\.exe|\.app|x86_64|x86_32|arm64|arm32|linux\.\w+)$", path))
+        version = re.search(r"\d+\.\d+(?:\.\d+)?(?:-(?!linux|macos|windows)[a-z]+\d*)?", os.path.basename(path))
+        # A program or its folder, not an archive, a signature or a project beside it. Some drives mark every file as a program.
+        inside = ("blender", "blender.exe", "Contents")
+        program = any(os.path.exists(os.path.join(path, name)) for name in inside) if os.path.isdir(path) else (os.access(path, os.X_OK) and re.search(r"(\.exe|\.app|x86_64|x86_32|arm64|arm32|linux\.\w+)$", path))
         if version and program:
             rows.append({"engine": engine, "version": version.group(0), "path": path})
     return rows
@@ -205,26 +222,27 @@ def unity(extra):
     hubs = {"Linux": [HOME / ".config/unityhub", HOME / ".config/UnityHub"],
             "Darwin": [HOME / "Library/Application Support/UnityHub"],
             "Windows": [Path(os.environ.get("APPDATA", HOME)) / "UnityHub"]}.get(SYSTEM, [])
-    folders = [HOME / "Unity/Hub/Editor", "/Applications/Unity/Hub/Editor", "C:/Program Files/Unity/Hub/Editor", *extra]
+    folders = [HOME / "Unity/Hub/Editor", f"{APPS}/Unity/Hub/Editor", "C:/Program Files/Unity/Hub/Editor", *extra]
     folders += filter(None, (read(hub / "secondaryInstallPath.json").strip().strip('"') for hub in hubs))
-    roots = [os.path.join(folder, name) for folder in folders for name in names_in(folder)]
-    for hub in hubs:  # editors the user added to the Hub from elsewhere: the path of the program, below the version's folder
-        for path in re.findall(r'"((?:[^"\\]|\\.)*[/\\]Editor[/\\]+Unity(?:\.exe)?|(?:[^"\\]|\\.)*/Unity\.app)', read(hub / "editors-v2.json")):
-            path = path.replace("\\\\", "/").replace("\\/", "/")
-            roots.append(re.sub(r"/(Editor/+Unity(\.exe)?|Unity\.app)$", "", path))
+    roots = [*extra, *(os.path.join(folder, name) for folder in folders for name in names_in(folder))]
+    for hub in hubs:  # editors the user added to the Hub from elsewhere: each names its program, below the version's folder
+        for path in strings(json_of(read(hub / "editors-v2.json"))):
+            root = re.sub(r"[/\\]+(Editor[/\\]+Unity(\.exe)?|Unity\.app([/\\].*)?)$", "", path)
+            if root != path:
+                roots.append(root)
     return found("Unity", roots, unity_at)
 
 
 def godot(extra):
     installed = by_command("Godot", ("godot", "--version"), ("godot4", "--version"), ("godot-mono", "--version"),
-                           ("/Applications/Godot.app/Contents/MacOS/Godot", "--version"),
+                           (f"{APPS}/Godot.app/Contents/MacOS/Godot", "--version"),
                            ("flatpak", "run", "org.godotengine.Godot", "--version"))
     return installed + by_name("Godot", [*places(extra), str(HOME / "Downloads")], r"godot[_-]?v?\d")
 
 
 def blender(extra):
     programs = sorted(glob.glob("C:/Program Files/Blender Foundation/Blender */blender.exe"), reverse=True)
-    installed = by_command("Blender", ("blender", "--version"), ("/Applications/Blender.app/Contents/MacOS/Blender", "--version"),
+    installed = by_command("Blender", ("blender", "--version"), (f"{APPS}/Blender.app/Contents/MacOS/Blender", "--version"),
                            *((path, "--version") for path in programs), ("flatpak", "run", "org.blender.Blender", "--version"))
     return installed or by_name("Blender", places(extra), r"blender[_-]\d")
 

@@ -24,16 +24,35 @@ measure, compare, report.
 
 1. **Gate.** Does the evidence meet it? A gate that was missed is said plainly.
 2. **Brief.** Does the game still match `docs/game-brief.md`? Name every drift, and ask whether the brief or the game is right.
-3. **Look.** Capture the fixed cameras and compare them with `DESIGN.md` and the concepts.
-4. **Techniques.** Compare *In use* in `docs/tech.md` with the running game, not with the settings file. An engine can switch a feature
+3. **Look.** Capture the fixed cameras and compare them with `DESIGN.md` and the concepts. For the interface, run Impeccable's `audit`
+   on every menu, screen and the HUD, in the running game: see "Clean audits" below.
+4. **Words.** Have the text reviewer read everything a player reads or hears that is new since the last check: interface, dialogue,
+   items, quests, hints, store page. Fix it, and have the changed lines read again.
+5. **Techniques.** Compare *In use* in `docs/tech.md` with the running game, not with the settings file. An engine can switch a feature
    off silently on a platform, a quality level or a material. Decide every *Later* that was due now.
-5. **Budget.** Measure the fixed route on the weakest target. Write the numbers beside the last ones.
-6. **Services and spending.** Run the survey with balances again. Show what was spent, on what, and what was thrown away. Ask whether the
+6. **Budget.** Measure the fixed route on the weakest target. Write the numbers beside the last ones.
+7. **Services and spending.** Run the survey with balances again. Show what was spent, on what, and what was thrown away. Ask whether the
    services, their order and the spending rule still suit the user.
-7. **Engine.** Look for a newer stable version and for changes to features the game uses. Upgrade only between milestones, on a branch,
+8. **Engine.** Look for a newer stable version and for changes to features the game uses. Upgrade only between milestones, on a branch,
    with captures and measurements before and after. Recommend staying when nothing needed is gained.
-8. **Tools and agents.** Fix those that gave wrong or empty results, add those the next milestone needs, remove the unused.
-9. **Licences.** Every asset in the build has its row in `docs/assets.md`, with a licence that allows this use.
+9. **Tools and agents.** Fix those that gave wrong or empty results, add those the next milestone needs, remove the unused.
+10. **Licences.** Every asset in the build has its row in `docs/assets.md`, with a licence that allows this use.
 
-Report in one page: gate passed or not, the numbers, the drifts, and the few decisions only the user can make, each with your
+## Clean audits
+
+Impeccable's audit gives up to 20 points, four in each of five areas. **Aim for 20 of 20**, and treat anything less as open work: every lost
+point is a deviation from the look or a piece of slop that players will see.
+
+- Run it when the first real menu exists, at every milestone, before a store page or trailer is made, and before a release. In between,
+  run it on a screen as soon as it is finished.
+- Fix what it finds at the cause (a shared style, token or component), then run it again. Go on until it is clean or until only points
+  are left that the brief or the engine rules out.
+- Name each point that stays open with its reason, and let the user decide. Never tune the score: no ignored rule, hidden element or
+  narrowed scope to win a point.
+- Some of its checks are for web pages. For an interface drawn by the engine, judge the same five areas from captures and from the
+  interface's code, and say which checks did not apply.
+
+## The report
+
+Report in one page: gate passed or not, the audit score beside the last one, the numbers, the drifts, and the few decisions only the user can make, each with your
 recommendation. Then change the documents to what was decided.

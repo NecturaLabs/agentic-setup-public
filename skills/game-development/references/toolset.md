@@ -49,7 +49,8 @@ Make an agent only for a role that recurs, and start with the first three.
 | **Asset reviewer** | Topology, texture density, seams, skinning, clipping, all sides, licence and ledger | Assets come in regularly |
 | **Performance reviewer** | The measure tool's numbers against the budget, and which pass or thread broke it | A budget is at risk |
 | **Audio reviewer** | Loudness, repetition, mix, masking, missing sounds | Sound is in |
-| **Interface reviewer** | Menus and HUD at the smallest screen, contrast, focus with a controller, text length | There is more than a placeholder |
+| **Interface reviewer** | Menus and HUD at the smallest screen, contrast, focus with a controller, text length. Runs Impeccable's `audit` and aims for 20 of 20 | There is more than a placeholder |
+| **Text reviewer** | Everything a player reads or hears, for generic, padded, repeated or false writing and for voices that all sound alike. Use the `text-slop-reviewer` agent where it is installed, else write one: it returns exact cuts and rewrites and edits nothing | There is text beyond placeholders, above all generated text |
 | **Playtester** | Plays through the tools: goes everywhere, presses everything, reports what broke with steps | Before each milestone gate |
 
 For each agent write: what it judges against (name the files), what evidence it gets (captures, clips, numbers, a diff), what it returns

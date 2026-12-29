@@ -1,14 +1,26 @@
 # Locking the look
 
+## Contents
+
+- 1. Gather what is already decided
+- 2. Show directions
+- 3. Prove the pick with a concept set
+- 4. Write the rules down
+- 5. Prove it in the engine
+- 6. When the user changes the direction
+
+## Who leads
+
 Changing a style after the assets exist costs the assets. So the user looks at pictures of the game before there is a game, picks,
 and the pick becomes rules that every later asset is held to.
 
-[Impeccable](https://github.com/pbakaus/impeccable) runs the decision and owns `PRODUCT.md` and `DESIGN.md`. It is made for websites and
-apps and does not know games. So use its steps, its decision page and its file formats, and where its rules for a web page do not fit a
-view of a game, this page decides. Three things to hold on to:
+[Impeccable](https://github.com/pbakaus/impeccable) leads all visual and interface work, here and for the rest of the project: its
+steps, its decision page, its craft rules, its audits, and its documents `PRODUCT.md` and `DESIGN.md`, which every screen, asset and agent
+is held to. Load it for any menu, HUD, store page or change of style. It is made for websites and apps, so this page adds what a game
+needs and names the few places where a rule for a web page cannot fit a view of a game. Three things to hold on to:
 
 - **Take its path for a project without a look yet**: `document` in seed mode. It sets the direction and stops before implementation. Do
-  not go on to its build, finish review or comp-to-code steps. After the pick, come back here to step 3.
+  not go on to its build, finish review or comp-to-code steps. Once the pick is made and the seed is written, come back here to step 3.
 - **It makes pictures with whatever image tool it finds.** Tell it which service the user chose, and count its pictures against the
   spending rule. No rule yet means no pictures yet: settle it first.
 - **It knows no game platform.** In `PRODUCT.md` write `web` as the platform, the nearest it accepts, and name the real ones (PC, console,
@@ -96,3 +108,16 @@ side, and let the user confirm before more is built in that style. What the engi
 yes, never quietly.
 
 From then on, only the user changes the direction. Everyone else, agents included, keeps the rules or proposes a change.
+
+## 6. When the user changes the direction
+
+A remark such as "darker", "less realistic" or "I don't like these menus" is a change of direction, not a repair of one screen.
+
+1. Say back what you understood, and which rules, screens and finished assets it touches, with the cost of redoing them.
+2. **Change the documents first, through Impeccable**: a refinement updates the rules and values in `DESIGN.md`; a new look is a replacement
+   world with its own direction round; a change in who plays or why goes into `PRODUCT.md` through `init`. Never leave two directions in
+   one file, and never fix screens while the document still says the old thing.
+3. Show new concepts for what changed, beside the old ones, and get a yes: gate 2 for that part. Replace the pictures in `docs/concepts/`.
+4. Bring the game to the new rules, the fixed cameras and the audit included, and list what still follows the old ones until it is done.
+
+Small corrections add up. When the user has corrected the same thing twice, write the rule behind it into `DESIGN.md`.

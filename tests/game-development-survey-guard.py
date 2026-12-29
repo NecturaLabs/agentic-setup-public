@@ -40,7 +40,7 @@ class Survey(unittest.TestCase):
         environment.update(PATH=str(self.bin), HOME=str(self.home))
         for patch in (mock.patch.dict(os.environ, environment, clear=True), mock.patch.object(survey, "HOME", self.home),
                       mock.patch.object(survey, "SYSTEM", "Linux"), mock.patch.object(survey, "mounted", list),
-                      mock.patch.object(survey, "SHARED", ()),
+                      mock.patch.object(survey, "SHARED", ()), mock.patch.object(survey, "APPS", str(self.root / "none")),
                       mock.patch.object(survey, "fetch", side_effect=AssertionError("called out"))):
             patch.start()
             self.addCleanup(patch.stop)
@@ -160,10 +160,13 @@ class Survey(unittest.TestCase):
             (apps / name).touch()
             (apps / name).chmod(0o755)
         (apps / "blender-5.3.0-linux-x64").mkdir()
+        (apps / "blender-5.3.0-linux-x64/blender").touch()
+        (apps / "godot-4.3-tutorial").mkdir()
         report = survey.survey(False, [str(apps)])
         self.assertEqual([(entry["engine"], entry["version"]) for entry in report["engines"]],
                          [("Unreal Engine", "5.9.0"), ("Unreal Engine", "5.7.1"), ("Godot", "4.8-stable")])
-        self.assertEqual([entry["path"] for entry in report["blender"]], [str(apps / "blender-5.3.0-linux-x64")])
+        for folder in (apps, apps / "blender-5.3.0-linux-x64"):
+            self.assertEqual([entry["version"] for entry in survey.survey(False, [str(folder)])["blender"]], ["5.3.0"])
 
     def test_unity_editors_added_to_the_hub_from_elsewhere(self):
         editor = self.root / "disk/6000.2.1f1/Editor"
@@ -173,6 +176,14 @@ class Survey(unittest.TestCase):
         hub.mkdir(parents=True)
         (hub / "editors-v2.json").write_text(json.dumps({"data": [{"version": "6000.2.1f1", "location": [str(editor / "Unity")]}]}))
         self.assertEqual([entry["version"] for entry in survey.engines([])], ["6000.2.1f1"])
+
+    def test_the_hub_on_windows_writes_backslashes(self):
+        hub = self.root / "roaming/UnityHub"
+        hub.mkdir(parents=True)
+        (hub / "editors-v2.json").write_text(json.dumps({"data": [{"location": ["D:\\Unity\\6000.2.1f1\\Editor\\Unity.exe"]}]}))
+        os.environ["APPDATA"] = str(self.root / "roaming")
+        with mock.patch.object(survey, "SYSTEM", "Windows"), mock.patch.object(survey, "found", side_effect=lambda _engine, roots, _version: roots):
+            self.assertIn("D:\\Unity\\6000.2.1f1", survey.unity([]))
 
     def test_azure_names_from_the_vendor_samples(self):
         os.environ["AZURE_ENDPOINT"] = "https://example.com"

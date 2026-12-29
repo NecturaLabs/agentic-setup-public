@@ -16,7 +16,8 @@ use defines its own dispatch.
 - Where the `<model>-<effort>` agent types are installed in `~/.claude/agents/`, delegate through them, and never pass a `model` that contradicts the
   type. `sonnet-*` is the default for work with a clear spec and a check; `haiku-*` is for narrow, fully specified,
   high-volume steps, never multi-file coding or debugging; `opus-*` only for judgment-led or costly-to-fail work.
-- Where they are installed: `Explore` locates code; `source-verifier` checks a plan's claims against the source; `researcher` does the
+- Where they are installed: `text-slop-reviewer` reads the words people will see for generic, padded or false writing, at every
+  checkpoint; `Explore` locates code; `source-verifier` checks a plan's claims against the source; `researcher` does the
   reuse-before-making and best-practice due diligence with dated sources.
 - Use the lowest effort that meets the bar; with a checker, rerun only failures one level up.
 - At most **5 subagents active at once**, nested agents included. A scripted multi-agent workflow needs my explicit opt-in:

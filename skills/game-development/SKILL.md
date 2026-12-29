@@ -40,8 +40,8 @@ earlier one, say so and ask again rather than bending the later one.
 
 `project-setup` hands over here once it knows the project is a game, and goes on after step 8 with the repository, instruction file,
 linting and CI. Started without it in a new project, do the steps here, then load `project-setup` for the rest.
-The first files need a home: before step 2 writes the brief, make sure the folder is a Git repository with the engine's ignore file, and
-Git LFS for pictures, models and sound.
+The first files need a home: before step 2 writes the brief, make sure the folder is a Git repository, with Git LFS
+for pictures, models and sound. The engine's ignore file joins in step 3.
 
 **An existing game is adopted, not restarted.** Its work goes on. Read what it has, list which of the documents below are missing, and
 write those from what is there, for the user to confirm. Its look is documented as it is (Impeccable's `document`). The gates hold for a
@@ -54,14 +54,15 @@ prototype gets a short brief, one round of concepts and only the techniques that
 
 Come back at each milestone and run the check in [milestones.md](references/milestones.md). Every choice stays open: when the user
 changes one (a service, the spending rule, the style, the scope), change it in its document at once, say what else it touches, and
-carry on. A changed look goes through gate 2 again, for the part that changed.
+carry on. A changed look updates Impeccable's documents first and goes through gate 2 again, for the part that changed
+([visual-direction.md](references/visual-direction.md), section 6).
 
 ## What the project keeps
 
 | File | Holds |
 |---|---|
 | `docs/game-brief.md` | The approved brief, with what the game is not |
-| `PRODUCT.md`, `DESIGN.md` | Impeccable's files: who plays and why; the look as rules and numbers |
+| `PRODUCT.md`, `DESIGN.md` | Impeccable's files, kept true through Impeccable: who plays and why; the look as rules and numbers. They follow the user's latest word on style |
 | `docs/concepts/` | The approved concepts, each with its prompt and source |
 | `docs/tech.md` | Every technique area: in use, later, or not here, with the reason and measurements |
 | `docs/assets.md` | Services and who leads, the spending rule, and a ledger of every imported or generated asset |
@@ -80,6 +81,9 @@ The project's own layout wins where it has one.
   user chose. Keys are never printed, logged or committed.
 - **Look before you claim.** A script that ran proves nothing about how something looks, moves or sounds. Capture it from the
   gameplay camera, view it at full size, and compare it with the approved concept.
+- **Impeccable leads everything visual**: the look, every menu and screen, their audits and their documents.
+- **No slop, in pictures or words.** Generated text, art and menus are drafts. A reviewer that did not make them reads or views them before
+  they count as done, and Impeccable's audit is run at every checkpoint with 20 of 20 as the aim.
 - **Prove a technique here before a plan rests on it.** Engine features can be experimental, unsupported on a platform, or broken in
   one build. Try the smallest scene that uses it on this machine first.
 - **Run quietly.** Start engines, editors and games without sound and without taking the user's focus.

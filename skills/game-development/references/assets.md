@@ -24,15 +24,21 @@ call their balance or usage tool.
 | **ElevenLabs** | Sound effects, music, voices | its plugin or MCP server, `ELEVENLABS_API_KEY` | the plugin's usage tool, or `GET /v1/user/subscription` |
 | **Codex** | **Images only, here** | `codex exec` with its image skill (see `codex-lanes`) | percent of the plan's allowance used; an image costs several normal turns |
 | **Azure Foundry** | Images | the resource's endpoint and key, or `az login` | no single balance: billed per image, spend is in the subscription's cost analysis. `az cognitiveservices account deployment list` names the deployed image models |
-| **Fab** | Marketplace: models, materials, sound, effects | Epic's own Fab tools in Unreal 5.9 and later, else fab.com by hand | what the user already owns there |
+| **Fab** | Marketplace: models, materials, sound, effects | Epic's Fab Agent API for any engine; Epic's Fab toolset inside Unreal 5.8 and later | what the user already owns there |
 
 A service that is installed but signed out: tell the user the one command that signs them in. A service they do not have: mention it only
 when the game needs what it makes, with what it costs.
 
-**Fab is worth offering to every game, through Epic's own tools.** Unreal 5.9 has a Fab toolset behind its MCP plugin: search, listing
-details, the user's library, and installing what is owned or free into the open project. Help the user switch on the plugin and that
-toolset; signing in is their step, in the browser window it opens. For other engines the user searches and downloads on fab.com, and
-you say what to look for. Do not write or recommend scripts that call Fab: its terms ask for interfaces that Epic provides or approves.
+**Fab is worth offering to every game, through the two ways Epic made for agents** (read on 2026-12-29):
+
+- **The Fab Agent API**, for every engine and before one is chosen. Plain web requests without a sign-in: search, details, and download of
+  free assets in formats other than Unreal's own. Read `https://www.fab.com/llms.txt` first and keep to its rules and rate limits. Show
+  the user a listing's licence and wait for their yes before a download.
+- **The Fab toolset in Unreal 5.8 and later**, behind the engine's MCP plugin (experimental): also the user's own library, and installing
+  owned or free assets into the open project. Help the user switch both on. Signing in is their step, in the browser window it opens.
+
+Buying, and adding something to the library, happens on fab.com and is the user's step. Use no other automated way into Fab: its terms ask
+for interfaces that Epic provides or approves.
 
 ## Who makes what
 

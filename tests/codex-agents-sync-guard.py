@@ -434,6 +434,7 @@ class ShippedAgents(unittest.TestCase):
                 "frontend-visual-reviewer",
                 "researcher",
                 "source-verifier",
+                "text-slop-reviewer",
             ],
         )
 
