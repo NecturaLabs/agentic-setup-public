@@ -26,3 +26,12 @@ For the main agent, read at session start.
 - Setup research (only with the `setup-research.py` hook): when a digest waits, ask me whether to run the pass. On yes, claim
   it with `d=~/.local/state/agentic-setup-public/setup-research; mv "$d/pending.md" "$d/claimed-$(date +%s).md"`, check every
   candidate at its primary source, propose what would improve the setup, apply only what I pick, then delete the claimed digest. On no, run the `touch` the notice gives.
+- Thread titles in T3 Code: the title says what the work is now.
+  - Format: Title Case, two to four words, at most 28 characters with spaces, so that the sidebar shows it whole: when it is
+    too long choose shorter words, never cut it off. The topic as a noun phrase, ` + ` between two topics and never more than
+    two. No project name (the sidebar shows it), copy of my prompt, status, date, issue or PR number, quotes or emoji.
+  - When: before the final reply of every turn, the first included; when a checklist is started; when the work moves to a
+    different area; and in the first turn after a compaction. Go by the whole conversation: a follow-up or small fix within the
+    topic changes nothing.
+  - How: `t3_thread_update` with `action: rename`, on your own thread only, without announcing it. A title I set myself stays
+    until the topic really moves. A new thread you launch gets a title in this format; subagents never rename.

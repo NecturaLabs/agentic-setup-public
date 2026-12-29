@@ -3,6 +3,13 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.7.0 — 2026-12-29
+
+### Added
+
+- The example working agreement and the `self-control` skill say how an agent titles its T3 Code thread: short enough for the sidebar, about the
+  current topic, and checked before the final reply of each turn. The title no longer stays a copy of the first prompt.
+
 ## 6.6.6 — 2026-12-28
 
 ### Changed

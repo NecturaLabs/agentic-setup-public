@@ -86,6 +86,10 @@ Follow the user's convention. Without one, use lowercase words joined by hyphens
 `atlas-optimizations`. Rename when the name is missing, generic or no longer fits the work, and pick one that no other running session
 has. A rename alone needs no `resume`.
 
+In T3 Code the title stands in a narrow sidebar beside the project's name, and starts as a copy of the first prompt. Without a convention, use
+two to four words in Title Case for the current topic, at most 28 characters and without the project: `Checkout Audit + Refunds`. Compare
+it with the topic before the final reply of each turn, and rename when the topic has moved. A title the user chose stays until then.
+
 ## Reload plugins (Claude Code)
 
 Use it when the work needs a plugin that was just installed or updated, not routinely: a reload that changes the MCP tools costs the

@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "agent-sweatshop"
-version = "6.6.6"
+version = "6.7.0"
 dependencies = [
  "clap",
  "httparse",

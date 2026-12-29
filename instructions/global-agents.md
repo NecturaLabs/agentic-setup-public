@@ -80,6 +80,15 @@ guard and name the conflict in your report.
 - Commit and push only when asked (a skill's commit steps count), and to a release branch (`main` by default) only when I
   name it. Never force a rejected push, force-push a shared branch, rewrite pushed history or skip hooks (`--no-verify`).
 
+## Thread titles
+
+In T3 Code the main agent titles its own thread. This is a required step, however small the task: **before the final reply
+of every turn**, and when you start a checklist, compare the title with what the conversation is about now. In the first
+turn always set it, because T3 Code's own title only reflects my first prompt; later, rename when the topic has moved.
+Call `t3_thread_update` (`action: rename`, `title`, no `threadId`; load it first where tools are deferred) and don't mention it.
+Two to four words in Title Case, at most 28 characters so that it is never cut off with `…`, ` + ` between two topics:
+`Checkout Audit + Refunds`. Details: `session.md`.
+
 ## Done and reporting
 
 - **Done means evidence, not confidence**: proper fixes at the cause, never workarounds.
