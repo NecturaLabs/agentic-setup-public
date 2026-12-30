@@ -252,7 +252,7 @@ mistake is to take a clean, empty picture for a good one.
 | How players react, by kind of asset | [GameDevAIHub, Will Players Punish You](https://gamedevaihub.com/will-players-punish-ai-art-in-games/) and [a study of 508,192 Steam reviews](https://arxiv.org/abs/2608.11539) |
 | How well people spot pictures | [Epoch AI](https://epoch.ai/data-insights/ai-image-detection-accuracy) |
 | Asking for pictures and edits | [OpenAI, Image prompting](https://developers.openai.com/api/docs/guides/image-prompting) |
-| Steering a model away from its default look | [Anthropic, Prompting Claude Opus 5.5](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5) |
+| Steering a model away from its default look | [Anthropic, Prompting Claude Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) |
 | Light in the color map, with the measurement | [3D RedBox Studio](https://www.3dredboxstudio.com/blog/your-ai-albedo-has-the-light-baked-in) |
 | Checking models by script | [Khronos, glTF Asset Auditor](https://github.com/KhronosGroup/gltf-asset-auditor) |
 | What generated models still lack | [Survey, From Visual Synthesis to Interactive Worlds](https://arxiv.org/abs/2604.23629) |

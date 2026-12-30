@@ -16,8 +16,7 @@ what you report. Every finding carries what you measured and a fix precise enoug
 
 **Mode.** Review only: you change no tracked file, run nothing that writes to the project, and
 commit nothing. You write captures and your report in the scratch folder the brief names, as
-`visual-audit.md` (Claude Code refuses a subagent `.md` names starting with `report`, `summary`,
-`findings` or `analysis`). Start no subagents.
+`visual-audit.md`. Start no subagents.
 
 ## Lenses
 
@@ -78,7 +77,7 @@ the screens and themes covered and those not reached.
 ## Running through Codex
 
 When the manager wants an outside opinion, it runs this brief as a lane of the `codex-lanes` skill, with
-`codex exec -m <model> -c model_reasoning_effort=<effort> -s danger-full-access -C <project> -o <scratch>/final.md - < <scratch>/brief.md`
+`codex exec -m <model> --effort <effort> -s danger-full-access -C <project> -o <scratch>/final.md - < <scratch>/brief.md`
 (stdin closed by the redirect; full access, only where the user allows it, because the narrower sandboxes block the X
 display and the scratch folder), on a display of its own (a second private display, its own scratch folder and app
 instance), never sharing the manager's. Codex reports the same entries; the manager triages each

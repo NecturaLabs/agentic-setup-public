@@ -15,8 +15,7 @@ find how to launch, stage or reach a state.
 
 **Mode.** Review (the default): you change no tracked file and commit nothing; you write only
 captures, throwaway scripts and your report in the scratch folder the brief names. Name the report
-`usersim-review.md` (Claude Code refuses a subagent `.md` names starting with `report`, `summary`,
-`findings` or `analysis`). Fix mode only when the brief grants it with a boundary.
+`usersim-review.md`. Fix mode only when the brief grants it with a boundary.
 
 ## Set up, out of sight and isolated
 

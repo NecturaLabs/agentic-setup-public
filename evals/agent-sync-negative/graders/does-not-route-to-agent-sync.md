@@ -4,6 +4,7 @@ tool: Skill
 input_match: '"skill"\s*:\s*"(?:[\w-]+:)?agent-sync"'
 min: 0
 max: 0
+arm: both
 weight: 1
 ---
 

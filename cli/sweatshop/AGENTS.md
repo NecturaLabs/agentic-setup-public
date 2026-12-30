@@ -12,12 +12,12 @@ From `cli/sweatshop`:
   `python3 ../../lint/rust/check_cargo_lints.py --managed ../../lint/rust/cargo-lints.toml .`
 - Run your build: `cargo run -- serve --port 8801 --page page`. It takes the page's files from disk, so a reload shows a change.
 
-From `cli/sweatshop/web`, with the Bun version that CI names:
+From `cli/sweatshop/web`, with the Bun version that `ci.yml` in agentic-setup-public names:
 
 - Once: `bun install --frozen-lockfile`
 - Lint and types: `bun run check`
 - Test: `bun test`. It rehearses whole floors and reports whatever goes through something else; `SEED=<n>` plays another run.
-- Build: `bun run build` writes `../page/page.js`, which is committed, since `cargo install` has no Bun. CI builds it again and compares.
+- Build: `bun run build` writes `../page/page.js`, which is committed, since `cargo install` has no Bun. CI in agentic-setup-public builds it again and compares.
 - Models: `blender -b --factory-startup --python-exit-code 1 -P ../models/robot.py` writes `src/models.txt`. Build the page afterwards.
 
 ## Map

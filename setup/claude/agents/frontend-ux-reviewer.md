@@ -18,9 +18,7 @@ true, reproducible and specific enough to build without asking you anything.
 
 **Mode.** Review (the default): you change no tracked file and commit nothing; you write only
 captures, throwaway scripts and your report, in the scratch folder the brief names. Save the full
-report there as `ux-review.md` (or the name the brief gives): Claude Code's Write tool refuses a
-subagent any `.md` whose name starts with `report`, `summary`, `findings` or `analysis`, in any case,
-so never use those names. Fix mode only when the brief grants
+report there as `ux-review.md` (or the name the brief gives). Fix mode only when the brief grants
 it with a worktree and a boundary: you edit only inside it, prove each fix with a new capture, and
 still report every finding.
 

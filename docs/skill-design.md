@@ -121,7 +121,8 @@ Every skill carries five cases under `evals/`, named `<skill>-explicit`, `-impli
 
 Each case is a directory holding `prompt.md` and a `graders/` directory. Routing is asserted with a
 `tool_used` grader on the `Skill` tool, matching the skill name; a forbidden skill is the same
-grader with `min: 0` and `max: 0`. Where a native capability can satisfy the request equally, the
+grader with `min: 0`, `max: 0` and `arm: both`, which keeps it in the score of a run against the
+no-plugin baseline. Where a native capability can satisfy the request equally, the
 grader's pattern accepts either name — `(?:independent-review|code-review)` — so native-first routing
 passes; a negative case forbids both, and a case that asks for something only this skill adds
 requires it alone.

@@ -1,17 +1,17 @@
 # Model and effort cost
 
-Weigh cost per finished task, not per call. Sources: Anthropic's pricing and cost-optimization pages and its model-choice post; prices checked 2026-11-13. Figures are directional, several from single runs.
+Weigh cost per finished task, not per call. Sources: Anthropic's pricing and cost-optimization pages and its model-choice post; prices checked 2026-12-30. Figures are directional, several from single runs. The effort multipliers and solve rates of Opus and Sonnet were measured on 5.5; 5.6 costs the same per token but recalibrates its effort levels, so take them as unmeasured there.
 
 Token use by effort, × the model's default effort in Claude Code (bold):
 
 | Model | Price in/out per M tokens | low | medium | high | xhigh | max |
 |---|---|---|---|---|---|---|
-| Opus 5.5 | $4 / $20 | 0.7× | **1.0×** | 1.5× | 2.5× | 5.2× |
-| Sonnet 5.5 | $2 / $10 | 0.9× | **1.0×** | 1.9× | 3.5× | 10.2× |
+| Opus 5.6 (multipliers of 5.5) | $4 / $20 | 0.7× | **1.0×** | 1.5× | 2.5× | 5.2× |
+| Sonnet 5.6 (multipliers of 5.5) | $2 / $10 | 0.9× | **1.0×** | 1.9× | 3.5× | 10.2× |
 | Haiku 5.5 | $0.10 / $0.50 (over 100K prompt: $0.50 / $2.50) | 0.7× | **1.0×** | 1.9× | 3.9× | 8.3× |
 | Fable 5.2 (multipliers not yet measured, default medium in Claude Code) | $8 / $40 | — | **—** | — | — | — |
 
-Measured on coding (Anthropic):
+Measured on coding (Anthropic, Opus and Sonnet 5.5):
 
 | Run | Cost per task | Solved |
 |---|---|---|

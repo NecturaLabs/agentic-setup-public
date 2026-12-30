@@ -29,7 +29,7 @@ session file under `~/.codex/sessions/`, no `-o` file, no error. **Every lane st
 ## The command
 
 ```bash
-codex exec -m <model> -c model_reasoning_effort=<effort> -s <sandbox> -C <workdir> \
+codex exec -m <model> --effort <effort> -s <sandbox> -C <workdir> \
   -o <scratch>/final.md - < <scratch>/brief.md > <scratch>/lane.log 2>&1
 ```
 

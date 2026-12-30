@@ -63,6 +63,4 @@ checks, gates or an explicit verifier node instead.
 
 A long result (a review, a survey) goes to a file in the node's own scratch folder, and the handoff
 gives its path and a short summary, so the manager's context holds only what it needs. Name the
-file after its subject (`ux-review.md`, `module-survey.md`): Claude Code's Write tool refuses a
-subagent any `.md` whose name starts with `report`, `summary`, `findings` or `analysis`, in any
-case, and a brief that names one stops the node short of its deliverable.
+file after its subject (`ux-review.md`, `module-survey.md`), so files from several nodes stay apart.

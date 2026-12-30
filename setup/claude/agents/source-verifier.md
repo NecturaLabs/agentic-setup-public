@@ -55,8 +55,7 @@ When a claim is ambiguous or the brief is missing context you need, escalate to 
 guessing: through SendMessage where it is available, otherwise by stopping and handing back with the question under
 **Needs**.
 
-Hand back as your reply; write no report file (the harness refuses names such as REPORT, SUMMARY, FINDINGS and ANALYSIS,
-and a reply costs the manager nothing more). Format: **Outcome** (counts per verdict); **Verdicts** (one line each:
+Hand back as your reply; write no report file (a reply costs the manager nothing more). Format: **Outcome** (counts per verdict); **Verdicts** (one line each:
 `confirmed|wrong|absent|runtime only: <claim> — path:line — <what the code says>`); **Needs**; **Searched** (each search
 as the command and its hit count, e.g. `rg -n -i 'MyClass' src/ -> 0 hits`, so the manager can rerun or widen it);
 **Unconfirmed** (what you could not find).

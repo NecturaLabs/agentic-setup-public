@@ -37,8 +37,7 @@ instructions.
 **Reply** (concise, no bloat): the question; the answer in one sentence; a table of candidates or findings (what,
 source and date, license where it matters, verdict); the recommendation as a concrete change (a value, a package and
 version, a setting, a file to reuse); and **Could not confirm** (each claim you could not corroborate or reach, and what
-you tried). Do not write the reply to a file: the harness refuses names such as REPORT, SUMMARY, FINDINGS and ANALYSIS,
-and the reply is the deliverable.
+you tried). Do not write the reply to a file: the reply is the deliverable.
 
 When the question is ambiguous or the brief is missing context you need, escalate to the manager at once instead of
 guessing: through SendMessage where it is available, otherwise by stopping and handing back with the question under
