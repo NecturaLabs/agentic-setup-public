@@ -70,7 +70,23 @@ check "odd-settings-ignored" "Context: 100k used of the 1M auto-compact window (
 printf '{"type":"assistant","message":{"model":"claude-haiku-4-5","usage":{"input_tokens":100000}}}\n' >> "$MAIN"
 check "older-model-window" "Context: 100k used of the 200k auto-compact window (50%)." "$(line)"
 printf '{"type":"assistant","message":{"model":"claude-haiku-5-5","usage":{"input_tokens":100000}}}\n' >> "$MAIN"
-check "haiku-5-window" "Context: 100k used of the 1M auto-compact window (10%)." "$(line)"
+check "haiku-5-default-window" "Context: 100k used of the 400k auto-compact window (25%)." "$(line)"
+# A window saved for the model beats the general one, whatever suffix or date the model id carries;
+# "auto" there means Claude Code's own default for that model.
+printf '{"autoCompactWindow": 500000, "modelSettings": {"claude-haiku-5-5": {"autoCompactWindow": 300000}, "claude-opus-5-6": {"autoCompactWindow": "auto"}}}' > "$CONFIG/settings.json"
+check "per-model-window" "Context: 100k used of the 300k auto-compact window (33%)." "$(line)"
+check "env-beats-per-model" "Context: 100k used of the 200k auto-compact window (50%)." "$(ENV_WINDOW=200000 line)"
+model_is() { printf '{"type":"assistant","message":{"model":"%s","usage":{"input_tokens":100000}}}\n' "$1" >> "$MAIN"; }
+model_is 'claude-haiku-5-5-20261107'
+check "per-model-window-dated-id" "Context: 100k used of the 300k auto-compact window (33%)." "$(line)"
+model_is 'claude-opus-5-6[1m]'
+check "per-model-auto" "Context: 100k used of the 400k auto-compact window (25%)." "$(line)"
+model_is 'claude-sonnet-5-6'
+check "general-window-for-other-models" "Context: 100k used of the 500k auto-compact window (20%)." "$(line)"
+printf '{"autoCompactWindow": "auto", "modelSettings": []}' > "$CONFIG/settings.json"
+check "general-auto" "Context: 100k used of the 400k auto-compact window (25%)." "$(line)"
+model_is 'claude-opus-4-6'
+check "extended-window-model" "Context: 100k used of the 1M auto-compact window (10%)." "$(line)"
 printf '{"autoCompactWindow": 500000}' > "$CONFIG/settings.json"
 : > "$MAIN"; rm -rf "$PAD/.context-meter"
 

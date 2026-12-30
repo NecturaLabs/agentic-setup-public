@@ -1,7 +1,7 @@
 {
   "name": "sysres",
   "description": "Live CPU, memory, GPU and disk use, the project's CI state and test count in the band above the prompt, and /sysres for a fuller snapshot. Linux only.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "author": {
     "name": "NecturaLabs",
     "url": "https://github.com/NecturaLabs"

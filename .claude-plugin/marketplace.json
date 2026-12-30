@@ -145,7 +145,7 @@
       "skills": [
         "./skills/"
       ],
-      "homepage": "https://www.remotion.dev/docs/ai/skills",
+      "homepage": "https://www.remotion.dev/docs/agents/skills",
       "category": "design"
     },
     {
@@ -240,7 +240,7 @@
     {
       "name": "sysres",
       "description": "A Claude Code mod: one line above the prompt with CPU, RAM, GPU and VRAM use, the project's CI state and test count, the model and effort, and context used against the auto-compact window; /sysres prints a fuller snapshot. Linux; GPU figures from amdgpu; CI from GitHub Actions through gh.",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "source": "./plugins/sysres",
       "license": "Apache-2.0",
       "category": "productivity"

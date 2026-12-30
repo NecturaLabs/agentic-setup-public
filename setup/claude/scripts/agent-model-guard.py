@@ -6,8 +6,13 @@ Resolution mirrors Claude Code's (docs, "Choose a model", v2.1.251 on): an
 explicit `model` argument, else the agent definition's `model` frontmatter,
 else CLAUDE_CODE_SUBAGENT_MODEL, else the caller's model. `inherit`, forks and
 the built-in Explore and Plan agents take the caller's model; a definition
-named Explore or Plan overrides the built-in with its own `model`. Effort is the
-definition's `effort` frontmatter, else the caller's effort.
+named Explore or Plan overrides the built-in with its own `model`.
+
+Effort (docs, "Choose an effort level"): CLAUDE_CODE_EFFORT_LEVEL, else an
+explicit `effort` argument, else the definition's `effort`, else the effort of
+the subagent that spawns it, else CLAUDE_CODE_SUBAGENT_EFFORT, else the session's
+effort, which reaches only a subagent on the session's own model: on another one
+the name says the model alone. A fork takes the caller's.
 
 A `model` argument that contradicts a `<model>-<effort>` type is rewritten to
 the matching type when one exists, so the type column cannot lie either.
@@ -22,6 +27,7 @@ from pathlib import Path
 
 FAMILIES = ("opus", "sonnet", "haiku", "fable")
 TYPED = re.compile(rf"^({'|'.join(FAMILIES)})-(low|medium|high|xhigh|max)$")
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
 FOLLOW_CALLER = {"Explore", "Plan"}
 HOME = Path.home()
 
@@ -100,6 +106,18 @@ def caller_model(transcript):
     return found[-1] if found else None
 
 
+def spawn_effort(data, asked, defined, same_model):
+    """The effort a subagent other than a fork runs at, or None when nothing here tells."""
+    caller = (data.get("effort") or {}).get("level")
+    from_subagent = caller if data.get("agent_id") else None
+    session = caller if same_model else None
+    for level in (os.environ.get("CLAUDE_CODE_EFFORT_LEVEL"), asked, defined, from_subagent,
+                  os.environ.get("CLAUDE_CODE_SUBAGENT_EFFORT"), session):
+        if level in EFFORTS:  # the variable also takes "auto" and "unset", which set nothing
+            return level
+    return None
+
+
 def unique(data, label):
     """A name held by a live agent is not reassigned, so number repeats per session."""
     state = Path(data.get("scratchpad_dir") or os.environ.get("CLAUDE_CODE_TMPDIR") or tempfile.gettempdir()) / f"agent-names-{data.get('session_id', 'none')}.json"
@@ -146,7 +164,7 @@ def main():
         elif not chosen:
             chosen = os.environ.get("CLAUDE_CODE_SUBAGENT_MODEL") or parent_model
         model = family(chosen)
-        effort = fm.get("effort") or parent_effort
+        effort = spawn_effort(data, ti.get("effort"), fm.get("effort"), model == family(parent_model))
 
     if not model:
         return

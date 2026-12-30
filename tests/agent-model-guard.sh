@@ -24,7 +24,7 @@ check() {
 SANDBOX=$(mktemp -d "${TMPDIR:-/tmp}/agentskills agent-model.XXXXXX")
 trap 'rm -rf -- "$SANDBOX"' EXIT
 export HOME="$SANDBOX/home"
-unset CLAUDE_CODE_SUBAGENT_MODEL
+unset CLAUDE_CODE_SUBAGENT_MODEL CLAUDE_CODE_EFFORT_LEVEL CLAUDE_CODE_SUBAGENT_EFFORT
 PAD="$SANDBOX/scratch pad"
 PROJECT="$SANDBOX/project"
 mkdir -p "$PAD" "$PROJECT/deep/er" "$HOME/.claude/agents" "$PROJECT/.claude/agents"
@@ -51,8 +51,8 @@ printf '{"message":{"model":"claude-sonnet-5-5"}}\n{"message":{"model":"claude-o
 n=0
 spawn() {
   n=$((n + 1))
-  out=$(printf '{"tool_name":"Agent","session_id":"%s","scratchpad_dir":"%s","cwd":"%s","transcript_path":"%s","effort":{"level":"medium"},"tool_input":%s}' \
-    "${SESSION:-s$n}" "$PAD" "${FROM:-$PROJECT}" "$transcript" "$1" | python3 -B "$HOOK" 2>&1); rc=$?
+  out=$(printf '{"tool_name":"Agent","session_id":"%s","scratchpad_dir":"%s","cwd":"%s","transcript_path":"%s","effort":{"level":"medium"}%s,"tool_input":%s}' \
+    "${SESSION:-s$n}" "$PAD" "${FROM:-$PROJECT}" "$transcript" "${CALLER:+,\"agent_id\":\"$CALLER\"}" "$1" | python3 -B "$HOOK" 2>&1); rc=$?
 }
 field() { # a field of the rewritten input, or nothing
   python3 -I -c 'import json, sys
@@ -65,7 +65,8 @@ named() { # case, expected name, tool_input
 
 # --- Which model and effort ---------------------------------------------------------------------------
 named "typed-agent" "sonnet-high" '{"subagent_type":"sonnet-high"}'
-named "argument-beats-definition" "haiku-medium" '{"subagent_type":"plain","model":"haiku"}'
+# The session's effort does not reach another model, so that name says the model alone.
+named "argument-beats-definition" "haiku" '{"subagent_type":"plain","model":"haiku"}'
 named "argument-beats-definitions-model" "opus-low" '{"subagent_type":"local","model":"opus"}'
 named "definition-model" "haiku-max" '{"subagent_type":"quoted"}'
 named "definition-in-the-project" "haiku-low" '{"subagent_type":"local"}'
@@ -74,7 +75,7 @@ named "inherit-takes-the-callers" "opus-medium" '{"subagent_type":"inheriting"}'
 named "no-type-is-general-purpose" "opus-medium" '{}'
 named "caller-is-the-last-model-used" "opus-medium" '{"subagent_type":"plain"}'
 export CLAUDE_CODE_SUBAGENT_MODEL=sonnet
-named "variable-beats-the-caller" "sonnet-medium" '{"subagent_type":"plain"}'
+named "variable-beats-the-caller" "sonnet" '{"subagent_type":"plain"}'
 named "variable-not-for-forks" "opus-medium" '{"subagent_type":"fork"}'
 named "variable-not-for-explore" "opus-medium" '{"subagent_type":"Explore"}'
 named "variable-not-for-plan" "opus-medium" '{"subagent_type":"Plan"}'
@@ -84,6 +85,24 @@ unset CLAUDE_CODE_SUBAGENT_MODEL
 named "fork-ignores-the-argument" "opus-medium" '{"subagent_type":"fork","model":"haiku"}'
 agent "$HOME/.claude/agents/Explore.md" 'name: Explore' 'model: haiku' 'effort: low'
 named "own-explore-overrides" "haiku-low" '{"subagent_type":"Explore"}'
+
+# --- Where the effort comes from ------------------------------------------------------------------------
+named "effort-argument-beats-definition" "opus-xhigh" '{"subagent_type":"opus-high","effort":"xhigh"}'
+named "effort-argument-without-definition" "haiku-low" '{"subagent_type":"plain","model":"haiku","effort":"low"}'
+named "effort-argument-not-for-forks" "opus-medium" '{"subagent_type":"fork","effort":"xhigh"}'
+CALLER=a1 named "a-subagents-effort-reaches-any-model" "haiku-medium" '{"subagent_type":"plain","model":"haiku"}'
+export CLAUDE_CODE_SUBAGENT_EFFORT=high
+named "effort-default-for-subagents" "haiku-high" '{"subagent_type":"plain","model":"haiku"}'
+named "effort-default-beats-the-sessions" "opus-high" '{"subagent_type":"plain"}'
+named "definition-beats-effort-default" "opus-low" '{"subagent_type":"opus-low"}'
+named "effort-default-not-for-forks" "opus-medium" '{"subagent_type":"fork"}'
+CALLER=a1 named "a-subagents-effort-beats-the-default" "haiku-medium" '{"subagent_type":"plain","model":"haiku"}'
+unset CLAUDE_CODE_SUBAGENT_EFFORT
+export CLAUDE_CODE_EFFORT_LEVEL=max
+named "effort-variable-beats-everything" "opus-max" '{"subagent_type":"opus-high","effort":"xhigh"}'
+export CLAUDE_CODE_EFFORT_LEVEL=auto
+named "effort-variable-auto-is-unset" "opus-high" '{"subagent_type":"opus-high"}'
+unset CLAUDE_CODE_EFFORT_LEVEL
 
 mkdir -p "$HOME/.claude/plugins"
 agent "$SANDBOX/plugin/agents/checker.md" 'name: checker' 'model: sonnet' 'effort: xhigh'

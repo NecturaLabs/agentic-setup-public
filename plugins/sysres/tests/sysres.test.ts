@@ -122,11 +122,22 @@ test('compact window: environment, then settings, capped at the model window', (
   expect(parseSize('500k')).toBe(500000)
   expect(parseSize('1M')).toBe(1000000)
   expect(parseSize(400)).toBe(400000)
-  expect(compactWindow(undefined, 500000, 1_000_000)).toBe(500000)
-  expect(compactWindow('200000', 500000, 1_000_000)).toBe(200000)
-  expect(compactWindow('200k', 500000, 1_000_000)).toBe(500000)
-  expect(compactWindow(undefined, 2_000_000, 1_000_000)).toBe(1_000_000)
-  expect(compactWindow(undefined, undefined, 1_000_000)).toBe(1_000_000)
+  const general = (autoCompactWindow: unknown) => ({ autoCompactWindow })
+  expect(compactWindow(undefined, general(500000), 'claude-opus-5-6', 1_000_000)).toBe(500000)
+  expect(compactWindow('200000', general(500000), 'claude-opus-5-6', 1_000_000)).toBe(200000)
+  expect(compactWindow('200k', general(500000), 'claude-opus-5-6', 1_000_000)).toBe(500000)
+  expect(compactWindow(undefined, general(2_000_000), 'claude-opus-5-6', 1_000_000)).toBe(1_000_000)
+  // Unset or "auto": Claude Code's own default, 400K on a current model with a native 1M window.
+  expect(compactWindow(undefined, {}, 'claude-opus-5-6[1m]', 1_000_000)).toBe(400_000)
+  expect(compactWindow(undefined, general('auto'), 'claude-fable-5-2', 1_000_000)).toBe(400_000)
+  expect(compactWindow(undefined, {}, 'claude-haiku-4-5', 200_000)).toBe(200_000)
+  expect(compactWindow(undefined, {}, 'claude-opus-4-6', 1_000_000)).toBe(1_000_000)
+  expect(compactWindow(undefined, {}, null, 1_000_000)).toBe(1_000_000)
+  // A window saved for the model beats the general one.
+  const saved = { autoCompactWindow: 500000, modelSettings: { 'claude-haiku-5-5': { autoCompactWindow: 300000 }, 'claude-opus-5-6': { autoCompactWindow: 'auto' } } }
+  expect(compactWindow(undefined, saved, 'claude-haiku-5-5-20261107', 1_000_000)).toBe(300_000)
+  expect(compactWindow(undefined, saved, 'claude-opus-5-6', 1_000_000)).toBe(400_000)
+  expect(compactWindow(undefined, saved, 'claude-sonnet-5-6', 1_000_000)).toBe(500_000)
 })
 
 test('model ids read as /model names them', () => {

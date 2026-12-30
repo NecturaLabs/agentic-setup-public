@@ -132,7 +132,22 @@ out=$(run 2>&1)
 check "truncation-line" 1 "$(grep -c '^- and [0-9]* more$' <<< "$out")"
 check "truncation-cap" 13 "$(grep -c '^- ' <<< "$out")"
 
-# 6. No memory directory, a missing transcript path or bad input: silent, and never a failure.
+# 6. A worktree and a subfolder use the repository's one memory, which is filed under its main checkout.
+REPO="$SANDBOX/a repo"
+git init -q "$REPO"
+git -C "$REPO" -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m one
+git -C "$REPO" worktree add -q --detach "$SANDBOX/a tree"
+mkdir -p "$REPO/sub"
+projects=$SANDBOX/claude/projects
+shared=$projects/$(printf '%s' "$(cd "$REPO" && pwd -P)" | sed 's/[^A-Za-z0-9]/-/g')/memory
+mkdir -p "$shared" "$projects/worktree" "$projects/sub"
+printf -- '- [Gone](gone.md) — g\n' > "$shared/MEMORY.md"
+for at in "worktree:$SANDBOX/a tree" "sub:$REPO/sub"; do
+  out=$(printf '{"transcript_path":"%s","cwd":"%s"}' "$projects/${at%%:*}/session.jsonl" "${at#*:}" | python3 "$CHECK" 2>&1)
+  check "shared-memory-from-a-${at%%:*}" 1 "$(grep -c 'MEMORY.md lists gone.md' <<< "$out")"
+done
+
+# 7. No memory directory, a missing transcript path or bad input: silent, and never a failure.
 rm -rf "$MEM"
 out=$(run 2>&1); rc=$?
 check "no-memory-dir-silent" "" "$out"

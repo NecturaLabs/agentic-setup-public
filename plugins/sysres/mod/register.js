@@ -1,6 +1,7 @@
 import {
   SEPARATOR,
   compactWindow,
+  modelKey,
   contextGroup,
   cpuPercent,
   cpuTimes,
@@ -28,7 +29,7 @@ let gpu = null // { dir, vramTotal } of the amdgpu device with the most VRAM, fo
 let prevCpu = null
 let sample = null // the latest { cpu, mem, gpu, ctx }, drawn in the band
 let drawn = '' // the sample last drawn, so an unchanged one asks for no redraw
-let settingWindow = null
+let windowSettings = {}
 let effortSettings = {} // effortLevel, and modelSettings.<model>.effortLevel per model
 let effort = null // what the main loop's last request was sent with
 let envWindow
@@ -85,7 +86,7 @@ async function gpuTemp($) {
 async function readSettings($) {
   try {
     const settings = await $.settings.read()
-    settingWindow = settings.autoCompactWindow
+    windowSettings = settings
     effortSettings = { level: settings.effortLevel, perModel: settings.modelSettings ?? {} }
     envWindow = await $.env.get('CLAUDE_CODE_AUTO_COMPACT_WINDOW')
   } catch {
@@ -102,7 +103,7 @@ async function readContext($) {
     } catch {
       // the figure still shows without the model
     }
-    return { model, tokens: context.tokens, window: compactWindow(envWindow, settingWindow, context.window) }
+    return { model, tokens: context.tokens, window: compactWindow(envWindow, windowSettings, model, context.window) }
   } catch {
     return null
   }
@@ -281,7 +282,7 @@ export function register(on) {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (!sample || e.props.hasSurvey) return next(e)
     const { Box, Text } = $.ui.resolve(e)
-    const id = String(sample.ctx?.model ?? '').replace(/\[.*\]$/, '')
+    const id = modelKey(sample.ctx?.model)
     const configured = effortSettings.perModel?.[id]?.effortLevel ?? effortSettings.level
     const right = sample.ctx && contextGroup({ ...sample.ctx, effort: effort ?? configured })
     const left = fit([...groups(sample), ...projectGroups(sample.project)], right, e.props.bodyColumns)

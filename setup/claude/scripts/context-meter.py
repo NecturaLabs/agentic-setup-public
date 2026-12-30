@@ -15,8 +15,10 @@ compaction is newer than that entry. Synthetic entries (an interruption or an AP
 carry zero usage, are skipped.
 
 The window is CLAUDE_CODE_AUTO_COMPACT_WINDOW (a plain token count) when set, else
-`autoCompactWindow` from the user settings (under CLAUDE_CONFIG_DIR or ~/.claude), capped at the
-model's context window, else the model's context window. A window set by the `--autocompact` flag
+`autoCompactWindow` from the user settings (under CLAUDE_CONFIG_DIR or ~/.claude), the one saved for
+the model under `modelSettings` before the general one, capped at the model's context window. Unset
+or "auto" is Claude Code's default: 400k for current models with a native 1M window, else the
+model's context window. A window set by the `--autocompact` flag
 or in project settings is not visible here. The model's window comes from the entry's model: 200k
 for the 4.5 and older models, else 1M, as every Claude 5 model, Haiku 5.5 included, has. It never fails in a way that
 could block a prompt or a tool call.
@@ -31,10 +33,16 @@ from pathlib import Path
 
 THRESHOLDS = (0.60, 0.80, 0.90, 0.95)
 LARGE_WINDOW = 1_000_000
+AUTO_WINDOW = 400_000
 SMALL_WINDOW = 200_000
 # 3.x, and 4.0 to 4.5: `claude-opus-4` alone or with a date is 4.0; a one or two digit part after
 # the 4 is the minor version.
 SMALL_WINDOW_MODELS = re.compile(r"claude-3-|claude-(?:opus|sonnet|haiku)-4(?:-[0-5])?(?!\d|-\d{1,2}(?!\d))")
+# The models Claude Code compacts near 400k by default (docs, "Default auto-compact thresholds"): Fable
+# and Mythos, every 5.x, Opus 4.7 and later.
+AUTO_WINDOW_MODELS = re.compile(r"claude-(?:(?:fable|mythos)-|(?:opus|sonnet|haiku)-(?:[5-9]|\d\d)(?!\d)|opus-4-(?:[7-9]|\d\d)(?!\d))")
+# What a model id may carry after the name that settings use: a release date, `[1m]`.
+ID_SUFFIX = re.compile(r"(?:-\d{8})?(?:\[.*\])?$")
 MARKER_MAX_AGE_S = 7 * 24 * 3600
 SCAN_CHUNK = 256 * 1024
 SCAN_MAX = 16 * 1024 * 1024
@@ -62,16 +70,26 @@ def parse_size(value):
     return int(number) if number > 0 else None
 
 
-def compact_window(context_size):
+def saved_window(settings, model):
+    """The window the settings give this model: a size, "auto" or None."""
+    per_model = settings.get("modelSettings")
+    own = per_model.get(ID_SUFFIX.sub("", model)) if isinstance(per_model, dict) else None
+    window = own.get("autoCompactWindow") if isinstance(own, dict) else None
+    return settings.get("autoCompactWindow") if window is None else window
+
+
+def compact_window(context_size, model=""):
     env = os.environ.get("CLAUDE_CODE_AUTO_COMPACT_WINDOW", "").strip()
     window = int(env) if env.isdigit() and int(env) > 0 else None  # a plain count only
     if window is None:
         config = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
         try:
             settings = json.loads((config / "settings.json").read_text(encoding="utf-8"))
-            window = parse_size(settings.get("autoCompactWindow"))
+            window = parse_size(saved_window(settings, model))
         except (OSError, ValueError, AttributeError):
             window = None
+    if window is None and AUTO_WINDOW_MODELS.match(model):
+        window = AUTO_WINDOW
     if context_size and (window is None or window > context_size):
         return context_size
     return window
@@ -200,7 +218,7 @@ def hook_output(data):
     if found is None:
         return None
     used, model = found
-    window = compact_window(model_window(model))
+    window = compact_window(model_window(model), model)
     if not window:
         return None
     share = used / window

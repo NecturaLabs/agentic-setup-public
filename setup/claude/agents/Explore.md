@@ -10,6 +10,7 @@ hooks:
       hooks:
         - type: command
           command: "\"$HOME/.claude/hooks/explore-readonly-guard.py\" || exit 2"
+          onFailure: block
 tools: Bash
 ---
 

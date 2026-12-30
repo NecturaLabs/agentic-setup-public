@@ -20,6 +20,7 @@ import json
 import os
 import re
 import signal
+import subprocess
 import sys
 from pathlib import Path
 
@@ -140,6 +141,23 @@ def check(mem, project):
     return issues
 
 
+def memory_dir(sessions, cwd):
+    """The project's memory: beside the session's transcript, else beside those of the repository's main
+    checkout, whose memory every worktree and subfolder shares. None when there is none."""
+    if (sessions / "memory").is_dir():
+        return sessions / "memory"
+    command = ["git", "-c", "core.fsmonitor=false", "-C", str(cwd), "rev-parse", "--path-format=absolute", "--git-common-dir"]
+    try:
+        done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=2, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    common = Path(done.stdout.strip())
+    if done.returncode or common.name != ".git":  # a submodule's or bare repository's folder has no checkout beside it
+        return None
+    shared = sessions.parent / re.sub(r"[^A-Za-z0-9]", "-", str(common.parent)) / "memory"
+    return shared if shared.is_dir() else None
+
+
 def main():
     if hasattr(signal, "SIGALRM"):
         signal.signal(signal.SIGALRM, lambda *_: sys.exit(0))
@@ -151,10 +169,10 @@ def main():
     transcript = data.get("transcript_path")
     if not transcript:
         return
-    mem = Path(transcript).parent / "memory"
-    if not mem.is_dir():
-        return
     cwd = data.get("cwd") or os.getcwd()
+    mem = memory_dir(Path(transcript).parent, cwd)
+    if not mem:
+        return
     project = Path(cwd) if Path(cwd).is_dir() else None
     issues = check(mem, project)
     if not issues:

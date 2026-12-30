@@ -67,11 +67,23 @@ export function parseSize(value) {
   return n > 0 ? Math.floor(n) : null
 }
 
-// The auto-compact window: the environment's plain count, else the settings value, capped at the model's window.
-export function compactWindow(envValue, settingValue, modelWindow) {
+// The models Claude Code compacts near 400K by default: Fable and Mythos, every 5.x, Opus 4.7 and later.
+const AUTO_WINDOW = 400_000
+const AUTO_WINDOW_MODELS = /^claude-(?:(?:fable|mythos)-|(?:opus|sonnet|haiku)-(?:[5-9]|\d\d)(?!\d)|opus-4-(?:[7-9]|\d\d)(?!\d))/
+
+// A model id as settings name it: no release date, no `[1m]`.
+export function modelKey(model) {
+  return String(model ?? '').replace(/(?:-\d{8})?(?:\[.*\])?$/, '')
+}
+
+// The auto-compact window: the environment's plain count, else the one saved for the model, else the general one, capped
+// at the model's window. Unset or "auto" is Claude Code's default.
+export function compactWindow(envValue, settings, model, modelWindow) {
+  const key = modelKey(model)
   const plain = String(envValue ?? '').trim()
   const env = /^\d+$/.test(plain) && Number(plain) > 0 ? Number(plain) : null
-  const window = env ?? parseSize(settingValue)
+  const saved = settings?.modelSettings?.[key]?.autoCompactWindow ?? settings?.autoCompactWindow
+  const window = env ?? parseSize(saved) ?? (AUTO_WINDOW_MODELS.test(key) ? AUTO_WINDOW : null)
   if (modelWindow && (window === null || window > modelWindow)) return modelWindow
   return window
 }

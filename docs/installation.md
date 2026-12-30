@@ -93,7 +93,8 @@ its session without asking you. [Session control](#session-control) says what th
 
 `Explore.md` replaces Claude Code's built-in search agent of that name. Its guard approves each of its commands without asking
 and runs them in a sandbox with no network and a read-only disk. The sandbox can still read your home folder, so what it finds
-there can enter the conversation. Leave the file out to keep the built-in.
+there can enter the conversation. In auto mode Claude Code doesn't take that approval (2.1.345 and later): its own review may refuse
+a command. Leave the file out to keep the built-in.
 
 Codex and OpenCode settings are in `setup/codex/config.toml` and `setup/opencode/`; merge what you want. The Codex file keeps
 approvals and the workspace sandbox on. The OpenCode file hides claude.ai skills that don't work there.

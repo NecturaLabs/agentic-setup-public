@@ -640,13 +640,13 @@ import sys
 text = open(sys.argv[1]).read().split("\n---", 1)[0]
 lines = [l.strip() for l in text.splitlines()]
 i = lines.index("PreToolUse:")
-print(lines[i + 1], lines[i + 4])
+print(lines[i + 1], lines[i + 4], lines[i + 5])
 EOF
 )
-check "agent-wires-guard" '- matcher: "Bash" command: "\"$HOME/.claude/hooks/explore-readonly-guard.py\" || exit 2"' "$wiring"
+check "agent-wires-guard" '- matcher: "Bash" command: "\"$HOME/.claude/hooks/explore-readonly-guard.py\" || exit 2" onFailure: block' "$wiring"
 
 # The wiring fails closed: with the hook missing, the command exits 2, which blocks the call.
-hookcmd=$(printf '%s' "$wiring" | sed -E 's/^- matcher: "Bash" command: "(.*)"$/\1/; s/\\"/"/g')
+hookcmd=$(printf '%s' "$wiring" | sed -E 's/^- matcher: "Bash" command: "(.*)" onFailure: block$/\1/; s/\\"/"/g')
 (HOME=$SANDBOX/nohome bash -c "$hookcmd" </dev/null >/dev/null 2>&1); rc=$?
 check "missing-hook-blocks" "2" "$rc"
 
