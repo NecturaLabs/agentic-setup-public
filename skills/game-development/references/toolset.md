@@ -41,10 +41,10 @@ Make an agent only for a role that recurs, and start with the first three.
 
 | Agent | Judges or does | Needed when |
 |---|---|---|
-| **Code reviewer** | Rules, engine lifecycle, threading, memory, networking, against the engine's current practice | Always |
+| **Code reviewer** | Rules, engine lifecycle, threading, memory, networking, against the engine's current practice and the rows of the fundamentals page the change touches | Always |
 | **Look reviewer** | Captures against `DESIGN.md` and the approved concepts: light, materials, shape, scale, readability, defects | Always |
 | **Engine verifier** | That every class, node, setting and flag a plan names exists in the installed version. Read-only | Always: models remember older versions |
-| **Feel reviewer** | Clips and numbers: delay from input to result, weight, camera, hit feedback, against the brief | The core loop is playable |
+| **Feel reviewer** | Clips and numbers: delay from input to result, weight, camera, hit feedback, against the brief and the control, hits and camera rows of the fundamentals page | The core loop is playable |
 | **Level reviewer** | Routes, sight lines, landmarks, scale, collision, places to get stuck | There is a level |
 | **Asset reviewer** | Topology, texture density, seams, skinning, clipping, all sides, licence and ledger | Assets come in regularly |
 | **Performance reviewer** | The measure tool's numbers against the budget, and which pass or thread broke it | A budget is at risk |

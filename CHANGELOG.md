@@ -3,6 +3,15 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.9.0 — 2026-12-30
+
+### Added
+
+- `game-development`: a fundamentals page that says when movement, camera, hits, physics, drawing and memory are built soundly, with starting
+  numbers, how to brief a mechanic, and what Unreal, Unity and Godot already do. It is read before such a mechanic is built and run as an audit
+  when the core loop is first playable, at each later milestone and when a game is adopted. Its 42 topics follow the Game dev field guide
+  (kevintngo.github.io/game-dev-guide), which it links to.
+
 ## 6.8.0 — 2026-12-29
 
 ### Added

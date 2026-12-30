@@ -1,10 +1,10 @@
 ---
 name: game-development
-description: Takes a game from an idea to an approved, set-up project and checks it again at each milestone — finds the machine's game engines, Blender and asset services (Meshy, Tripo, Higgsfield, ElevenLabs, Codex and Azure Foundry images, Fab) with their balances, interviews the user until the brief is approved, locks the visual direction on concepts the user picked, chooses the engine and its lighting, rendering, animation, audio and game-feel techniques against a frame budget, and sets up the project's tools and specialist agents. Use when a new project is a game or an interactive 3D world (project-setup hands over to it), when choosing an engine, art style or asset source for one, or when an existing game reaches a milestone or needs its direction, technology or asset plan checked. Not for writing gameplay code or driving an engine's editor (the engine's own plugin), not for fetching a single asset, and not for a game's website or menus alone (a frontend skill).
+description: Takes a game from an idea to an approved, set-up project and checks it at each milestone — finds the machine's game engines, Blender and asset services (Meshy, Tripo, Higgsfield, ElevenLabs, Codex and Azure Foundry images, Fab) with their balances, interviews the user until the brief is approved, locks a visual direction on picked concepts, chooses engine, rendering, animation, audio and game-feel techniques within a frame budget, sets up tools and specialist agents, and audits the fundamentals (movement, camera, hits, physics step, drawing cost). Use when a new project is a game or interactive 3D world (project-setup hands over to it), when choosing an engine, art style or asset source for one, when an existing game reaches a milestone or needs its direction, technology, assets or fundamentals checked, or when a mechanic is to be briefed. Not for one known bug (debugging), not for driving an engine's editor (its own plugin), fetching a single asset, or a game's website or menus alone (a frontend skill).
 license: Apache-2.0. See the repository LICENSE
 compatibility: The survey script needs Python 3.11 or later. Everything else works in any harness that can run commands and ask the user questions.
 metadata:
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Game development
@@ -57,6 +57,13 @@ changes one (a service, the spending rule, the style, the scope), change it in i
 carry on. A changed look updates Impeccable's documents first and goes through gate 2 again, for the part that changed
 ([visual-direction.md](references/visual-direction.md), section 6).
 
+## Fundamentals
+
+[fundamentals.md](references/fundamentals.md) says when movement, camera, hits, physics, drawing and memory are built soundly, with starting
+numbers. Read its matching rows before such a mechanic is briefed or built. Run it as an audit when the core loop is first playable, at
+each later milestone, and when a game is adopted. Asked only for the audit or for one
+mechanic's brief, do only that: no survey, no interview, no gates. Writing the gameplay code is not this skill's work.
+
 ## What the project keeps
 
 | File | Holds |
@@ -64,7 +71,7 @@ carry on. A changed look updates Impeccable's documents first and goes through g
 | `docs/game-brief.md` | The approved brief, with what the game is not |
 | `PRODUCT.md`, `DESIGN.md` | Impeccable's files, kept true through Impeccable: who plays and why; the look as rules and numbers. They follow the user's latest word on style |
 | `docs/concepts/` | The approved concepts, each with its prompt and source |
-| `docs/tech.md` | Every technique area: in use, later, or not here, with the reason and measurements |
+| `docs/tech.md` | Every technique area: in use, later, or not here, with the reason and measurements; the last audit of the fundamentals |
 | `docs/assets.md` | Services and who leads, the spending rule, and a ledger of every imported or generated asset |
 | `docs/plan.md` | Milestones and their gates |
 | `docs/research.md` | Dated findings on the engine version and on reference games, with sources |

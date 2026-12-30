@@ -30,13 +30,15 @@ measure, compare, report.
    items, quests, hints, store page. Fix it, and have the changed lines read again.
 5. **Techniques.** Compare *In use* in `docs/tech.md` with the running game, not with the settings file. An engine can switch a feature
    off silently on a platform, a quality level or a material. Decide every *Later* that was due now.
-6. **Budget.** Measure the fixed route on the weakest target. Write the numbers beside the last ones.
-7. **Services and spending.** Run the survey with balances again. Show what was spent, on what, and what was thrown away. Ask whether the
+6. **Fundamentals.** From milestone 2 on, run the audit in the fundamentals page for what is new or changed, all of it the first time. After an
+   engine upgrade, check every row marked *the engine does it* again.
+7. **Budget.** Measure the fixed route on the weakest target. Write the numbers beside the last ones.
+8. **Services and spending.** Run the survey with balances again. Show what was spent, on what, and what was thrown away. Ask whether the
    services, their order and the spending rule still suit the user.
-8. **Engine.** Look for a newer stable version and for changes to features the game uses. Upgrade only between milestones, on a branch,
+9. **Engine.** Look for a newer stable version and for changes to features the game uses. Upgrade only between milestones, on a branch,
    with captures and measurements before and after. Recommend staying when nothing needed is gained.
-9. **Tools and agents.** Fix those that gave wrong or empty results, add those the next milestone needs, remove the unused.
-10. **Licences.** Every asset in the build has its row in `docs/assets.md`, with a licence that allows this use.
+10. **Tools and agents.** Fix those that gave wrong or empty results, add those the next milestone needs, remove the unused.
+11. **Licences.** Every asset in the build has its row in `docs/assets.md`, with a licence that allows this use.
 
 ## Clean audits
 
