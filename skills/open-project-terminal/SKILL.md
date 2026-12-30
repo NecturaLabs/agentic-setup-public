@@ -1,6 +1,6 @@
 ---
 name: open-project-terminal
-description: Opens a new Claude Code session in its own terminal window for a named project, when the user asks to open up a session, terminal or Claude for a project (for example "open a terminal for Atlas"). Launches the terminal in the project's directory, on a workspace when one is named, with the project's name and an optional first message. Not for opening files or an editor, not for running commands in the current session, and not for starting subagents (agent-orchestration).
+description: Opens a new Claude Code session in its own terminal window for a named project, when the user asks to open up a session, terminal or Claude for a project (for example "open a terminal for Atlas", or only "open Atlas"). Launches the terminal in the project's directory, on a workspace when one is named, with the project's name and an optional first message. Not for opening files, an editor, a website or another app, not for running commands in the current session, and not for starting subagents (agent-orchestration).
 compatibility: Claude Code, launched from a Hyprland desktop with kitty; adapt the launch command for another terminal or window manager.
 ---
 

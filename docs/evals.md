@@ -18,7 +18,31 @@ unreadable `sealed` folder: `chmod -R u+rwx` them before removing them.
 
 ## Results
 
-No full run has been recorded for 6.0.0 or later. The skills not listed here are unmeasured on this version.
+Every skill of this repository has been run since 6.0.0, each in the section below that names it. The cases of third-party plugins are not run.
+
+### 2026-12-30: the 17 skills not measured before, 6.11.2
+
+Claude Code 2.1.358, Opus 5.6, `--ablation none`, three runs per case, more for a case that was changed.
+
+| Skill | Cases passing every run |
+|---|---|
+| `agent-sweatshop`, `agent-sync`, `contributor-pr`, `estimate-time` (six cases), `hyprland-windows`, `open-source-repo`, `plain-writing`, `project-docs`, `self-control` | all, as they were |
+| `antigravity-lanes`, `remote-worker` | 5 of 5, with the stronger judge |
+| `agent-orchestration`, `app-ui-design` | 5 of 5, after one case each was repaired |
+| `claude-lanes`, `codex-lanes`, `project-setup` | 5 of 5, after a fix in the skill |
+| `open-project-terminal` | 5 of 5, after a fix in the skill and in one grader |
+
+- The first run used the default judge. `sonnet` then read all 87 judged answers again: nine failures and two passes were the
+  default judge's error.
+- A second reading held 120 answers of the cases that must fire against the whole skill: 114 followed it, and four of the six others were
+  `project-setup`. It left out the project's own skills, and some of the repository basics, without a word. Its list of choices now names
+  both, and three new graders ask for the skills, the reviewer agent and the basics. Of nine runs before the fix one named them all, of twenty
+  after it all did.
+- `codex-lanes` and `claude-lanes`, where the agent could not start the lane itself, handed over a launch without the allowance check, the closed
+  stdin or the brief. Both now say that the whole launch is handed over.
+- `app-ui-design-explicit` used a slash command, which loads a skill without the tool call that the grader counts. `agent-orchestration-negative`
+  asked for a short answer without saying how short. The grader of `open-project-terminal-ambiguous` passed a
+  launch, which no run can make, or a question in one line, but not the command for the launch.
 
 ### 2026-12-30: `game-development`, 6.11.1
 

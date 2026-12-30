@@ -45,6 +45,9 @@ codex exec -m <model> -c model_reasoning_effort=<effort> -s <sandbox> -C <workdi
   `~/.codex/<name>.config.toml`, chosen with `-p <name>`.
 - Verify any other flag with `codex exec --help` on the installed version before using it.
 
+**When you cannot launch it yourself** (no shell, the wrong checkout), the plan you give the user is the
+whole launch: the allowance check, the brief, and the command above with its sandbox and stdin redirected.
+
 ## Sandbox
 
 Codex's own configuration (`~/.codex/config.toml`) may already set the sandbox and approval policy; a

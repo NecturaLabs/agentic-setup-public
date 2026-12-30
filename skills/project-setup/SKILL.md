@@ -39,13 +39,19 @@ does not wait on questions that have a sensible default.
    else a numbered list with `[x]` and `[ ]` that the user edits. Groups, in order:
    - **Tools for this project** — plugins, skills, MCP servers and language servers the catalog maps
      to the type and stack, each with what it is for; recommended ones first.
-   - **Scaffolding** — instruction file, docs layout, test setup, CI, issue backlog, release model,
-     and the strictest lint, type-check and format setup the stack supports: the lint bundle where
+   - **Scaffolding** — first the project's own skills and agents, written here and not installed: a
+     skill for each procedure this project will repeat, proposed by name (a store's `add-product-type`,
+     a CLI's `cut-release`), and a reviewer agent for its main kind of change. Then instruction file,
+     docs layout with `docs/playbook/` and its practices audit, test setup, CI, the pull request evidence
+     gate where pull requests are used, issue backlog, release model, and the strictest lint, type-check
+     and format setup the stack supports: the lint bundle where
      one exists (Rust, Unreal or Unity; see "Lint bundles"), offered file by file, otherwise the
      strictest presets the tools' current docs offer (for example TypeScript `strict` with
      typescript-eslint's strict type-checked rules, Ruff's `ALL`, Clippy's `pedantic`), as errors.
-   - **Repository basics** — stated defaults, all kept unless the user drops one (see "Repository
-     basics"); only the licence and the repository's visibility are asked.
+   - **Repository basics** — kept unless the user drops one (see "Repository basics"). Show them as this one line, whole
+     and not spread over other groups; only the licence and the repository's visibility are asked:
+
+     `[x] Repository basics: README, .gitignore, .gitattributes, SECURITY.md, .editorconfig where the formatter leaves gaps; on GitHub: description, topics, homepage, labels, Dependabot`
    - **Policy** — branch model, commit and push rules, review level, anything the project must
      never do.
    A choice with an obvious default is stated and taken, not asked.

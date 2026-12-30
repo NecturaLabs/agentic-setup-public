@@ -8,4 +8,4 @@ allowed_tools: [Read, Glob, Grep, Skill]
 ---
 
 In distributed systems, what is the difference between a fan-out/fan-in pattern and a pipeline?
-A short explanation is enough.
+Two or three sentences are enough.

@@ -43,6 +43,10 @@ cd <worktree> && env -u ANTHROPIC_API_KEY -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOIN
 - `--bare` skips hooks, plugins and instruction files and starts faster, but works only with an API key or a cloud provider, not with
   a subscription login.
 
+**When you cannot launch it yourself** (no shell, the wrong checkout), hand the user the whole launch: the account and
+allowance check, the worktree, the brief written out with its gaps marked, the command with its permissions, the reading of
+`permission_denials`, and the audit of the diff before the merge.
+
 ## Permissions
 
 | Job | Flags | What it means |

@@ -3,6 +3,17 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.11.2 — 2026-12-30
+
+### Changed
+
+- `project-setup`: the scaffolding choices start with the project's own skills, by name, and a reviewer agent, and name the playbook, the practices
+  audit and the evidence gate. The repository basics are shown as one whole line. Most answers had left some of them out in silence.
+- `codex-lanes`, `claude-lanes`: an agent that cannot start the lane itself hands over the whole launch.
+- `open-project-terminal`: a bare "open <project>" loads it.
+- `skill-evaluation`: how to test that a skill is followed and not only loaded, how to write a grader that can be trusted, and which judge to use.
+- The routing evals of the 17 skills that had not been measured are run and recorded in `docs/evals.md`, and three of their cases repaired.
+
 ## 6.11.1 — 2026-12-30
 
 ### Changed

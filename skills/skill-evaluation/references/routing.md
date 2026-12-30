@@ -48,7 +48,7 @@ A spreadsheet of bills is this skill's job, so it must fire.
 The two comments name the files and are not part of them: frontmatter starts on a file's first line.
 
 ```sh
-claude plugin eval . --trust-plugin --no-publish --ablation none -j 3 --case 'invoice-export-*' --output-dir <scratch>/evals
+claude plugin eval . --trust-plugin --no-publish --ablation none -j 3 --judge-model sonnet --case 'invoice-export-*' --output-dir <scratch>/evals
 ```
 
 - Only for a plugin you trust: it runs as the user. It costs one agent run for each case and repeat, 15 here, plus the graders' model calls.
@@ -57,6 +57,17 @@ claude plugin eval . --trust-plugin --no-publish --ablation none -j 3 --case 'in
 - It loads this plugin alone, so a clash with other installed skills stays unmeasured: check that as under "In any other harness".
 - Version 2.1.358 refused a folder with hard-linked files, such as Rust build output. Run it from a copy of what Git knows:
   `mkdir -p <scratch>/copy && git ls-files -co --exclude-standard -z | tar --null -cf - -T - | tar -xf - -C <scratch>/copy`.
+
+**Loaded is not followed.** A `tool_used: Skill` grader passes an agent that loaded the skill and then ignored it. For each case that must fire,
+add what following looks like: the page it has to read (`tool: Read` with the page in `input_match`), and one `type: llm` grader for each thing
+the answer must do or name. Run the same graders on the version before, where there is one: one that passes there too
+says nothing about your change.
+
+- **One fact for each grader.** The judge answers in one word. Given four conditions at once, it passed answers that lacked one and failed answers
+  that had all. Say what counts, and never list in FAIL what a good answer may also contain.
+- **A pattern only for a fixed string.** `type: regex` finds words, not claims: "the feet do not slide" matches a search for sliding feet.
+- **Doubt a split vote first.** Read the answer. The default judge misread two to three of 100 answers, `sonnet` none of 138 (2026-12-30).
+- **Three runs miss a fault of one in five about half the time.** After an edit, repeat the case it serves ten times, a sentence cut as a repetition included.
 
 **Does it help?** Leave out `--ablation none`: each case then also runs without the plugin, and the difference is what the skill adds. That
 needs graders that judge the answer (`type: llm`, with PASS and FAIL in words), not only whether it fired. No difference means that the
