@@ -12,8 +12,8 @@ Effort (docs, "Choose an effort level"): CLAUDE_CODE_EFFORT_LEVEL, else an
 explicit `effort` argument, else the definition's `effort`, else the effort set
 for the subagent that spawns it, else CLAUDE_CODE_SUBAGENT_EFFORT, else the session's
 effort, which reaches only a subagent on the session's own model: on another one
-the name says the model alone. A fork takes the caller's. Not visible here, so not
-named: an effort that the spawning subagent got as an argument or from a skill.
+the name says the model alone. A fork takes the caller's. An effort that the spawning
+subagent got as an argument or from a skill shows only where that variable is set.
 
 A `model` argument that contradicts a `<model>-<effort>` type is rewritten to
 the matching type when one exists, so the type column cannot lie either.
@@ -122,10 +122,13 @@ def spawn_effort(data, asked, defined, callers_model, cwd):
     """The effort a subagent other than a fork runs at, or None when nothing here tells."""
     caller = (data.get("effort") or {}).get("level")
     spawner = definition(data.get("agent_type"), cwd) if data.get("agent_id") else {}
-    from_subagent = caller if spawner.get("effort") else None
+    default = os.environ.get("CLAUDE_CODE_SUBAGENT_EFFORT")
+    # A subagent nothing was set for runs at the default, so with one in place its level is passed on either way.
+    was_set = spawner.get("effort") or (data.get("agent_id") and default in EFFORTS)
+    from_subagent = caller if was_set else None
     session = caller if callers_model else None
     for level in (os.environ.get("CLAUDE_CODE_EFFORT_LEVEL"), asked, defined, from_subagent,
-                  os.environ.get("CLAUDE_CODE_SUBAGENT_EFFORT"), session):
+                  default, session):
         if level in EFFORTS:  # the variable also takes "auto" and "unset", which set nothing
             return level
     return None

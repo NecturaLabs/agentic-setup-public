@@ -90,7 +90,7 @@ export function savedFor(perModel, model, field) {
 export function compactWindow(envValue, settings, model, modelWindow) {
   const key = modelKey(model)
   const asked = parseSize(envValue, false)
-  const env = asked && Math.max(asked, MIN_WINDOW)
+  const env = asked === null ? null : Math.max(asked, MIN_WINDOW)
   const saved = savedFor(settings?.modelSettings, model, 'autoCompactWindow') ?? settings?.autoCompactWindow
   const window = env ?? parseSize(saved) ?? (AUTO_WINDOW_MODELS.test(key) ? AUTO_WINDOW : null)
   if (modelWindow && (window === null || window > modelWindow)) return modelWindow

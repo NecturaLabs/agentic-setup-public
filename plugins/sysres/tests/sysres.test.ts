@@ -129,6 +129,7 @@ test('compact window: environment, then settings, capped at the model window', (
   // A plain number there is tokens, never thousands, and 100K is the least.
   expect(compactWindow('200', general(500000), 'claude-opus-5-6', 1_000_000)).toBe(100000)
   expect(compactWindow('50000', general(500000), 'claude-opus-5-6', 1_000_000)).toBe(100000)
+  expect(compactWindow('0.5', general(500000), 'claude-opus-5-6', 1_000_000)).toBe(100000)
   expect(compactWindow('big', general(500000), 'claude-opus-5-6', 1_000_000)).toBe(500000)
   expect(compactWindow(undefined, general(2_000_000), 'claude-opus-5-6', 1_000_000)).toBe(1_000_000)
   // Unset or "auto": Claude Code's own default, 400K on a current model with a native 1M window.

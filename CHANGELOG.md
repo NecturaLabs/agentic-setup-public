@@ -26,7 +26,7 @@ follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `agent-model-guard.py`: the name of a subagent says the effort it runs at. The `effort` argument, `CLAUDE_CODE_EFFORT_LEVEL` and
   `CLAUDE_CODE_SUBAGENT_EFFORT` were ignored, and the session's effort was named for a subagent on another model, which it does not reach. A
-  subagent that spawns another counts with its own model, and passes on only an effort that its definition sets.
+  subagent that spawns another counts with its own model, and passes on only an effort that was set for it.
 - `context-meter.py` and `sysres` 0.3.1: with no compaction window set, a current model's is Claude Code's default of 400K, not 1M, so the warning
   came far too late. A window saved for one model counts now, and `CLAUDE_CODE_AUTO_COMPACT_WINDOW` takes `200k` and `1M` and has a minimum of 100K,
   as in Claude Code.

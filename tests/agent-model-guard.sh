@@ -106,7 +106,8 @@ named "effort-default-beats-the-sessions" "opus-high" '{"subagent_type":"plain"}
 named "definition-beats-effort-default" "opus-low" '{"subagent_type":"opus-low"}'
 named "effort-default-not-for-forks" "opus-medium" '{"subagent_type":"fork"}'
 CALLER=opus-high named "a-subagents-own-effort-beats-the-default" "haiku-medium" '{"subagent_type":"plain","model":"haiku"}'
-CALLER=plain named "the-default-beats-a-subagent-without-its-own" "opus-high" '{"subagent_type":"plain"}'
+# The default would have reached the spawning subagent too, so another level there was set for it, and is passed on.
+CALLER=plain named "a-level-other-than-the-default-was-set" "haiku-medium" '{"subagent_type":"plain","model":"haiku"}'
 unset CLAUDE_CODE_SUBAGENT_EFFORT
 export CLAUDE_CODE_EFFORT_LEVEL=max
 named "effort-variable-beats-everything" "opus-max" '{"subagent_type":"opus-high","effort":"xhigh"}'
