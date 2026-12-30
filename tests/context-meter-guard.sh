@@ -83,6 +83,13 @@ model_is 'claude-opus-5-6[1m]'
 check "per-model-auto" "Context: 100k used of the 400k auto-compact window (25%)." "$(line)"
 model_is 'claude-sonnet-5-6'
 check "general-window-for-other-models" "Context: 100k used of the 500k auto-compact window (20%)." "$(line)"
+# An alias key covers whatever model it names today; the full name, which Claude Code saves, beats it.
+printf '{"autoCompactWindow": 500000, "modelSettings": {"opus": {"autoCompactWindow": 300000}, "sonnet": {"autoCompactWindow": 300000}, "claude-sonnet-5-6": {"autoCompactWindow": 250000}}}' > "$CONFIG/settings.json"
+check "full-name-beats-alias" "Context: 100k used of the 250k auto-compact window (40%)." "$(line)"
+model_is 'claude-opus-5-6[1m]'
+check "alias-window" "Context: 100k used of the 300k auto-compact window (33%)." "$(line)"
+model_is 'claude-haiku-5-5'
+check "alias-of-another-model" "Context: 100k used of the 500k auto-compact window (20%)." "$(line)"
 printf '{"autoCompactWindow": "auto", "modelSettings": []}' > "$CONFIG/settings.json"
 check "general-auto" "Context: 100k used of the 400k auto-compact window (25%)." "$(line)"
 model_is 'claude-opus-4-6'

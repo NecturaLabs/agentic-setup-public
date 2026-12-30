@@ -12,9 +12,12 @@ and a project's `.agents/agents/<name>.md`. This script writes these from the fi
   --project [DIR]  DIR/.claude/agents to DIR/.codex/agents and, where the user has Antigravity,
                    DIR/.agents/agents (DIR defaults to the current directory; run by hand, since it
                    writes into a project's tree)
+  --latest FAMILY  prints the newest model of a family (`sol`) that Codex lists, for a command
+                   that has to name one: `codex exec -m "$(... --latest sol)"`
 
 No model is written, so agents follow the user's own choice in each harness, unless
-CODEX_AGENTS_MODEL or AGY_AGENTS_MODEL names one. An agent's `skills:` list, which Claude Code
+CODEX_AGENTS_MODEL or AGY_AGENTS_MODEL names one. Codex takes full model names only, so a family
+in CODEX_AGENTS_MODEL (`sol`) becomes its newest model, and no model where Codex lists none. An agent's `skills:` list, which Claude Code
 preloads, becomes a line telling the harness to load them. An agent that leans on a Claude-only
 feature is skipped: a model the others cannot run (SKIPPED_MODELS) or a `hooks:` block (its safety
 lives in a hook they do not run).
@@ -78,11 +81,33 @@ META = re.compile(r"^(\w+):[ \t]*(.*)$", re.MULTILINE)
 SKILLS = re.compile(r"^skills:\n((?:[ \t]+- .+\n?)+)", re.MULTILINE)
 WORKER = re.compile(r"\((Haiku|Sonnet|Opus)\) at (\w+) effort")
 AGENT_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
+FAMILY = re.compile(r"[A-Za-z]+")
+
+
+def codex_home() -> Path:
+    """Codex's own folder."""
+    return Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+
+
+def latest(family: str) -> str:
+    """The newest model of a family that Codex offers the user, from the list it caches; "" when it
+    lists none."""
+    name = re.compile(rf"gpt-(\d+(?:\.\d+)*)-{re.escape(family.lower())}")
+    try:
+        cached = json.loads((codex_home() / "models_cache.json").read_text(encoding="utf-8"))
+        models = [m for m in cached["models"] if isinstance(m, dict)]
+    except (OSError, ValueError, KeyError, TypeError):
+        return ""
+    slugs = [str(m.get("slug")) for m in models if m.get("visibility") == "list"]
+    found = [m for m in map(name.fullmatch, slugs) if m]
+    newest = max(found, key=lambda m: [int(n) for n in m[1].split(".")], default=None)
+    return newest[0] if newest else ""
 
 
 def codex_model() -> str:
     """The model the user asked for, or "" to leave the choice to Codex's config."""
-    return os.environ.get("CODEX_AGENTS_MODEL", "").strip()
+    asked = os.environ.get("CODEX_AGENTS_MODEL", "").strip()
+    return latest(asked) if FAMILY.fullmatch(asked) else asked
 
 
 def codex_description(description: str) -> str:
@@ -254,13 +279,21 @@ def main(argv: list[str]) -> int:
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--global", dest="global_", action="store_true")
     mode.add_argument("--project", nargs="?", const=".", metavar="DIR")
+    mode.add_argument("--latest", metavar="FAMILY")
     args = parser.parse_args(argv)
+    if args.latest is not None:
+        model = latest(args.latest)
+        if not model:
+            print(f"codex-agents-sync: Codex lists no {args.latest} model", file=sys.stderr)
+            return 1
+        print(model)
+        return 0
     root = Path.home() if args.global_ else Path(args.project).resolve()
     codex = root / ".codex"
     agy = Path.home() / ".gemini" / "config"
     targets = []
     if args.global_:
-        codex = Path(os.environ.get("CODEX_HOME") or codex)
+        codex = codex_home()
     if codex.is_dir() or not args.global_:
         targets.append(("", codex / "agents", convert))
     if agy.is_dir():

@@ -138,6 +138,11 @@ test('compact window: environment, then settings, capped at the model window', (
   expect(compactWindow(undefined, saved, 'claude-haiku-5-5-20261107', 1_000_000)).toBe(300_000)
   expect(compactWindow(undefined, saved, 'claude-opus-5-6', 1_000_000)).toBe(400_000)
   expect(compactWindow(undefined, saved, 'claude-sonnet-5-6', 1_000_000)).toBe(500_000)
+  // An alias key covers the model it names; the full name, which Claude Code saves, beats it.
+  const alias = { autoCompactWindow: 500000, modelSettings: { opus: { autoCompactWindow: 300000 }, sonnet: { autoCompactWindow: 300000 }, 'claude-sonnet-5-6': { autoCompactWindow: 250000 } } }
+  expect(compactWindow(undefined, alias, 'claude-opus-5-6[1m]', 1_000_000)).toBe(300_000)
+  expect(compactWindow(undefined, alias, 'claude-sonnet-5-6', 1_000_000)).toBe(250_000)
+  expect(compactWindow(undefined, alias, 'claude-haiku-5-5', 1_000_000)).toBe(500_000)
 })
 
 test('model ids read as /model names them', () => {
@@ -214,6 +219,15 @@ test("the effort the main loop last sent replaces the setting and redraws; a sub
 test('before any request, the per-model effort setting beats the global one', async ($, on) => {
   await started($, on, {
     settings: { autoCompactWindow: 500000, effortLevel: 'high', modelSettings: { 'claude-opus-5-5': { effortLevel: 'medium' } } },
+  })
+  const ui = await $.ui.mount(band())
+  expect(await ui.find({ type: 'Text', text: 'OPUS 5.5 MEDIUM   ' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('an effort saved under an alias counts for the model it names', async ($, on) => {
+  await started($, on, {
+    settings: { autoCompactWindow: 500000, effortLevel: 'high', modelSettings: { opus: { effortLevel: 'medium' } } },
   })
   const ui = await $.ui.mount(band())
   expect(await ui.find({ type: 'Text', text: 'OPUS 5.5 MEDIUM   ' })).toBeDefined()

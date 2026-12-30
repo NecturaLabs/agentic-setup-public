@@ -43,6 +43,7 @@ SMALL_WINDOW_MODELS = re.compile(r"claude-3-|claude-(?:opus|sonnet|haiku)-4(?:-[
 AUTO_WINDOW_MODELS = re.compile(r"claude-(?:(?:fable|mythos)-|(?:opus|sonnet|haiku)-(?:[5-9]|\d\d)(?!\d)|opus-4-(?:[7-9]|\d\d)(?!\d))")
 # What a model id may carry after the name that settings use: a release date, `[1m]`.
 ID_SUFFIX = re.compile(r"(?:-\d{8})?(?:\[.*\])?$")
+FAMILY = re.compile(r"claude-([a-z]+)-")
 MARKER_MAX_AGE_S = 7 * 24 * 3600
 SCAN_CHUNK = 256 * 1024
 SCAN_MAX = 16 * 1024 * 1024
@@ -71,11 +72,19 @@ def parse_size(value):
 
 
 def saved_window(settings, model):
-    """The window the settings give this model: a size, "auto" or None."""
+    """The window the settings give this model: a size, "auto" or None.
+
+    An entry under the full name, which Claude Code saves, beats one under the alias (`opus`). shortcut:
+    the alias counts for every model of its family; Claude Code applies it to the newest one only.
+    """
     per_model = settings.get("modelSettings")
-    own = per_model.get(ID_SUFFIX.sub("", model)) if isinstance(per_model, dict) else None
-    window = own.get("autoCompactWindow") if isinstance(own, dict) else None
-    return settings.get("autoCompactWindow") if window is None else window
+    family = FAMILY.match(model)
+    for key in (ID_SUFFIX.sub("", model), family and family[1]):
+        own = per_model.get(key) if isinstance(per_model, dict) else None
+        window = own.get("autoCompactWindow") if isinstance(own, dict) else None
+        if window is not None:
+            return window
+    return settings.get("autoCompactWindow")
 
 
 def compact_window(context_size, model=""):

@@ -1,7 +1,6 @@
 import {
   SEPARATOR,
   compactWindow,
-  modelKey,
   contextGroup,
   cpuPercent,
   cpuTimes,
@@ -17,6 +16,7 @@ import {
   groups,
   memory,
   projectGroups,
+  savedFor,
   share,
 } from './stats.js'
 
@@ -282,8 +282,7 @@ export function register(on) {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (!sample || e.props.hasSurvey) return next(e)
     const { Box, Text } = $.ui.resolve(e)
-    const id = modelKey(sample.ctx?.model)
-    const configured = effortSettings.perModel?.[id]?.effortLevel ?? effortSettings.level
+    const configured = savedFor(effortSettings.perModel, sample.ctx?.model, 'effortLevel') ?? effortSettings.level
     const right = sample.ctx && contextGroup({ ...sample.ctx, effort: effort ?? configured })
     const left = fit([...groups(sample), ...projectGroups(sample.project)], right, e.props.bodyColumns)
     const part = (g, p, i) =>

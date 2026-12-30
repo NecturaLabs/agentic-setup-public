@@ -1,8 +1,8 @@
 """Asserts what setup/claude/scripts/codex-agents-sync.py promises.
 
 Each Claude agent becomes a Codex TOML with the effort mapped, the worker's tier stated and its
-preloaded skills named; no model is named unless CODEX_AGENTS_MODEL is set; agents that lean on a
-Claude-only feature are skipped; for Antigravity each becomes a Markdown agent with its tools
+preloaded skills named; no model is named unless CODEX_AGENTS_MODEL is set, and a family there is
+the newest model of it that Codex lists; agents that lean on a Claude-only feature are skipped; for Antigravity each becomes a Markdown agent with its tools
 translated, and the workers that differ only in tier and effort are skipped; a file is rewritten
 only when its content changes, and a file the hook did not make is never touched; a harness that is
 not there gets nothing; both modes run against a sandbox home or project, never the real one; and
@@ -10,6 +10,7 @@ every agent this repository ships converts.
 """
 
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -382,6 +383,54 @@ class Sync(unittest.TestCase):
         home = self.install_agy()
         self.assertEqual(self.run_cli("--project", str(project)).returncode, 0)
         self.assertTrue((project / ".agents" / "agents" / "capture-checker.md").is_file())
+        self.assertFalse((home / "agents").exists())
+
+    def list_models(self, home: Path, *slugs: str) -> None:
+        """Write the model list Codex caches; a slug with a `-` in front is hidden from the user."""
+        models = [
+            {"slug": s.removeprefix("-"), "visibility": "hide" if s.startswith("-") else "list"}
+            for s in slugs
+        ]
+        (home / "models_cache.json").write_text(json.dumps({"models": models}), encoding="utf-8")
+
+    def generated_model(self, **extra: str) -> str | None:
+        """Run the global sync and return the model the Codex agent names."""
+        result = self.run_cli("--global", **extra)
+        self.assertEqual((result.returncode, result.stderr), (0, ""))
+        target = self.root / ".codex" / "agents" / "capture-checker.toml"
+        return tomllib.loads(target.read_text(encoding="utf-8")).get("model")
+
+    def test_a_family_is_the_newest_model_of_it_that_codex_lists(self):
+        home = self.install_codex()
+        self.list_models(
+            home, "gpt-6-sol", "gpt-6.9-sol", "gpt-6.10-sol", "-gpt-9-sol", "gpt-7-luna", "gpt-8-sol-max"
+        )
+        self.assertEqual(self.generated_model(CODEX_AGENTS_MODEL="sol"), "gpt-6.10-sol")
+        self.assertEqual(self.generated_model(CODEX_AGENTS_MODEL="Luna"), "gpt-7-luna")
+        self.list_models(home, "gpt-6.10-sol", "gpt-7-sol")
+        self.assertEqual(self.generated_model(CODEX_AGENTS_MODEL="sol"), "gpt-7-sol")
+        # A full name is used as it stands, listed or not.
+        self.assertEqual(self.generated_model(CODEX_AGENTS_MODEL="gpt-6-sol"), "gpt-6-sol")
+
+    def test_a_family_codex_does_not_list_names_no_model(self):
+        home = self.install_codex()
+        self.assertIsNone(self.generated_model(CODEX_AGENTS_MODEL="sol"))  # no list yet
+        for odd in ("", "{", "[]", '{"models": 1}', '{"models": [1, {}, {"slug": null}]}'):
+            with self.subTest(content=odd):
+                (home / "models_cache.json").write_text(odd, encoding="utf-8")
+                self.assertIsNone(self.generated_model(CODEX_AGENTS_MODEL="sol"))
+        self.list_models(home, "gpt-7-luna")
+        self.assertIsNone(self.generated_model(CODEX_AGENTS_MODEL="sol"))
+
+    def test_latest_prints_the_newest_model_of_a_family(self):
+        home = self.root / "codex home"
+        home.mkdir()
+        self.list_models(home, "gpt-6-sol", "gpt-6.2-sol")
+        found = self.run_cli("--latest", "sol", CODEX_HOME=str(home))
+        self.assertEqual((found.returncode, found.stdout), (0, "gpt-6.2-sol\n"))
+        missing = self.run_cli("--latest", "luna", CODEX_HOME=str(home))
+        self.assertEqual((missing.returncode, missing.stdout), (1, ""))
+        self.assertIn("no luna model", missing.stderr)
         self.assertFalse((home / "agents").exists())
 
     def test_codex_home_is_where_the_user_setup_goes(self):

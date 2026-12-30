@@ -18,7 +18,7 @@ hand when something is out of date now. Never edit the links or SOUL.md by hand:
 | Preview what a full sync would change | `~/.claude/hooks/agents-skills-sync.py --all-projects --dry-run </dev/null` |
 | Sync the shared root and every project `~/.claude.json` lists | `~/.claude/hooks/agents-skills-sync.py --all-projects </dev/null` |
 | Sync the shared root and one project, and refresh SOUL.md | `~/.claude/hooks/agents-sync-run.sh <project dir>` (output in `~/.local/state/agentic-setup-public/agents-sync.log`) |
-| Regenerate Codex's and Antigravity's agents from Claude's | `~/.claude/hooks/codex-agents-sync.py --global` (`--project [DIR]` for a project's own agents) |
+| Regenerate Codex's and Antigravity's agents from Claude's | `~/.claude/hooks/codex-agents-sync.py --global` (`--project [DIR]` for a project's own agents; `--latest <family>` prints the newest Codex model of a family) |
 | Refresh only Hermes' copy of the policy | `~/.claude/hooks/hermes-soul-sync.py` |
 | Update every tool to upstream's latest now | `bash ~/.claude/plugins/marketplaces/necturalabs/scripts/update-agent-tools.sh`, then the full sync |
 

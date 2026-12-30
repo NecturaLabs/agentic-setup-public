@@ -43,7 +43,7 @@ SCHEMA = {
     "properties": {
         "rename": {"type": "string", "maxLength": 64, "description": "New name of the session: letters, digits, spaces and . _ -"},
         "compact": {**TEXT, "description": "Compact the conversation. Codex takes no instructions for its summary, so this text, what must not be lost, comes back to you with `resume`"},
-        "model": {"type": "string", "description": "A model of the /model list, such as gpt-6.2-sol"},
+        "model": {"type": "string", "description": "A model of the /model list, by its full name"},
         "effort": {"type": "string", "description": "A reasoning effort of that model, such as low, medium, high or xhigh"},
         "resume": {**TEXT, "description": "The message you get when the steps are done"},
         "user_approved": {"type": "boolean", "description": "True only after the user agreed to this model, where the tool asked for that"},

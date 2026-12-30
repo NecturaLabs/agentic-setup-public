@@ -76,13 +76,20 @@ export function modelKey(model) {
   return String(model ?? '').replace(/(?:-\d{8})?(?:\[.*\])?$/, '')
 }
 
+// What the settings save for a model: the entry under its full name, which Claude Code writes, beats one under its alias
+// (`opus`). shortcut: the alias counts for every model of its family; Claude Code applies it to the newest one only.
+export function savedFor(perModel, model, field) {
+  const alias = /^claude-([a-z]+)-/.exec(String(model ?? ''))?.[1]
+  return perModel?.[modelKey(model)]?.[field] ?? perModel?.[alias]?.[field]
+}
+
 // The auto-compact window: the environment's plain count, else the one saved for the model, else the general one, capped
 // at the model's window. Unset or "auto" is Claude Code's default.
 export function compactWindow(envValue, settings, model, modelWindow) {
   const key = modelKey(model)
   const plain = String(envValue ?? '').trim()
   const env = /^\d+$/.test(plain) && Number(plain) > 0 ? Number(plain) : null
-  const saved = settings?.modelSettings?.[key]?.autoCompactWindow ?? settings?.autoCompactWindow
+  const saved = savedFor(settings?.modelSettings, model, 'autoCompactWindow') ?? settings?.autoCompactWindow
   const window = env ?? parseSize(saved) ?? (AUTO_WINDOW_MODELS.test(key) ? AUTO_WINDOW : null)
   if (modelWindow && (window === null || window > modelWindow)) return modelWindow
   return window
