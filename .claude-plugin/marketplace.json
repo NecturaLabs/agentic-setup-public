@@ -193,7 +193,7 @@
     },
     {
       "name": "blender-lab-mcp",
-      "description": "Connects the official Blender Lab MCP server (projects.blender.org/lab/blender_mcp ff54e4d8, GPL-3.0, installed from upstream) to the harness.",
+      "description": "Connects the official Blender Lab MCP server (projects.blender.org/lab/blender_mcp, GPL-3.0, installed from upstream) to the harness.",
       "version": "1.0.3",
       "source": "./plugins/blender-lab-mcp",
       "homepage": "https://www.blender.org/lab/mcp-server/",
@@ -211,7 +211,7 @@
     },
     {
       "name": "meshy-mcp",
-      "description": "Connects Meshy's official MCP server 0.5.2 (MIT, built from upstream) to Claude Code, for text- and image-to-3D, rigging, animation and retexturing.",
+      "description": "Connects Meshy's official MCP server (MIT, built from upstream) to Claude Code, for text- and image-to-3D, rigging, animation and retexturing.",
       "version": "0.5.3",
       "source": "./plugins/meshy-mcp",
       "homepage": "https://www.meshy.ai",

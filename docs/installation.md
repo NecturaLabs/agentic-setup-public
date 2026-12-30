@@ -37,7 +37,8 @@ Codex: `codex plugin marketplace add NecturaLabs/agentic-setup-public`, then `co
 
 Update with `claude plugin marketplace update necturalabs`, then `claude plugin update necturalabs@necturalabs`, and restart
 the session. Third-party entries in the marketplace are not pinned: an update installs
-what their own repositories hold at that moment, which nobody here has read. To hold one back, don't update it.
+what their own repositories hold at that moment, which nobody here has read. A plugin whose own manifest names a version, such as
+`i-have-adhd`, moves when its author raises it. To hold one back, don't update it.
 Remove with `claude plugin uninstall necturalabs@necturalabs`.
 
 ## Standard

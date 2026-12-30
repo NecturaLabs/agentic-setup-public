@@ -19,8 +19,8 @@ out upstream's latest commit (`setup/tools.tsv`), moves the lockfile's advisorie
 versions an `npx` install would resolve (`npm audit fix`, never `--force`), builds, and links
 `meshy-mcp-server` into `~/.local/bin`.
 
-At `v0.5.2` one moderate advisory remains after that, in `qs`, pinned by `express`, which serves
-only `TRANSPORT=http`; this connector uses stdio.
+An advisory in `qs` can remain after that (it did at `v0.5.2`): `express` holds it, which serves only
+`TRANSPORT=http`, and this connector uses stdio.
 
 ## Behavior to know
 

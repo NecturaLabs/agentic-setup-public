@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Installs, updates and reports the agent tools that no marketplace or official installer ships:
-# the MCP servers listed in setup/tools.tsv, each built from a full git clone at its pinned
-# revision.
+# the MCP servers listed in setup/tools.tsv, each built from a full git clone at upstream's
+# newest commit, or at the one its row names.
 #
-#   scripts/tools.sh status [--remote] [name ...]   pinned vs installed build; --remote also
+#   scripts/tools.sh status [--remote] [name ...]   wanted and installed build; --remote also
 #                                                   lists upstream's newest tags (network)
-#   scripts/tools.sh install [name ...]             build the pinned revision and link it
+#   scripts/tools.sh install [name ...]             build the wanted revision and link it
 #   scripts/tools.sh update [name ...]              the same, and with no name only what is installed
 #
 # Layout, under AGENTSKILLS_TOOLS_DIR (default ${XDG_DATA_HOME:-~/.local/share}/agentskills-tools):
 #   <name>/repo              the full clone; `git -C <name>/repo fetch` sees every new upstream tag
-#   <name>/builds/<id>/      one worktree per pinned revision (and patch set), built in place
+#   <name>/builds/<id>/      one worktree per revision (and patch set), built in place
 # and AGENTSKILLS_BIN_DIR/<name> (default ~/.local/bin) links to the current build. A new build is
 # made beside the old one and the link is swapped only once it succeeds, so a running server keeps
 # the files it started with; the previous build is kept, older ones are removed.
@@ -231,11 +231,11 @@ status_one() {
     if [ -z "$have" ]; then printf '%-20s tracks latest   NOT INSTALLED\n' "$name"
     else printf '%-20s tracks latest   installed %s (run: scripts/tools.sh update %s)\n' "$name" "$have" "$name"; fi
   elif [ -z "$have" ]; then
-    printf '%-20s pinned %-24s NOT INSTALLED\n' "$name" "$want"
+    printf '%-20s wanted %-24s NOT INSTALLED\n' "$name" "$want"
   elif [ "$have" = "$want" ]; then
-    printf '%-20s pinned %-24s up to date\n' "$name" "$want"
+    printf '%-20s wanted %-24s up to date\n' "$name" "$want"
   else
-    printf '%-20s pinned %-24s installed %s (run: scripts/tools.sh update %s)\n' "$name" "$want" "$have" "$name"
+    printf '%-20s wanted %-24s installed %s (run: scripts/tools.sh update %s)\n' "$name" "$want" "$have" "$name"
   fi
   if [ "$remote" = 1 ]; then
     local tags

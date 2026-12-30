@@ -4,8 +4,8 @@
   evaluate.py prepare <skill folder> <work folder> [--rubric official|own]
   evaluate.py score <work folder>
 
-`prepare` starts the next round in <work folder>/round-N and never changes the skill. The first round also fetches the public rubric from a
-pinned commit (nothing is sent but the request) or, with --rubric own, copies the one beside this script; later rounds keep it.
+`prepare` starts the next round in <work folder>/round-N and never changes the skill. The first round also fetches the newest public rubric
+(nothing is sent but the request) or, with --rubric own, copies the one beside this script; later rounds keep it.
 `score` prints every round and exits 0 only when the newest one is 100 from at least two judges, its checks pass and the skill has not changed
 since; 1 when it is not there yet, 2 when something is missing or malformed."""
 import argparse

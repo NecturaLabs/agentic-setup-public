@@ -16,7 +16,7 @@ These files steer agents that can run commands, so the boundaries that matter ar
 - a skill, hook or script that makes an agent act on instructions from untrusted text (a web page, an issue, a diff);
 - a script that writes, deletes or links outside the paths it documents, or follows a planted link;
 - a way out of the `Explore` agent's sandbox (`setup/claude/scripts/explore-readonly-guard.py`);
-- a marketplace entry or `setup/tools.tsv` row that fetches something other than the commit it pins;
+- a marketplace entry or `setup/tools.tsv` row that fetches from another place than the repository it names;
 - a default in `setup/` that grants more than its documentation says.
 
 A skill that gives poor advice without crossing a boundary is a normal bug: open an issue.
