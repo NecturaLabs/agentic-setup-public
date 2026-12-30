@@ -149,6 +149,24 @@
       "category": "design"
     },
     {
+      "name": "i-have-adhd",
+      "description": "Optional: answers shaped for a reader with ADHD: next action first, numbered steps, no tangents. Off until you type /i-have-adhd. Installed from ayghri/i-have-adhd at 658a9d0 (skills/i-have-adhd, MIT), without its session hook.",
+      "version": "0.5.0+658a9d0",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/ayghri/i-have-adhd.git",
+        "path": "skills",
+        "sha": "658a9d0ff51e087300d864d8fa3569426337f997"
+      },
+      "strict": false,
+      "skills": [
+        "./i-have-adhd"
+      ],
+      "homepage": "https://github.com/ayghri/i-have-adhd",
+      "license": "MIT",
+      "category": "productivity"
+    },
+    {
       "name": "vercel-composition-patterns",
       "description": "Optional: React composition patterns that scale. Installed from vercel-labs/agent-skills at 063bee9 (skills/composition-patterns, MIT).",
       "version": "0.0.0+063bee9",

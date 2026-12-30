@@ -9,6 +9,8 @@ follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `codex-agents-sync.py`: `CODEX_AGENTS_MODEL` takes a family such as `sol` and stands for its newest model, so nothing has to be changed when one
   comes out. Codex has no such alias. `--latest sol` prints the name for a command that needs it.
+- `i-have-adhd` in the marketplace, an optional skill by Ayoub Ghriss: answers with the next action first, numbered steps and no tangents. It is off
+  until you type `/i-have-adhd`, and stays on for the session until you say "stop adhd mode".
 - `context-meter.py` and `sysres` read a `modelSettings` entry under an alias (`opus`), which Claude Code applies to the newest model.
 
 ### Changed
