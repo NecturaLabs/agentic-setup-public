@@ -3,6 +3,15 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.12.1 — 2026-12-30
+
+### Fixed
+
+- `skill-dupes-check.py` called a skill a duplicate when a plugin only had a file of that name somewhere in its repository, was turned off, or was installed for
+  another project. It now looks at the skills a plugin really loads, including those its manifest or marketplace entry lists, which it missed before.
+- It no longer runs `codex plugin list`, which can hang: it then held each session start for three seconds and never checked the Codex plugins. It
+  reads Codex's own files, and two plugins that use one name for different skills are not reported.
+
 ## 6.12.0 — 2026-12-30
 
 ### Added

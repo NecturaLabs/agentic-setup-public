@@ -4,28 +4,33 @@ after they appear instead of piling up. Deterministic, read-only and silent when
 
 It reports, for Claude Code:
 - a plugin installed from more than one marketplace (installed_plugins.json);
-- a loose skill in ~/.claude/skills whose name an installed plugin also ships;
+- a loose skill in ~/.claude/skills whose name a plugin loaded in this session also ships;
 - plugin cache or data folders for a marketplace that is no longer configured (leftovers such as
   a removed `local` marketplace);
-and for Codex, when the `codex` command is available:
-- a loose skill in ~/.agents/skills or ~/.codex/skills whose name an installed Codex plugin ships;
+and for Codex, from its own files, since `codex plugin list` can hang:
+- a loose skill in ~/.agents/skills or ~/.codex/skills whose name an enabled Codex plugin ships;
 - one skill name in both of those folders resolving to different files.
+A plugin ships the skills its marketplace entry or manifest lists, else those in its `skills` folder. Any
+other SKILL.md in its files, such as a mirror kept in its repository, is never loaded and is no duplicate.
 Anything it prints is added to the session's context. The check gives up after a few seconds
 rather than hold a session's start.
 """
 import json
-import re
+import os
 import signal
-import subprocess
 import sys
 from pathlib import Path
+
+try:
+    import tomllib
+except ImportError:  # Python before 3.11: the Codex plugins are not checked
+    tomllib = None
 
 MAX_LINES = 12
 TIME_LIMIT_S = 5
 HOME = Path.home()
 CLAUDE_PLUGINS = HOME / ".claude" / "plugins"
 CODEX_PLUGIN_CACHE = HOME / ".codex" / "plugins" / "cache"
-INSTALLED = re.compile(r"^(\S+)@(\S+)\s+installed, enabled\b")
 
 
 def load_json(path):
@@ -46,8 +51,64 @@ def loose_skills(root):
     }
 
 
-def skill_names(plugin_root):
-    return {p.parent.name for p in plugin_root.glob("**/skills/*/SKILL.md")}
+def as_list(value):
+    return [value] if isinstance(value, str) else [v for v in value or [] if isinstance(v, str)]
+
+
+def skill_name(folder):
+    """The `name` in the frontmatter, else the folder's: a plugin whose one skill sits at its root is
+    installed in a folder named after its version."""
+    lines = (folder / "SKILL.md").read_text(errors="replace").splitlines()
+    for line in lines[1:] if lines[:1] == ["---"] else []:
+        key, _, value = line.partition(":")
+        if key == "name" and value.strip():
+            return value.strip().strip("'\"")
+        if line == "---":
+            break
+    return folder.name
+
+
+def skill_names(root, manifest, listed=()):
+    """The skills a plugin loads: those listed for it, else in its manifest, else in `skills`."""
+    listed = listed or as_list((load_json(root / manifest) or {}).get("skills")) or ["skills"]
+    names = set()
+    for rel in listed:
+        path = Path(os.path.normpath(root / rel))
+        found = [path] if (path / "SKILL.md").is_file() else [p.parent for p in path.glob("*/SKILL.md")]
+        names |= {skill_name(p) for p in found}
+    return names
+
+
+def linked_from(path):
+    """The Claude Code plugin a skill is linked from (cache/<marketplace>/<plugin>/...), else None."""
+    try:
+        return path.resolve().relative_to((CLAUDE_PLUGINS / "cache").resolve()).parts[1]
+    except (IndexError, ValueError):
+        return None
+
+
+def marketplace_skills(known, key):
+    name, _, market = key.partition("@")
+    location = (known.get(market) or {}).get("installLocation")
+    manifest = load_json(Path(location) / ".claude-plugin" / "marketplace.json") if location else None
+    for entry in (manifest or {}).get("plugins", []):
+        if isinstance(entry, dict) and entry.get("name") == name:
+            return as_list(entry.get("skills"))
+    return []
+
+
+def loaded_path(entries, enabled):
+    """Where this session loads a plugin from: the project's own install, else the user's unless it is off."""
+    project = os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+    entries = [e for e in (entries if isinstance(entries, list) else [entries])
+               if isinstance(e, dict) and e.get("installPath")]
+    for entry in entries:
+        if entry.get("scope") in ("project", "local") and entry.get("projectPath") == project:
+            return entry["installPath"]
+    for entry in entries:
+        if enabled and entry.get("scope", "user") == "user":
+            return entry["installPath"]
+    return None
 
 
 def check_claude():
@@ -61,19 +122,20 @@ def check_claude():
     for name, markets in sorted(by_name.items()):
         if len(markets) > 1:
             issues.append(f"Claude plugin {name} is installed from {', '.join(sorted(markets))}")
+    known = load_json(CLAUDE_PLUGINS / "known_marketplaces.json") or {}
+    switches = (load_json(HOME / ".claude" / "settings.json") or {}).get("enabledPlugins") or {}
     shipped = {}
     for key, entries in installed.items():
-        for entry in entries if isinstance(entries, list) else [entries]:
-            path = entry.get("installPath") if isinstance(entry, dict) else None
-            if path:
-                for skill in skill_names(Path(path)):
-                    shipped.setdefault(skill, key)
+        path = loaded_path(entries, switches.get(key) is not False)
+        if path:
+            for skill in skill_names(Path(path), ".claude-plugin/plugin.json", marketplace_skills(known, key)):
+                shipped.setdefault(skill, key)
     for name, path in sorted(loose_skills(HOME / ".claude" / "skills").items()):
         if name in shipped:
             issues.append(f"{path} duplicates skill {name} from plugin {shipped[name]}")
     # Built-in marketplaces (e.g. the Anthropic directory) are absent from known_marketplaces.json
     # but named by the plugins installed from them.
-    markets = set((load_json(CLAUDE_PLUGINS / "known_marketplaces.json") or {}).keys())
+    markets = set(known)
     markets |= {key.partition("@")[2] for key in installed if "@" in key}
     if markets:
         cache = CLAUDE_PLUGINS / "cache"
@@ -87,25 +149,34 @@ def check_claude():
     return issues
 
 
-def check_codex():
+def codex_plugins():
+    """The cache folder of each enabled Codex plugin, by plugin@marketplace. The settings name those of a
+    configured marketplace; one installed from the account has only a marker file beside its versions."""
     try:
-        out = subprocess.run(
-            ["codex", "plugin", "list"], capture_output=True, text=True, timeout=3, check=False
-        ).stdout
-    except (OSError, subprocess.TimeoutExpired):
-        return []
+        switches = tomllib.loads((HOME / ".codex" / "config.toml").read_text()).get("plugins", {})
+    except (AttributeError, OSError, ValueError):
+        return {}
+    found = {}
+    for path in CODEX_PLUGIN_CACHE.glob("*/*"):
+        key = f"{path.name}@{path.parent.name}"
+        remote = (path / ".codex-remote-plugin-install.json").is_file()
+        if (switches.get(key) or {}).get("enabled", remote):
+            found[key] = path
+    return found
+
+
+def check_codex():
     shipped = {}
-    for line in out.splitlines():
-        m = INSTALLED.match(line.strip())
-        if m:
-            plugin, market = m.groups()
-            for skill in skill_names(CODEX_PLUGIN_CACHE / market / plugin):
-                shipped.setdefault(skill, f"{plugin}@{market}")
+    for key, path in sorted(codex_plugins().items()):
+        for version in path.iterdir():
+            for skill in skill_names(version, ".codex-plugin/plugin.json"):
+                shipped.setdefault(skill, key)
     issues = []
     roots = [loose_skills(HOME / ".agents" / "skills"), loose_skills(HOME / ".codex" / "skills")]
     for skills in roots:
         for name, path in sorted(skills.items()):
-            if name in shipped:
+            # Two plugins may use one name for different skills; only the same plugin twice is a duplicate.
+            if name in shipped and linked_from(path) in (None, shipped[name].partition("@")[0]):
                 issues.append(f"{path} duplicates skill {name} from Codex plugin {shipped[name]}")
     for name in sorted(set(roots[0]) & set(roots[1])):
         if roots[0][name].resolve() != roots[1][name].resolve():
