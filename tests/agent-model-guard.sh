@@ -52,7 +52,7 @@ n=0
 spawn() {
   n=$((n + 1))
   out=$(printf '{"tool_name":"Agent","session_id":"%s","scratchpad_dir":"%s","cwd":"%s","transcript_path":"%s","effort":{"level":"medium"}%s,"tool_input":%s}' \
-    "${SESSION:-s$n}" "$PAD" "${FROM:-$PROJECT}" "$transcript" "${CALLER:+,\"agent_id\":\"$CALLER\"}" "$1" | python3 -B "$HOOK" 2>&1); rc=$?
+    "${SESSION:-s$n}" "$PAD" "${FROM:-$PROJECT}" "$transcript" "${CALLER:+,\"agent_id\":\"a1\",\"agent_type\":\"$CALLER\"}" "$1" | python3 -B "$HOOK" 2>&1); rc=$?
 }
 field() { # a field of the rewritten input, or nothing
   python3 -I -c 'import json, sys
@@ -90,13 +90,23 @@ named "own-explore-overrides" "haiku-low" '{"subagent_type":"Explore"}'
 named "effort-argument-beats-definition" "opus-xhigh" '{"subagent_type":"opus-high","effort":"xhigh"}'
 named "effort-argument-without-definition" "haiku-low" '{"subagent_type":"plain","model":"haiku","effort":"low"}'
 named "effort-argument-not-for-forks" "opus-medium" '{"subagent_type":"fork","effort":"xhigh"}'
-CALLER=a1 named "a-subagents-effort-reaches-any-model" "haiku-medium" '{"subagent_type":"plain","model":"haiku"}'
+CALLER=opus-high named "a-subagents-own-effort-reaches-any-model" "haiku-medium" '{"subagent_type":"plain","model":"haiku"}'
+# A subagent that no effort was set for runs at the session's, which reaches only the session's model.
+CALLER=plain named "a-subagent-without-its-own-passes-none" "haiku" '{"subagent_type":"plain","model":"haiku"}'
+CALLER=plain named "a-subagent-without-its-own-same-model" "opus-medium" '{"subagent_type":"plain"}'
+mkdir -p "$SANDBOX/session/subagents"
+printf '{"message":{"model":"claude-sonnet-5-5"}}\n' > "$SANDBOX/session/subagents/agent-a1.jsonl"
+CALLER=sonnet-high named "a-subagents-model-is-its-own" "sonnet-medium" '{"subagent_type":"plain"}'
+rm -r "$SANDBOX/session"
+named "another-version-is-another-model" "opus" '{"subagent_type":"plain","model":"claude-opus-4-7"}'
+named "the-same-version-with-a-suffix" "opus-medium" '{"subagent_type":"plain","model":"claude-opus-5-5[1m]"}'
 export CLAUDE_CODE_SUBAGENT_EFFORT=high
 named "effort-default-for-subagents" "haiku-high" '{"subagent_type":"plain","model":"haiku"}'
 named "effort-default-beats-the-sessions" "opus-high" '{"subagent_type":"plain"}'
 named "definition-beats-effort-default" "opus-low" '{"subagent_type":"opus-low"}'
 named "effort-default-not-for-forks" "opus-medium" '{"subagent_type":"fork"}'
-CALLER=a1 named "a-subagents-effort-beats-the-default" "haiku-medium" '{"subagent_type":"plain","model":"haiku"}'
+CALLER=opus-high named "a-subagents-own-effort-beats-the-default" "haiku-medium" '{"subagent_type":"plain","model":"haiku"}'
+CALLER=plain named "the-default-beats-a-subagent-without-its-own" "opus-high" '{"subagent_type":"plain"}'
 unset CLAUDE_CODE_SUBAGENT_EFFORT
 export CLAUDE_CODE_EFFORT_LEVEL=max
 named "effort-variable-beats-everything" "opus-max" '{"subagent_type":"opus-high","effort":"xhigh"}'

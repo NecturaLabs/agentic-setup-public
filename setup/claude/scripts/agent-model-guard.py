@@ -9,10 +9,11 @@ the built-in Explore and Plan agents take the caller's model; a definition
 named Explore or Plan overrides the built-in with its own `model`.
 
 Effort (docs, "Choose an effort level"): CLAUDE_CODE_EFFORT_LEVEL, else an
-explicit `effort` argument, else the definition's `effort`, else the effort of
-the subagent that spawns it, else CLAUDE_CODE_SUBAGENT_EFFORT, else the session's
+explicit `effort` argument, else the definition's `effort`, else the effort set
+for the subagent that spawns it, else CLAUDE_CODE_SUBAGENT_EFFORT, else the session's
 effort, which reaches only a subagent on the session's own model: on another one
-the name says the model alone. A fork takes the caller's.
+the name says the model alone. A fork takes the caller's. Not visible here, so not
+named: an effort that the spawning subagent got as an argument or from a skill.
 
 A `model` argument that contradicts a `<model>-<effort>` type is rewritten to
 the matching type when one exists, so the type column cannot lie either.
@@ -28,6 +29,7 @@ from pathlib import Path
 FAMILIES = ("opus", "sonnet", "haiku", "fable")
 TYPED = re.compile(rf"^({'|'.join(FAMILIES)})-(low|medium|high|xhigh|max)$")
 EFFORTS = ("low", "medium", "high", "xhigh", "max")
+ID_SUFFIX = re.compile(r"(?:-\d{8})?(?:\[.*\])?$")  # a release date and `[1m]` after a model's name
 FOLLOW_CALLER = {"Explore", "Plan"}
 HOME = Path.home()
 
@@ -94,9 +96,19 @@ def definition(agent_type, cwd):
     return {}
 
 
-def caller_model(transcript):
+def same_model(chosen, caller):
+    """Whether a subagent's model is its caller's: an alias by family, a full name by its version."""
+    if not (chosen or "").startswith("claude-"):
+        return family(chosen) == family(caller)
+    return ID_SUFFIX.sub("", chosen) == ID_SUFFIX.sub("", caller or "")
+
+
+def caller_model(data):
+    """The model of the session, or of the subagent that spawns."""
+    transcript = data.get("transcript_path")
     try:
-        with open(transcript, "rb") as fh:
+        own = Path(transcript).with_suffix("") / "subagents" / f"agent-{data.get('agent_id')}.jsonl"
+        with open(own if own.is_file() else transcript, "rb") as fh:
             fh.seek(0, os.SEEK_END)
             fh.seek(max(0, fh.tell() - 2_000_000))
             tail = fh.read().decode("utf-8", "replace")
@@ -106,11 +118,12 @@ def caller_model(transcript):
     return found[-1] if found else None
 
 
-def spawn_effort(data, asked, defined, same_model):
+def spawn_effort(data, asked, defined, callers_model, cwd):
     """The effort a subagent other than a fork runs at, or None when nothing here tells."""
     caller = (data.get("effort") or {}).get("level")
-    from_subagent = caller if data.get("agent_id") else None
-    session = caller if same_model else None
+    spawner = definition(data.get("agent_type"), cwd) if data.get("agent_id") else {}
+    from_subagent = caller if spawner.get("effort") else None
+    session = caller if callers_model else None
     for level in (os.environ.get("CLAUDE_CODE_EFFORT_LEVEL"), asked, defined, from_subagent,
                   os.environ.get("CLAUDE_CODE_SUBAGENT_EFFORT"), session):
         if level in EFFORTS:  # the variable also takes "auto" and "unset", which set nothing
@@ -144,7 +157,7 @@ def main():
     agent_type = ti.get("subagent_type") or "general-purpose"
     cwd = data.get("cwd") or os.getcwd()
     parent_effort = (data.get("effort") or {}).get("level")
-    parent_model = caller_model(data.get("transcript_path"))
+    parent_model = caller_model(data)
 
     m = TYPED.match(agent_type)
     requested = family(ti.get("model"))
@@ -164,7 +177,7 @@ def main():
         elif not chosen:
             chosen = os.environ.get("CLAUDE_CODE_SUBAGENT_MODEL") or parent_model
         model = family(chosen)
-        effort = spawn_effort(data, ti.get("effort"), fm.get("effort"), model == family(parent_model))
+        effort = spawn_effort(data, ti.get("effort"), fm.get("effort"), same_model(chosen, parent_model), cwd)
 
     if not model:
         return

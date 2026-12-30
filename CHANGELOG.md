@@ -18,15 +18,18 @@ follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `agent-orchestration`: the cost page names Opus 5.6 and Sonnet 5.6, and says that their effort multipliers are still those of 5.5.
 - The agents and `agent-orchestration` no longer warn about file names that a subagent could not write. Claude Code 2.1.347 lifted that.
 - The graders for a skill that must not load count in a run against the baseline too (`arm: both`).
-- CI and the example in `project-setup` use ShellCheck 0.12.0. CI also moves to shfmt 3.15.0, editorconfig-checker 4.1.0 and Rust 1.101, and
-  Dependabot waits seven days before it proposes a new release.
+- CI and the example in `project-setup` use ShellCheck 0.12.0. CI also moves to shfmt 3.15.0, editorconfig-checker 4.1.0 and Rust 1.101, the
+  sweatshop page to Biome 2.6.12 and `@types/bun` 1.5.0, and Dependabot waits seven days before it proposes a new release.
+- The marketplace entry of `remotion` links the page its documentation moved to.
 
 ### Fixed
 
 - `agent-model-guard.py`: the name of a subagent says the effort it runs at. The `effort` argument, `CLAUDE_CODE_EFFORT_LEVEL` and
-  `CLAUDE_CODE_SUBAGENT_EFFORT` were ignored, and the session's effort was named for a subagent on another model, which it does not reach.
+  `CLAUDE_CODE_SUBAGENT_EFFORT` were ignored, and the session's effort was named for a subagent on another model, which it does not reach. A
+  subagent that spawns another counts with its own model, and passes on only an effort that its definition sets.
 - `context-meter.py` and `sysres` 0.3.1: with no compaction window set, a current model's is Claude Code's default of 400K, not 1M, so the warning
-  came far too late. A window saved for one model counts now.
+  came far too late. A window saved for one model counts now, and `CLAUDE_CODE_AUTO_COMPACT_WINDOW` takes `200k` and `1M` and has a minimum of 100K,
+  as in Claude Code.
 - `memory-check.py` finds the project's memory from a worktree or a subfolder, where it had said nothing.
 - `Explore`: a sandbox hook that times out blocks the command instead of letting it run. The installation guide says what auto mode does with
   its approvals.

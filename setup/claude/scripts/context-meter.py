@@ -14,7 +14,7 @@ subagent's own transcript for a subagent), which can lag by one call. Nothing is
 compaction is newer than that entry. Synthetic entries (an interruption or an API error), which
 carry zero usage, are skipped.
 
-The window is CLAUDE_CODE_AUTO_COMPACT_WINDOW (a plain token count) when set, else
+The window is CLAUDE_CODE_AUTO_COMPACT_WINDOW (200000, 200k or 1M, at least 100k) when it is usable, else
 `autoCompactWindow` from the user settings (under CLAUDE_CONFIG_DIR or ~/.claude), the one saved for
 the model under `modelSettings` before the general one, capped at the model's context window. Unset
 or "auto" is Claude Code's default: 400k for current models with a native 1M window, else the
@@ -35,6 +35,7 @@ THRESHOLDS = (0.60, 0.80, 0.90, 0.95)
 LARGE_WINDOW = 1_000_000
 AUTO_WINDOW = 400_000
 SMALL_WINDOW = 200_000
+MIN_WINDOW = 100_000
 # 3.x, and 4.0 to 4.5: `claude-opus-4` alone or with a date is 4.0; a one or two digit part after
 # the 4 is the minor version.
 SMALL_WINDOW_MODELS = re.compile(r"claude-3-|claude-(?:opus|sonnet|haiku)-4(?:-[0-5])?(?!\d|-\d{1,2}(?!\d))")
@@ -53,8 +54,9 @@ USAGE_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_t
 NOT_USAGE = object()
 
 
-def parse_size(value):
-    """Tokens from 500000, "500000", "500k" or "1M"; a bare 100-1000 means thousands."""
+def parse_size(value, bare_thousands=True):
+    """Tokens from 500000, "500000", "500k" or "1M"; a bare 100-1000 means thousands, but not in the
+    environment variable."""
     if isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
@@ -64,7 +66,7 @@ def parse_size(value):
         if not m:
             return None
         number, suffix = float(m.group(1)), m.group(2).lower()
-    if suffix == "k" or (not suffix and 100 <= number <= 1000):
+    if suffix == "k" or (bare_thousands and not suffix and 100 <= number <= 1000):
         number *= 1000
     elif suffix == "m":
         number *= 1_000_000
@@ -88,9 +90,10 @@ def saved_window(settings, model):
 
 
 def compact_window(context_size, model=""):
-    env = os.environ.get("CLAUDE_CODE_AUTO_COMPACT_WINDOW", "").strip()
-    window = int(env) if env.isdigit() and int(env) > 0 else None  # a plain count only
-    if window is None:
+    window = parse_size(os.environ.get("CLAUDE_CODE_AUTO_COMPACT_WINDOW", ""), bare_thousands=False)
+    if window is not None:
+        window = max(window, MIN_WINDOW)
+    else:
         config = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
         try:
             settings = json.loads((config / "settings.json").read_text(encoding="utf-8"))

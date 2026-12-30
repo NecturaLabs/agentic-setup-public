@@ -55,20 +55,22 @@ export function diskPercent(d) {
   return reach > 0 ? Math.ceil((d.used / reach) * 100) : 0
 }
 
-// Tokens from 500000, "500000", "500k" or "1M"; a bare 100-1000 means thousands (as /autocompact takes it).
-export function parseSize(value) {
+// Tokens from 500000, "500000", "500k" or "1M"; a bare 100-1000 means thousands (as /autocompact takes it), but not in the
+// environment variable.
+export function parseSize(value, bareThousands = true) {
   if (typeof value === 'boolean' || value === null || value === undefined) return null
   const m = SIZE.exec(String(value))
   if (!m) return null
   let n = Number(m[1])
   const suffix = m[2].toLowerCase()
-  if (suffix === 'k' || (!suffix && n >= 100 && n <= 1000)) n *= 1000
+  if (suffix === 'k' || (bareThousands && !suffix && n >= 100 && n <= 1000)) n *= 1000
   else if (suffix === 'm') n *= 1_000_000
   return n > 0 ? Math.floor(n) : null
 }
 
 // The models Claude Code compacts near 400K by default: Fable and Mythos, every 5.x, Opus 4.7 and later.
 const AUTO_WINDOW = 400_000
+const MIN_WINDOW = 100_000
 const AUTO_WINDOW_MODELS = /^claude-(?:(?:fable|mythos)-|(?:opus|sonnet|haiku)-(?:[5-9]|\d\d)(?!\d)|opus-4-(?:[7-9]|\d\d)(?!\d))/
 
 // A model id as settings name it: no release date, no `[1m]`.
@@ -83,12 +85,12 @@ export function savedFor(perModel, model, field) {
   return perModel?.[modelKey(model)]?.[field] ?? perModel?.[alias]?.[field]
 }
 
-// The auto-compact window: the environment's plain count, else the one saved for the model, else the general one, capped
+// The auto-compact window: the environment's, at least 100K, else the one saved for the model, else the general one, capped
 // at the model's window. Unset or "auto" is Claude Code's default.
 export function compactWindow(envValue, settings, model, modelWindow) {
   const key = modelKey(model)
-  const plain = String(envValue ?? '').trim()
-  const env = /^\d+$/.test(plain) && Number(plain) > 0 ? Number(plain) : null
+  const asked = parseSize(envValue, false)
+  const env = asked && Math.max(asked, MIN_WINDOW)
   const saved = savedFor(settings?.modelSettings, model, 'autoCompactWindow') ?? settings?.autoCompactWindow
   const window = env ?? parseSize(saved) ?? (AUTO_WINDOW_MODELS.test(key) ? AUTO_WINDOW : null)
   if (modelWindow && (window === null || window > modelWindow)) return modelWindow

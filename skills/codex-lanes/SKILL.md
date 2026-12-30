@@ -41,8 +41,8 @@ codex exec -m <model> --effort <effort> -s <sandbox> -C <workdir> \
 - `-o` is written only at the very end. The live progress channels are the redirected log and the
   session rollout file.
 - Leave `--skip-git-repo-check` out unless `-C` is deliberately not a repository.
-- 0.179.0 still takes `-c` but calls it deprecated: the same keys can live in a profile file,
-  `~/.codex/<name>.config.toml`, chosen with `-p <name>`.
+- `--effort` needs Codex 0.180.0; before it, the effort is `-c model_reasoning_effort=<effort>`. `-c` still works and is called
+  deprecated: the same keys can live in a profile file, `~/.codex/<name>.config.toml`, chosen with `-p <name>`.
 - Verify any other flag with `codex exec --help` on the installed version before using it.
 
 **When you cannot launch it yourself** (no shell, the wrong checkout), the plan you give the user is the

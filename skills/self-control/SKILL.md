@@ -45,7 +45,7 @@ inherits that thread's id: with either you would compact somebody else's session
 
 - **The user's instructions decide.** Without any, compact when the context is nearly full and the work can pause, and switch the model
   or effort when the user asks or agrees to it.
-- **Say so first,** in one line: the action and the reason, such as "Switching to Haiku at medium effort: the rest is mechanical renames".
+- **Say so first,** in one line: the action and the reason, such as "Switching to Sonnet at low effort: the rest is mechanical renames".
 - **Stop at a clean point:** notes and checklist current, no edit half done, nothing left to wait for in this turn. Background agents and
   jobs keep running.
 - **Call it last, then end the turn.** Nothing happens before the turn ends.
