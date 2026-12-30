@@ -137,4 +137,14 @@ answer for the judge, and name the judge and every accepted fault in the report.
 > Guard reload, frames 0 to 110. **Technical: passed**, 14 of 14. **Visual: not accepted.** F1, frame 52, left hand, palm: only the index tip
 > touches the magazine, three fingers float; open. Not seen: the underside during "magazine in". Judge b found the known failure.
 
+**Nobody has judged pictures yet**, and somebody asks for a sign-off, a changelog line or a status? The same two results, what the checks at hand
+cannot show (compare them with the table above, and name only what applies), and all that is left:
+
+> Guard reload. **Technical: passed**, 14 of 14. **Visual: not accepted**, no pictures judged. The checks cannot show: a wrist turned about the
+> forearm (the angle between two lines stays 0), sliding feet (the camera rides on the hips). Left to do: every view, and every frame from a
+> camera fixed to the world; one known bad pose among the pictures, from an earlier fault or broken on purpose; a judge other than the maker,
+> who gets no numbers and counts only if they find that pose.
+
+A text for others says the same in its reader's words, and never "good", "done" or "almost". The maker's own viewing is no evidence in it.
+
 Say "accepted" only with its scope: which character, item, parts and frames. The user still judges feel in play.

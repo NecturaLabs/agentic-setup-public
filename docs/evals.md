@@ -9,16 +9,37 @@ diff it refers to.
 
 ```sh
 bash scripts/fetch-eval-plugins.sh
-claude plugin eval . --keep-temp
+claude plugin eval . --judge-model sonnet --keep-temp
 ```
 
-`--keep-temp` keeps the traces; without it only the scores remain. A run that stops early can leave sandbox folders with an
+The default judge answers in one word and misread two to three of 100 answers when it was measured against 138 labelled ones; `sonnet` misread
+none. `--keep-temp` keeps the traces; without it only the scores remain. A run that stops early can leave sandbox folders with an
 unreadable `sealed` folder: `chmod -R u+rwx` them before removing them.
 
 ## Results
 
 No full run has been recorded for 6.0.0 or later. The skills not listed here are unmeasured on this version.
-`game-development-visual-acceptance` and the description of `game-development` changed in 6.11.0 have not been run yet.
+
+### 2026-12-30: `game-development`, 6.11.1
+
+Claude Code 2.1.358, Opus 5.6, judge Sonnet, `--ablation none`, run from a copy of the tree.
+
+| Case | 6.11.0, its own graders | 6.11.0, the new graders | 6.11.1 |
+|---|---|---|---|
+| `-explicit` | 3 of 3 | not run | 3 of 3 |
+| `-implicit` | 3 of 3 | 1 of 4 | 13 of 13 |
+| `-contextual` | 3 of 3 | not run | 3 of 3 |
+| `-negative` | 3 of 3 | unchanged | 3 of 3 |
+| `-ambiguous` | 3 of 3 | unchanged | 3 of 3 |
+| `-visual-acceptance` | 1 of 3 | 0 of 3 | 13 of 13 |
+
+- All 119 judge votes of the 6.11.1 runs were unanimous. The skill loaded in 50 of 50 further short runs of the sign-off request.
+- The skill was at fault. No answer on 6.11.0 asked for a known bad pose among the judge's pictures: one line of the page says so, and its example
+  of a report left it out. Asked which engine to use, most answers skipped the survey without a word.
+- The graders were at fault too. The routing cases saw only that the skill loaded, not that it was followed. The sign-off case had one grader for
+  four conditions; it passed an answer without the bad pose and failed answers that had everything. Each condition has its own grader now.
+- A sentence cut as a repetition brought the silent skipping back in 2 of 6 runs. Three runs had not shown it. After an edit, repeat the case that
+  the edited text serves about ten times.
 
 ### 2026-12-30: `game-development`, `skill-evaluation` and `agent-instructions`, 6.10.0
 

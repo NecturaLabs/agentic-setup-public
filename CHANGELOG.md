@@ -3,6 +3,19 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.11.1 — 2026-12-30
+
+### Changed
+
+- `game-development`: a request to call something done, or to write its status or changelog line, leads straight to the page on visual
+  acceptance. The page says what to answer when nobody has judged pictures yet, the known bad pose for the judge included.
+- `game-development`: an engine asked for before there is a brief is recommended as provisional, and a step that cannot run is named.
+- `game-development`: the description covers a mechanic or animation reported done and a game to be restyled.
+- `game-development`: a request that fits two modes has one row, effects and frame rate have theirs, and the audit shows the command that checks
+  an acceptance record.
+- `game-development`: its eval cases check that the skill is followed, not only loaded, and the sign-off case has a grader for each condition.
+- The evals run with a stronger judge, measured against labelled answers: `docs/evals.md`.
+
 ## 6.11.0 — 2026-12-30
 
 ### Added
