@@ -10,8 +10,8 @@
     "three": "0.188.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.7",
-    "@types/bun": "1.4.4",
+    "@biomejs/biome": "2.6.12",
+    "@types/bun": "1.5.0",
     "@types/three": "0.188.0",
     "typescript": "7.1.2"
   }

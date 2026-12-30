@@ -15,10 +15,10 @@
 #       tools=$RUNNER_TEMP/ci-tools
 #       mkdir -p "$tools/bin"
 #       # One pin per tool: bump the version and the hash together.
-#       ci_fetch https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz \
-#         8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198 shellcheck-v0.11.0.tar.xz
-#       tar -xJf "$CI_TOOL_CACHE/shellcheck-v0.11.0.tar.xz" -C "$tools"
-#       cp "$tools/shellcheck-v0.11.0/shellcheck" "$tools/bin/"
+#       ci_fetch https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.xz \
+#         28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754 shellcheck-v0.12.0.tar.xz
+#       tar -xJf "$CI_TOOL_CACHE/shellcheck-v0.12.0.tar.xz" -C "$tools"
+#       cp "$tools/shellcheck-v0.12.0/shellcheck" "$tools/bin/"
 #       ci_pip_install "$tools/venv" tools/requirements-ci.txt   # name==x.y.z --hash=sha256:... per line
 #       echo "$tools/bin" >> "$GITHUB_PATH"
 #       echo "$tools/venv/bin" >> "$GITHUB_PATH"
