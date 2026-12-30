@@ -1,10 +1,10 @@
 ---
 name: game-development
-description: Plans, sets up and audits games. Surveys installed engines, Blender and asset services, interviews the user into an approved brief, locks the art style on picked concepts, chooses engine (Unreal, Unity, Godot, Three.js), rendering, animation and audio techniques, plans assets, milestones and tools. Briefs and audits mechanics (movement, camera, hits, physics, multiplayer, enemy AI, character animation) and AI slop in art, levels, sound and dialogue. Use when the user wants to make, build or plan a video game, prototype, game jam entry, 3D world or game design document (GDD), asks which engine, art style or assets fit, reaches a milestone, wants a mechanic checked, or says their game's enemies or NPCs feel dumb, animation is stiff, feet slide, controls feel laggy, FPS drops or stutters, or art or dialogue looks AI-made. Not for gameplay code, a crash or wrong result (debugging; feel and frame rate stay here), driving an engine's editor (its plugin), fetching one asset, or a game's website (a frontend skill).
+description: Plans, sets up and audits games. Surveys engines, Blender and asset services, interviews the user into an approved brief, locks the art style on picked concepts, chooses engine (Unreal, Unity, Godot, Three.js), rendering and audio techniques, plans assets, milestones and tools. Briefs and audits mechanics (movement, camera, hits, physics, multiplayer, enemy AI, character animation) and AI slop in art, levels, sound and dialogue. Use when the user wants to make, build or plan a video game, prototype, game jam entry, 3D world or game design document (GDD), asks which engine, art style or assets fit, reaches a milestone, wants a mechanic or animation checked or signed off, or says enemies or NPCs feel dumb, animation is stiff, feet slide, controls feel laggy, FPS drops or stutters, or art or dialogue looks AI-made. Not for gameplay code, a crash or wrong result (debugging; feel and frame rate stay here), driving an engine's editor (its plugin), fetching one asset, or a game's website (a frontend skill).
 license: Apache-2.0. See the repository LICENSE
-compatibility: The survey script needs Python 3.11 or later. Everything else works in any harness that can run commands and ask the user questions.
+compatibility: The two scripts need Python 3.11 or later. Everything else works in any harness that can run commands and ask the user questions.
 metadata:
-  version: "0.3.0"
+  version: "0.4.0"
 ---
 
 # Game development
@@ -71,7 +71,8 @@ Read the topic's page first:
 | Movement, camera, hits, physics, drawing, memory | [fundamentals.md](references/fundamentals.md) |
 | Online play, rigid bodies, triggers, large worlds, tilemaps, the picture | [fundamentals-more.md](references/fundamentals-more.md) |
 | Enemies, companions, bosses, crowds | [ai-behavior.md](references/ai-behavior.md), then the engine's section of [ai-engines.md](references/ai-engines.md) |
-| Moving characters, creatures and faces | [animation.md](references/animation.md) and the "Animation" rows of [fundamentals-more.md](references/fundamentals-more.md); in Unreal also [animation-unreal.md](references/animation-unreal.md) |
+| "Does this pose, grip, clip or model look right?", or anything animated or held is about to be called good or fixed | [visual-acceptance.md](references/visual-acceptance.md) |
+| Moving characters, creatures and faces | [animation.md](references/animation.md), [visual-acceptance.md](references/visual-acceptance.md) and the "Animation" rows of [fundamentals-more.md](references/fundamentals-more.md); in Unreal also [animation-unreal.md](references/animation-unreal.md) |
 | Art, models, levels, interface or sound that is generated or looks it | [slop.md](references/slop.md) |
 | Story, dialogue, item texts, hints, store page | [slop-text.md](references/slop-text.md) |
 
@@ -91,9 +92,13 @@ Read the topic's page first:
    ffmpeg -i <clip> -vf "fps=10,scale=480:-1,tile=6x5" -frames:v 1 sheet.png
    ```
 
-3. Report worst first: row, place, evidence, what the player notices, the fix, and which rows were not proved. Write the result of every row
+   That is a first look at one picture in six. A fault of a single frame hides between them: to accept a motion, every frame.
+
+3. **Look, apart from the numbers.** A visible fault that nobody has explained is open at once, however green the checks are. For bodies,
+   hands and held items `scripts/acceptance.py` keeps the record and refuses a pass with a view missing or a fault open.
+4. Report worst first: row, place, evidence, what the player notices, the fix, and which rows were not proved. Write the result of every row
    with the date into `docs/tech.md`, under the topic.
-4. Fix only what was asked for or belongs to the milestone, at its cause. Repeat the run that showed the fault until it passes or the user
+5. Fix only what was asked for or belongs to the milestone, at its cause. Repeat the run that showed the fault until it passes or the user
    accepts it, and update that row.
 
 > `tunnelling`: fails. `Bullet.cs:41` moves 2.4 m a step without a sweep; `captures/wall.mp4` shows 7 of 50 shots pass a 0.2 m wall. Fix:
@@ -108,4 +113,6 @@ Read the topic's page first:
 - **Nothing is done before it was checked in the running game**: what is seen, captured from the gameplay camera and viewed at full size
   beside its concept; what is heard, recorded in play and checked as in [slop.md](references/slop.md), "Sound". What was generated also
   needs a reviewer that did not make it, with the slop pages.
+- **Passing checks never mean that it looks right.** Report *technical* and *visual* apart. Visual is *not accepted* while a fault is open, a
+  view is missing or hidden, or no fresh judge has looked: [visual-acceptance.md](references/visual-acceptance.md).
 - **Run quietly**: engines, editors and games start without sound and without taking the user's focus.

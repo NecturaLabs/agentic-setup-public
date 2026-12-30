@@ -47,6 +47,7 @@ Make an agent only for a role that recurs, and start with the first three.
 | **Feel reviewer** | Clips and numbers: delay from input to result, weight, camera, hit feedback, against the brief and the control, hits and camera rows of the fundamentals page | The core loop is playable |
 | **AI behavior reviewer** | Decision logs, clips with the debug view on, and timings, against the brief and the audit of the page for AI behavior | Enemies, companions or crowds are in play |
 | **Animation reviewer** | Contact sheets, measurements and slow clips against the audit of the page for animation: answer to input, tells, sliding feet, jumps, hits at a low frame rate | Characters or creatures move |
+| **Pose judge** | Only the folder and brief that `scripts/acceptance.py blind` writes: hands, grips, items, poses, single frames. No numbers, no history, a fresh one for each reading | Anything animated or held is about to be called good |
 | **Level reviewer** | Routes, sight lines, landmarks, scale, collision, places to get stuck, scattered props, rooms that repeat | There is a level |
 | **Asset reviewer** | Topology, texture density, seams, light in the color map, skinning, clipping, all sides, licence and ledger, against the slop page | Assets come in regularly |
 | **Performance reviewer** | The measure tool's numbers against the budget, and which pass or thread broke it | A budget is at risk |
@@ -62,7 +63,8 @@ job; judging pictures needs one that sees well.
 
 Give each reviewer the path of the page it judges against, since it has not seen this skill: `fundamentals.md` and `fundamentals-more.md`,
 or `ai-behavior.md` and the engine's section of `ai-engines.md`, `animation.md` and in Unreal `animation-unreal.md`, `slop.md` for what is
-seen and heard, `slop-text.md` for words, all in this skill's `references` folder.
+seen and heard, `slop-text.md` for words, all in this skill's `references` folder. The pose judge is the exception: it gets its folder and
+nothing else, since `visual-acceptance.md` tells what is hidden there.
 
 ## Skills
 

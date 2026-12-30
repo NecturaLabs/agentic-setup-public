@@ -3,6 +3,25 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.11.0 — 2026-12-30
+
+### Added
+
+- `game-development`: a page on visual acceptance and `scripts/acceptance.py`, against calling an animation, grip or pose good because its
+  checks are green. A record asks for every view of each hand, item and body at each stage of the action, for every frame of a motion and
+  for a camera fixed to the world. A judge gets the pictures under neutral names with a known failure among them, and a judge who does not
+  find it does not count. The judge counts the fingers without being told the number, and a count that differs from the design opens a
+  fault. A visible fault opens at once, keeps its picture, and closes only on the same input, view and frame after a new reading. The script
+  prints the technical and the visual result apart and refuses a pass while anything is missing, hidden or open.
+- `game-development`: an eval case that asks for a sign-off on green numbers and one glance, with a rigid hand that has no fingers to fault.
+
+### Changed
+
+- `game-development`: the description names the sign-off of an animation, so that the skill is there when one is about to be called done.
+- `game-development`: the animation page measures each finger, the turn of the wrist about the forearm, the whole item against ground and body,
+  and the body against itself in every frame, where one smallest distance used to do. The Unreal page says where to read each of these. The slop
+  page, the milestone check and the list of agents follow.
+
 ## 6.10.0 — 2026-12-30
 
 ### Added

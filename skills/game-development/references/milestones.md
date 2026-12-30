@@ -26,7 +26,8 @@ measure, compare, report.
 2. **Brief.** Does the game still match `docs/game-brief.md`? Name every drift, and ask whether the brief or the game is right.
 3. **Look.** Capture the fixed cameras and compare them with `DESIGN.md` and the concepts. For the interface, run Impeccable's `audit` on
    every menu, screen and the HUD, in the running game: see "Clean audits" below. Run the audit of the slop page on every picture, model,
-   sound and level that is new.
+   sound and level that is new. For everything new or changed that is animated or held, run `python3 <this skill>/scripts/acceptance.py
+   check docs/acceptance/*.json`: a record that is not accepted, or a move without one, keeps the gate open, whatever the tests say.
 4. **Words.** Have the text reviewer read everything a player reads or hears that is new since the last check: interface, dialogue,
    items, quests, hints, store page. Fix it, and have the changed lines read again.
 5. **Techniques.** Compare *In use* in `docs/tech.md` with the running game, not with the settings file. An engine can switch a feature
@@ -58,5 +59,6 @@ point is a deviation from the look or a piece of slop that players will see.
 
 ## The report
 
-Report in one page: gate passed or not, the audit score beside the last one, the numbers, the drifts, and the few decisions only the user
-can make, each with your recommendation. Then change the documents to what was decided.
+Report in one page: gate passed or not, the technical and the visual result apart, every open fault, the audit score beside the last one,
+the numbers, the drifts, and the few decisions only the user can make, each with your recommendation. Then change the documents to what was
+decided.

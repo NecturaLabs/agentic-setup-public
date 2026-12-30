@@ -75,7 +75,7 @@ whoever only counts fingers lets nearly everything pass.
 | Look for | How to find it | Repair or prevent |
 |---|---|---|
 | **Detail without a design**: straps that start nowhere, railings that change their count, tools without a working part | Take five details. Say what each is, what holds it and what moves it; follow each strap and pipe to its end | Redraw it with a function. Larger pictures only sharpen the nonsense |
-| **Bodies**: crowds, far figures, animals, held things, pictures inside pictures | At 200 percent, count limbs and trace each hand to a shoulder | Fewer figures, a job for each hand |
+| **Bodies**: crowds, far figures, animals, held things, pictures inside pictures | At 200 percent, count limbs and trace each hand to a shoulder. What does each finger rest on, and could the thing fall? | Fewer figures, a job for each hand |
 | **Letters** that almost are letters, invented logos | Text recognition over every picture and texture: only approved strings | Ask for blank signs, set the words in the engine |
 | **Light that no scene has**: shadows in two directions, a rim without a lamp, a soft glow on everything | Lines from things through their shadows; is the brightest place the subject? | Name one main light with direction, color and source, and what stays dark |
 | **Everything equally sharp** | At 128 pixels wide, is the subject clear in two seconds? Two large calm shapes? | Order of importance, planned plain areas |
@@ -94,13 +94,15 @@ whoever only counts fingers lets nearly everything pass.
 |---|---|---|
 | **Light painted into the color** | The color map without lighting. On one area of one material, dark side ÷ light side in linear light: 1.0 is clean, under 0.85 is not | Remove light, measure again, repaint what is black. A shadow stays when the lamp moves |
 | **Meaningless material maps**: half metal, roughness that copies the color | Metal is nearly all 0 or 1; compare roughness with the inverted color | Split by material, values for each part, wear on purpose |
-| **The back was guessed**: flat, repeated, a second face | Eight views around, plus top and bottom | Front, both sides and back of one design, without contradictions |
+| **The back was guessed**: flat, repeated, a second face | Eight views around, plus top and bottom | Front, both sides and back of one design, same scale and light, without contradictions. For a hero, one part at a time: check the views before the model is built, then the part in its place before the next |
+| **A mirrored part** that is still the other side's | Thumb side, normals, bone axes, text and screws beside the original | Mirror the mesh, then repair winding and axes; parts that differ on purpose are not mirrored |
 | **Seams and smears** at crown, armpits, inner legs, underside | A checker texture | New UVs, then texture again |
 | **Triangles without order**, hundreds of thousands | Wireframe, count against the budget, joints bent to their limits | New topology: by hand for heroes, automatic for still props |
 | **Holes, loose bits, fused parts, inner shells** | By script: parts against the design, edges without exactly two faces, flipped or empty faces | Cut apart, close, rebuild. What moves is its own part |
 | **Thin parts** swollen or broken | Thinnest place against the real size | Build antennas, chains, glasses and cloth yourself |
 | **Wrong size, pivot, direction**: a hut like a shop door | Box against the list, 5 percent; a person's figure beside each asset | Size in the list before generating |
 | **Uneven texture density**, tiny UV islands | Pixels a metre, within a factor of 1.5 between neighbors | Unwrap and pack again |
+| **Hands that only pass from the front**: fused or doubled fingers, a thumb on the wrong side, joints in the wrong place | Palm, underside and back, each counted by itself; then a full fist and a grip on the real item | New hand geometry and weights by hand. A hand designed as one rigid piece is judged by how it seats |
 | **A body that cannot move**: joined legs, one block of fingers | Rig it and try six poses: arms up and crossed, squat, sit, twist, fist | Neutral pose, arms free, clothes and hair apart |
 | **Machines like soap** | Striped reflections run straight over flat faces | Hard surfaces by hand, organic ones generated |
 | **Things from different worlds** | All on one plane, one light, one camera; then in grey | A shared master material and sheet; replace what still stands out |
@@ -204,6 +206,8 @@ density, triangles, light in the color map, sliding feet, loudness, contrast, nu
 - Ask for the three worst faults, not for a grade, and never "is this AI?": the answer is a guess.
 - Hide one weak piece among the good ones. A judge that does not find it is not looking.
 - A rule's hit is a question, not a verdict. What can be counted, a tool counts; look and feel are the user's.
+- **No hit is no verdict either.** Clean scripts say *technical: passed*; the look is a second result with its own evidence. What somebody sees
+  and nobody can explain is an open defect, with frame, view and state written down, until the same view shows it gone.
 
 ## The audit
 
@@ -218,6 +222,7 @@ run a repaired block again before the next one: a later block means nothing whil
 | | Bodies, five details, light, space | Counts right; each detail has a function; one main light; one horizon |
 | | Models | Script clean, turned around with top and bottom, light ratio 0.85 or more, six poses |
 | | Motion and video | Same thing before and after each overlap and cut; no flags from the page on animation |
+| | Characters, hands and held items in play | Accepted as the page on visual acceptance says, apart from every script's result |
 | | Sound | Script matches, no click in ten rounds, loudness on target |
 | | Interface | Every control does something, all states forced, 4.5:1, keyboard and controller |
 | | Numbers, quotes, logos shown | Each has a source |

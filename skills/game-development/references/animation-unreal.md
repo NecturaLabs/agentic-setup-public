@@ -16,6 +16,7 @@ part an owner and a way out.
 - Rigs, retargeting, physics, faces
 - Crowds and cost
 - Import, names, tools for agents
+- Evidence for how it looks
 - The audit
 - Common faults
 - Live pages worth reading
@@ -182,6 +183,24 @@ part an owner and a way out.
   **deleted**, and a property left out returns to its default: commit before each write. The capture toolset records 15 frames a second by
   default: set 60 to judge motion.
 
+## Evidence for how it looks
+
+The page on visual acceptance says what has to be seen. Here is how Unreal gives it; the names were read in the source of 5.9.0, not run.
+
+- **The final pose** is there when `OnBoneTransformsFinalized` fires (`RegisterOnBoneTransformsFinalizedDelegate`): after the Animation
+  Blueprint, the post-process graph and physics. Sockets and attached items are read then, not from the sequence.
+- **Fingers against the item:** skinned points from `USkeletalMeshComponent::ComputeSkinnedPositions`, grouped by finger, against the
+  collision of the part to be held. `GetClosestPointOnPhysicsAsset` answers for the nearest body of the whole mesh, so one fingertip
+  satisfies it.
+- **Turn of the wrist:** `FQuat::ToSwingTwist` or `GetTwistAngle` on the hand's rotation relative to the lower arm, about the arm bone's
+  length. Read that axis from the skeleton: left and right may point opposite ways.
+- **The item that is carried in play** comes from the character's class and its state, not from the preview mesh of the skeleton asset.
+- **Palm behind the item:** hide the item's component for a second picture of the same frame (`SetVisibility`); the pose must not change, so
+  do not detach or unequip it. An item with a skeleton may stop updating while it is not drawn, and hands that follow its bones with it:
+  compare the hand's transforms in both pictures.
+- **Feet:** a camera actor placed in the level. The character's own camera and a camera on a socket both follow.
+- **Every frame:** the fixed step and the picture for each frame from the capture commands, one name for the picture and the row of numbers.
+
 ## The audit
 
 With the audit of the general page:
@@ -198,6 +217,7 @@ With the audit of the general page:
 | Network | 100 to 150 ms with 2 percent loss, three views | No jump, no doubled montage |
 | Warping | Names, height, speed limit | They match; a vault lands within 5 cm |
 | Motion Matching | Tags, normalization, comparison with the full search | No wrong clip anybody sees |
+| How it looks | The section above, in the record of the visual acceptance | Accepted there. No row of this table replaces it |
 | Cost | `stat anim`, the budget's view, at the largest number | On target |
 | Spawning | The first three frames | No rest pose |
 | Levels of detail | Thresholds of adjusting nodes and the post-process graph | Set |

@@ -18,6 +18,7 @@ unreadable `sealed` folder: `chmod -R u+rwx` them before removing them.
 ## Results
 
 No full run has been recorded for 6.0.0 or later. The skills not listed here are unmeasured on this version.
+`game-development-visual-acceptance` and the description of `game-development` changed in 6.11.0 have not been run yet.
 
 ### 2026-12-30: `game-development`, `skill-evaluation` and `agent-instructions`, 6.10.0
 

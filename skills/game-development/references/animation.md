@@ -81,6 +81,9 @@ Every action has wind-up, contact and recovery. The player's has a short wind-up
 - No negative or uneven scale anywhere in the skeleton. Mirror by turning bones.
 - **Weights:** four bones a vertex is the portable limit. Shoulders, hips and faces gain from eight where platform and engine allow it. What
   is over the limit is dropped, which shows as a crack or a lump.
+- **Bones follow the body that is there.** Three fingers and a thumb get four chains, also under a skeleton made for five: the spare chain
+  moves no skin, and no finger is shared by two. Trace each finger's cross-sections: the bone runs through their middle. After any change to
+  weights or joints, look at the whole hand again and fit every grip anew.
 - **Twist bones**, about two for each forearm, upper arm and thigh, driven by the joint and not by keys. Shoulders above 90 degrees and
   elbows or knees beyond 100 need a helper bone or shape.
 - **Target and attachment bones** are keyed or baked in every clip or in none. A mixture makes hands jump.
@@ -99,7 +102,8 @@ Every action has wind-up, contact and recovery. The player's has a short wind-up
 | Door, prop, weapon | 1 to 15 | 1 |
 
 **Prove it** with one test clip, played in the engine on the nearest three levels of detail: squat, reach up, arms crossed, hip bent past
-100 degrees, full fist. Look for lost volume, twisted wrists, a collapsed armpit, armor cutting in.
+100 degrees, full fist. Look for lost volume, twisted wrists, a collapsed armpit, armor cutting in. All fingers bend at once: one bent
+alone, its neighbors at rest, hides skin that is pulled from both.
 
 ## Making clips
 
@@ -297,8 +301,8 @@ Stills do not prove feel. Say what you could not judge, and give the user the cl
 **Record the game, not the clip.** A source clip hides every fault that blending, foot placement and physics add at run time.
 
 1. **Play with real input:** starts, stops, all eight directions, quick reversals at several rhythms, moves cut off halfway, jump and
-   landing, the limits of aim, firing and reloading. Repeat with other body proportions and at a low, a normal and a high frame rate, with
-   the same input in seconds.
+   landing, aim swept slowly and fast through its whole range, firing and reloading. Repeat with other body proportions and at a low, a
+   normal and a high frame rate, with the same input in seconds.
 2. **Capture** with a fixed step at 60 a second, no motion blur, on a grey floor with a 10 cm grid and contact shadows. Let the animation
    run a moment before the first frame, above all without a window. Three passes: the gameplay camera at full speed, the side and the front
    at a quarter.
@@ -306,20 +310,25 @@ Stills do not prove feel. Say what you could not judge, and give the user the cl
    camera, root, joints, visible props. Check that each picture has its pose, none dropped, doubled or blended, and that the move really
    happened. Compare one take without the recorder: some capture paths disturb the pose.
 4. **For a close look, replay exactly that performance in Blender:** the skinned mesh and rig, with the recorded transforms of every bone
-   and prop baked on at the recorded rate. Compare the joints with the engine's numbers before trusting it.
+   and prop baked on at the recorded rate. Set the frame rate again after the last import, since an importer may change it, then save,
+   reopen and compare rate, joints and the item's tip with the engine's numbers before trusting it.
 5. **Views:** slightly raised three-quarter without perspective, plain clay, props in another color, no background, the whole figure large.
    Then orbit **the same frame**: front and back for stance and knees, both sides for weight, elbows and reach, palms, soles and the far
    side of props. The camera is fixed to the world: one that follows a bone hides bobbing and sliding.
-6. **Sheets:** every second frame of an action, every fourth of a loop, with number and state; the paths of toes, hands, weapon tip and
-   pelvis; the key poses in black at the size of play; under them a timeline of state, clip, weight, speed, events and hit window.
+6. **Sheets:** every frame, since a fault of one frame hides between samples (every fourth of a loop only for a first look), with number and
+   state; the paths of toes, hands, weapon tip and pelvis; the key poses in black at the size of play; under them a timeline of state, clip,
+   weight, speed, events and hit window.
 7. **Look at every step.** Rank the peaks from the table below and view both sides of each, then the parts nothing flagged, at full speed,
    slowly and step by step. Write down what a frame shows before judging it: contacts, hips, spine, hands, face, trailing parts, and repair
    in that order.
-8. **A clean table never overrules an awkward pose.** Keep a few takes known to be bad, and see that the audit still finds them. Keep the
-   original frames and the same frames before and after a repair.
+8. **A clean table never overrules an awkward pose.** What looks wrong is an open fault, and the check that missed it is another. Keep a few
+   takes known to be bad, and see that the audit still finds them. Keep the original frames and the same frames before and after a repair.
 9. Somebody who did not make it names the action from the recording. A wrong answer is a fault.
+10. **The table below never accepts a look.** The page on visual acceptance does, with a record, a blind judge and a known failure among the
+    pictures.
 
-**Measure:**
+**Measure**, on every frame and on the final pose. A minimum, an average or two endpoints pass while one part is plainly wrong, so report the
+worst value for each finger, side and frame:
 
 | What | How | Flag |
 |---|---|---|
@@ -327,7 +336,12 @@ Stills do not prove feel. Say what you could not judge, and give the user the cl
 | Jump between poses | Position now − 2 × last + the one before, for each main bone | Over 3 cm at 60 a second, outside marked hits |
 | Turn between poses | Angle between two frames for pelvis, spine, head | Over 20 degrees at 60 a second, outside marked snaps |
 | Out and back | A joint that leaves and returns within three frames | Any, outside marked hits |
-| Hand on a prop | The patch of skin against the intended place on the prop, not bone against bone | Over 1 cm for a hero, or inside it |
+| Hand on a prop | Each finger pad, the thumb and the palm by itself, skin against the part of the prop meant for it at this stage; never the nearest point of the hand to the nearest point of anything | Any that should hold is over 1 cm away for a hero, or inside it; no two patches that press from opposite sides of the bar, measured in the bar's own frame. A rigid hand: the handle outside its cup |
+| Turn of the wrist | The hand's rotation relative to the forearm, split into swing and twist about the forearm's axis, against the rest pose | Twist the design does not allow. A straight line from elbow to knuckles says nothing about it |
+| Skin | Length of each edge in the pose ÷ in the rest pose, over the whole hand, wrist, knee | Single edges that grow or shrink far more than their neighbors; both directions count |
+| Item against ground and body | The whole item, muzzle and stock included, swept between frames | Any overlap the action does not ask for |
+| Body against itself | Forearm, elbow, hand and item against head, torso and legs, every frame | Any overlap deeper than clothing gives |
+| Limits for the action | Hand height, elbow and shoulder angles against a range written for this move, not the joint's anatomy | Outside it, such as a reload above the head |
 | Stretched leg | Hip to ankle ÷ (thigh + shin) | Over 0.98 where the source clip has less |
 | Feet and ground | Lowest point of a standing foot | More than 1 cm below or 2 cm above |
 | Speed | Clip's speed against real speed | More than 10 percent apart |
@@ -352,6 +366,7 @@ Stills do not prove feel. Say what you could not judge, and give the user the cl
 | Skeletons | Script against the master skeleton | The same bones, one root, no scale |
 | First frames | The first five after a spawn and a change of mesh | No rest pose with arms spread |
 | Crowds | Largest number, timed; the group on video | Within budget, nobody in step |
+| How it looks | `scripts/acceptance.py check` on the record of each move, apart from every row above | Exit 0: every view seen, no fault open, the judge found the known failure |
 | Coverage | The list against the game's states | Every state has a clip, or a named stand-in |
 | Comfort | The settings | Sway, bob and shake can be reduced; no tell is only a small change of pose |
 | Licences | The list | Filled in, and valid wherever the game is sold |
@@ -367,6 +382,9 @@ Stills do not prove feel. Say what you could not judge, and give the user the cl
 | Feet crossing in a blend | Gaits begin on different feet | A common start, blending by the stride |
 | A lean that stays | Additive clip from the wrong pose | Rebuild it from the named pose |
 | Hands floating beside the weapon | Hands solved before the spine, or target bones missing in some clips | Hands last, bake targets in all |
+| A hand that "touches" and holds nothing | The check took the nearest point of the whole hand | Targets and a check for each finger and the thumb |
+| A wrist like a wrapped sweet, a gap at the cuff | The turn sits in the wrist alone, or the target's axis is half a round off | Correct the target's axis, share the turn with the twist bones |
+| An item through the ground or the head for a moment | Only first and last pose were looked at | Another path between them, every frame checked |
 | Both sides posed the same | Copied keys | One side 2 to 4 frames later |
 | A hitch in every round | Doubled last frame | Trim it |
 | Two steps for one | Both clips of a blend send the event | The heavier clip only |
