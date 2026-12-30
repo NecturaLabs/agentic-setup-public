@@ -14,7 +14,7 @@ call: list the toolsets, read one object, open one scene. A tool in a settings f
 
 ## Tools
 
-Each is one command without prompts, runs without sound and without taking focus, exits non-zero on failure, and prints a short
+Each is one command without prompts, runs quietly, exits non-zero on failure, and prints a short
 result instead of the engine's whole log.
 
 | Tool | Must do |
@@ -42,20 +42,27 @@ Make an agent only for a role that recurs, and start with the first three.
 | Agent | Judges or does | Needed when |
 |---|---|---|
 | **Code reviewer** | Rules, engine lifecycle, threading, memory, networking, against the engine's current practice and the rows of the fundamentals page the change touches | Always |
-| **Look reviewer** | Captures against `DESIGN.md` and the approved concepts: light, materials, shape, scale, readability, defects | Always |
+| **Look reviewer** | Captures against `DESIGN.md`, the approved concepts and the slop page: light, materials, shape, scale, readability, defects | Always |
 | **Engine verifier** | That every class, node, setting and flag a plan names exists in the installed version. Read-only | Always: models remember older versions |
 | **Feel reviewer** | Clips and numbers: delay from input to result, weight, camera, hit feedback, against the brief and the control, hits and camera rows of the fundamentals page | The core loop is playable |
-| **Level reviewer** | Routes, sight lines, landmarks, scale, collision, places to get stuck | There is a level |
-| **Asset reviewer** | Topology, texture density, seams, skinning, clipping, all sides, licence and ledger | Assets come in regularly |
+| **AI behavior reviewer** | Decision logs, clips with the debug view on, and timings, against the brief and the audit of the page for AI behavior | Enemies, companions or crowds are in play |
+| **Animation reviewer** | Contact sheets, measurements and slow clips against the audit of the page for animation: answer to input, tells, sliding feet, jumps, hits at a low frame rate | Characters or creatures move |
+| **Level reviewer** | Routes, sight lines, landmarks, scale, collision, places to get stuck, scattered props, rooms that repeat | There is a level |
+| **Asset reviewer** | Topology, texture density, seams, light in the color map, skinning, clipping, all sides, licence and ledger, against the slop page | Assets come in regularly |
 | **Performance reviewer** | The measure tool's numbers against the budget, and which pass or thread broke it | A budget is at risk |
-| **Audio reviewer** | Loudness, repetition, mix, masking, missing sounds | Sound is in |
+| **Audio reviewer** | Loudness, repetition, mix, masking, missing sounds, voices with the wrong intention, music without a form | Sound is in |
 | **Interface reviewer** | Menus and HUD at the smallest screen, contrast, focus with a controller, text length. Runs Impeccable's `audit` and aims for 20 of 20 | There is more than a placeholder |
 | **Text reviewer** | Everything a player reads or hears, for generic, padded, repeated or false writing and for voices that all sound alike. Use the `text-slop-reviewer` agent where it is installed, else write one: it returns exact cuts and rewrites and edits nothing | There is text beyond placeholders, above all generated text |
 | **Playtester** | Plays through the tools: goes everywhere, presses everything, reports what broke with steps | Before each milestone gate |
 
 For each agent write: what it judges against (name the files), what evidence it gets (captures, clips, numbers, a diff), what it returns
 (findings with place, evidence and the rule broken, worst first), and that it does not edit. A reviewer gets the evidence, never the
-author's opinion of it. Give each the cheapest model that does its job; judging pictures needs one that sees well.
+author's opinion of it, and is not told who or what made the work: scores move with the label. Give each the cheapest model that does its
+job; judging pictures needs one that sees well.
+
+Give each reviewer the path of the page it judges against, since it has not seen this skill: `fundamentals.md` and `fundamentals-more.md`,
+or `ai-behavior.md` and the engine's section of `ai-engines.md`, `animation.md` and in Unreal `animation-unreal.md`, `slop.md` for what is
+seen and heard, `slop-text.md` for words, all in this skill's `references` folder.
 
 ## Skills
 

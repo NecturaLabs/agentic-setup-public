@@ -3,6 +3,29 @@
 All notable changes to this project, latest first. Versions follow [Semantic Versioning](https://semver.org/) and sections
 follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 6.10.0 — 2026-12-30
+
+### Added
+
+- `skill-evaluation`: rates a skill from 0 to 100 with fresh judges on a public rubric, checks its facts and its routing, and tunes it until
+  every judge gives 100. Its script freezes each round, checks the structure and adds up the scores.
+- `game-development`: pages for enemy and companion AI (any engine, then Unreal, Unity, Godot and the web), for character and creature
+  animation (any engine, then Unreal), and for AI slop, one for what is seen and heard and one for words. Each says how the thing is built
+  soundly, with starting numbers, an audit, common faults and the best live pages.
+- `game-development`: a second fundamentals page for online play, rigid bodies, large worlds, animation basics and the picture.
+- `game-development`: reviewers for AI behavior and animation among the agents a game may need.
+
+### Changed
+
+- `game-development`: `SKILL.md` starts with the mode a request belongs to, and each step says when it is done. Two fresh judges give it 100
+  of 100 on Tessl's public review rubric (6.9.0: 88.5).
+- `game-development`: the 42 rows of the first fundamentals page were checked against current sources and corrected for Unreal 5.9, Unity
+  6.7 and Godot 4.8. The pages on the look, assets, tools and milestones follow the new audits.
+- `plain-writing` and `text-slop-reviewer`: the signs of machine writing are those counted in 2026, and no longer the word list of 2023.
+- `remote-worker`: `SKILL.md` names the pages that a setup needs together, so none of them sends the reader on to the next.
+- `app-ui-design`: its two directions are named as the neutral bases they are, with one choice of the product's own asked for, and the
+  habits that generated interfaces share are refused.
+
 ## 6.9.0 — 2026-12-30
 
 ### Added

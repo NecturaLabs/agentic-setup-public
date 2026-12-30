@@ -21,8 +21,8 @@ the firewall lets in. Then settle:
 
 - **Limits.** Leave the services what they use at their busiest. Add up every cap already set, such as CI runners in their own slice, before picking the memory.
 - **Disks.** Checkouts and builds go on an SSD with a Linux file system. NTFS or a slow hard disk takes only bulk files.
-- **Network.** Tailscale unless the owner wants something else: [network.md](network.md) has it and the alternatives. Bring the network up before step 1; its SSH alias comes after.
-- **Agents and apps.** Ask which the owner works with: Claude, Codex or Antigravity, in the terminal or the desktop app, or T3 Code. [apps.md](apps.md) has the steps for each. Set up only those.
+- **Network.** Tailscale unless the owner wants something else. Bring the network up before step 1; its SSH alias comes after.
+- **Agents and apps.** Ask which the owner works with: Claude, Codex or Antigravity, in the terminal or the desktop app, or T3 Code. Set up only those.
 - **Health.** On a machine with known faults (memory errors, freezes), nothing built there may be shipped, and the owner's note (step 3) says so.
 
 ## 1. The account
@@ -76,7 +76,7 @@ Each `push` also sends the instructions that agents there read: a built-in note 
 
 ## 4. The agents and apps
 
-Sign the chosen agents in there and connect the owner's app, as [apps.md](apps.md) says. Leave GitHub signed out: the account commits, and this computer publishes.
+Sign the chosen agents in there and connect the owner's app. Leave GitHub signed out: the account commits, and this computer publishes.
 
 ## 5. The rule
 

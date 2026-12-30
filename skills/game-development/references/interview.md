@@ -4,8 +4,9 @@ The aim is a brief that two people would build the same game from. Ask, recommen
 
 ## How to ask
 
-- Start from the user's own words. List what they already settled and ask only the rest.
-- One round is at most four questions. Three to five rounds suit most games; a jam prototype needs one or two.
+- Start from the user's own words. List what they settled, and what the survey, the repository and earlier answers show. Ask only the rest,
+  here and in every later step.
+- Three to five rounds suit most games; a jam prototype needs one or two.
 - Recommend from what they said, not from what is common. "You described short matches with friends, so I recommend…"
 - When an answer is vague ("like Zelda, but dark"), ask which part they mean: the camera, the exploring, the combat, the mood.
 - Two answers that cannot both hold (photorealistic, open world, one month, a phone) go back to the user as a choice, with what each

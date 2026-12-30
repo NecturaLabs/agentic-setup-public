@@ -1,96 +1,111 @@
 ---
 name: game-development
-description: Takes a game from an idea to an approved, set-up project and checks it at each milestone — finds the machine's game engines, Blender and asset services (Meshy, Tripo, Higgsfield, ElevenLabs, Codex and Azure Foundry images, Fab) with their balances, interviews the user until the brief is approved, locks a visual direction on picked concepts, chooses engine, rendering, animation, audio and game-feel techniques within a frame budget, sets up tools and specialist agents, and audits the fundamentals (movement, camera, hits, physics step, drawing cost). Use when a new project is a game or interactive 3D world (project-setup hands over to it), when choosing an engine, art style or asset source for one, when an existing game reaches a milestone or needs its direction, technology, assets or fundamentals checked, or when a mechanic is to be briefed. Not for one known bug (debugging), not for driving an engine's editor (its own plugin), fetching a single asset, or a game's website or menus alone (a frontend skill).
+description: Plans, sets up and audits games. Surveys installed engines, Blender and asset services, interviews the user into an approved brief, locks the art style on picked concepts, chooses engine (Unreal, Unity, Godot, Three.js), rendering, animation and audio techniques, plans assets, milestones and tools. Briefs and audits mechanics (movement, camera, hits, physics, multiplayer, enemy AI, character animation) and AI slop in art, levels, sound and dialogue. Use when the user wants to make, build or plan a video game, prototype, game jam entry, 3D world or game design document (GDD), asks which engine, art style or assets fit, reaches a milestone, wants a mechanic checked, or says their game's enemies or NPCs feel dumb, animation is stiff, feet slide, controls feel laggy, FPS drops or stutters, or art or dialogue looks AI-made. Not for gameplay code, a crash or wrong result (debugging; feel and frame rate stay here), driving an engine's editor (its plugin), fetching one asset, or a game's website (a frontend skill).
 license: Apache-2.0. See the repository LICENSE
 compatibility: The survey script needs Python 3.11 or later. Everything else works in any harness that can run commands and ask the user questions.
 metadata:
-  version: "0.2.0"
+  version: "0.3.0"
 ---
 
 # Game development
 
-Owns what has to be true before a game is built, and checks at each milestone that it still is: what the game is, what it looks
-like, which engine and techniques carry it, where its assets come from, and which tools and agents build it. The user decides all of
-these. You bring evidence and a recommendation to each.
+## Pick the mode
 
-## Two gates
+| The request | Do |
+|---|---|
+| A new game | **Setup**, steps 0 to 8 |
+| An existing game, first time here | **Adopt it**, under Setup, then **Audits** for every topic the game has |
+| A milestone, or "how does the game stand?" | The check in [milestones.md](references/milestones.md) |
+| One mechanic, enemy, animation or effect to brief or check, or only an audit | **Audits and briefs** only |
+| "Darker", "less realistic", "I don't like the menus" | [visual-direction.md](references/visual-direction.md), section 6 |
+| A jam entry or prototype | **The short way**, under Setup |
 
-Nothing new of the game is built before both are passed. Tools, documents, concepts and trials in an empty project are not "the game".
-
-1. **The brief is approved.** The user has read `docs/game-brief.md` and said yes to it.
-2. **The look is approved.** The user has picked a direction and approved concepts made for it, and `DESIGN.md` records it.
-
-A user who wants to skip a gate may; say once what it risks and record that it was skipped.
+[Impeccable](https://github.com/pbakaus/impeccable) leads everything visual, and `PRODUCT.md` and `DESIGN.md` change only
+through it: [visual-direction.md](references/visual-direction.md), "Who leads", also for when it is not installed.
 
 ## Setup
 
-| Step | Do | Read |
-|---|---|---|
-| 1. Survey | Run `python3 <this skill>/scripts/survey.py --balances`, add what only your own tool list shows (a connected MCP server or plugin), and show the user one short table: what is here, what is signed in, what is left. Ask whether an engine or service is missing from it, and look again with `--search <folder>` | [assets.md](references/assets.md), "Services" |
-| 2. Interview | Ask in rounds, with a recommendation on every question, until you could describe an hour of play without guessing. Settle the spending rule and who makes pictures here too, since step 4 already needs both. Write the brief. **Gate 1** | [interview.md](references/interview.md); [assets.md](references/assets.md), "Spending" |
-| 3. Engine | Match the brief to the installed engines first; suggest another only when none of them fits. The user picks. Look for a newer stable release, then research the version that will be used | [engines.md](references/engines.md) |
-| 4. Look | Directions as concepts from the gameplay camera, one picked, then locked through Impeccable. **Gate 2** | [visual-direction.md](references/visual-direction.md) |
-| 5. Techniques | Give every area of the technique list a verdict for this game, within a frame budget | [techniques.md](references/techniques.md) |
-| 6. Assets | Agree the source order and which service makes models, sound, music and voices | [assets.md](references/assets.md) |
-| 7. Toolset | Adopt or build the tools, skills and agents this game needs | [toolset.md](references/toolset.md) |
-| 8. Plan | Milestones, each with a gate that can be measured | [milestones.md](references/milestones.md) |
+**Two gates.** Nothing of the game itself is built before both are passed. The user may skip one: say once what it risks and record it.
 
-Steps 3 to 6 inform each other: a look may rule out an engine, and a platform may rule out a look. When a later answer breaks an
-earlier one, say so and ask again rather than bending the later one.
+| Step | Do | Done when (repair until it is) | Read |
+|---|---|---|---|
+| 0. Home | Run its commands below in the project's folder | `git lfs track` lists the media types | – |
+| 1. Survey | Run the survey, add what only your own tool list shows (a connected MCP server or plugin), show one table: engine or service, installed, signed in, what is left | The user confirmed that no engine or service is missing | [assets.md](references/assets.md), "Services" |
+| 2. Interview | Rounds of questions, the spending rule and who makes pictures included. Write the brief | You can tell an hour of play without guessing. **Gate 1:** the user read `docs/game-brief.md` itself and said yes | [interview.md](references/interview.md); [assets.md](references/assets.md), "Spending" |
+| 3. Engine | Match the brief to the installed engines, research the version that will be used (`docs/research.md`). Add its `.gitignore` before the first commit | The user picked, and an empty project was created, built, captured and packaged for the hardest platform here | [engines.md](references/engines.md); the commands for Godot, Unity, Unreal and Three.js are under "Before the engine is final" |
+| 4. Look | Show the directions Impeccable deals, or two or three readings of a settled look, as concepts of one moment from the gameplay camera. Prove the pick in more scenes | **Gate 2:** the user picked a direction, approved the concepts made for it, and `DESIGN.md` holds its rules, each as checkable as "shadows are blue-violet, never darker than 12 percent" | [visual-direction.md](references/visual-direction.md) |
+| 5. Techniques | Give every area of the technique list a verdict within the frame budget: *in use*, *later* or *not here*, with the reason | Every area is in `docs/tech.md`, the new and expensive ones with their cost measured here: "shadow, in use: 4 cascades to 60 m, 1.1 of 16.7 ms" | [techniques.md](references/techniques.md); [engines.md](references/engines.md), "Measuring a frame" |
+| 6. Assets | Agree the order of sources and the service for models, sound, music and voices | `docs/assets.md` names the leads and their licences: "sound effects: ElevenLabs, paid plan, may ship" | [assets.md](references/assets.md) |
+| 7. Plan | Write the milestones | Every gate in `docs/plan.md` can be measured or seen | [milestones.md](references/milestones.md) |
+| 8. Toolset | Adopt or build the tools, skills and agents of the first two milestones | Each tool answered a harmless call | [toolset.md](references/toolset.md) |
 
-`project-setup` hands over here once it knows the project is a game, and goes on after step 8 with the repository, instruction file,
-linting and CI. Started without it in a new project, do the steps here, then load `project-setup` for the rest.
-The first files need a home: before step 2 writes the brief, make sure the folder is a Git repository, with Git LFS
-for pictures, models and sound. The engine's ignore file joins in step 3.
+```sh
+# step 0
+git init && git lfs install --local && git lfs track "*.png" "*.jpg" "*.tga" "*.exr" "*.psd" "*.glb" "*.fbx" "*.blend" "*.wav" "*.ogg" "*.mp3" "*.mp4"
+# step 1; the second line looks in a folder it missed
+python3 <this skill>/scripts/survey.py --balances
+python3 <this skill>/scripts/survey.py --search <folder> --json
+# step 3; <project>: the engine project's own folder; <name>: Godot, Unity or UnrealEngine (for Three.js, Vite writes the file)
+curl -fsSL https://raw.githubusercontent.com/github/gitignore/main/<name>.gitignore >> <project>/.gitignore
+git lfs track "*.uasset" "*.umap"      # Unreal only
+```
 
-**An existing game is adopted, not restarted.** Its work goes on. Read what it has, list which of the documents below are missing, and
-write those from what is there, for the user to confirm. Its look is documented as it is (Impeccable's `document`). The gates hold for a
-new direction and for new parts of the game, not for what already runs.
+**Adopt it.** Do step 1. List which of `PRODUCT.md` and the documents above are missing, and write only those from what is there, the look
+as it is (Impeccable's `document`), not redesigned. The user's yes to them passes both gates for what exists; each new part or direction has
+to pass its own.
 
-Keep it in proportion. A throwaway game (tic-tac-toe in a terminal, an evening's experiment) needs none of this: build it. A jam entry or
-prototype gets a short brief, one round of concepts and only the techniques that carry its idea.
+**The short way.** Steps 0 to 3 with a one-page brief, step 4 with one round of concepts, step 5 only for the techniques that carry the
+idea, the rest marked *later*. Steps 6 to 8 cover only what the prototype itself uses. Only a throwaway skips it all.
 
-## Milestones and changes of mind
+When a choice changes, even in a finished step, update its document at once and name what else it touches. If it breaks an earlier choice (a
+look the engine cannot draw), put that one to the user again.
 
-Come back at each milestone and run the check in [milestones.md](references/milestones.md). Every choice stays open: when the user
-changes one (a service, the spending rule, the style, the scope), change it in its document at once, say what else it touches, and
-carry on. A changed look updates Impeccable's documents first and goes through gate 2 again, for the part that changed
-([visual-direction.md](references/visual-direction.md), section 6).
+After step 8 load `project-setup` for the instruction file, linting and CI, unless it handed over to this skill.
 
-## Fundamentals
+## Audits and briefs
 
-[fundamentals.md](references/fundamentals.md) says when movement, camera, hits, physics, drawing and memory are built soundly, with starting
-numbers. Read its matching rows before such a mechanic is briefed or built. Run it as an audit when the core loop is first playable, at
-each later milestone, and when a game is adopted. Asked only for the audit or for one
-mechanic's brief, do only that: no survey, no interview, no gates. Writing the gameplay code is not this skill's work.
+Read the topic's page first:
 
-## What the project keeps
-
-| File | Holds |
+| Topic | Page |
 |---|---|
-| `docs/game-brief.md` | The approved brief, with what the game is not |
-| `PRODUCT.md`, `DESIGN.md` | Impeccable's files, kept true through Impeccable: who plays and why; the look as rules and numbers. They follow the user's latest word on style |
-| `docs/concepts/` | The approved concepts, each with its prompt and source |
-| `docs/tech.md` | Every technique area: in use, later, or not here, with the reason and measurements; the last audit of the fundamentals |
-| `docs/assets.md` | Services and who leads, the spending rule, and a ledger of every imported or generated asset |
-| `docs/plan.md` | Milestones and their gates |
-| `docs/research.md` | Dated findings on the engine version and on reference games, with sources |
+| Movement, camera, hits, physics, drawing, memory | [fundamentals.md](references/fundamentals.md) |
+| Online play, rigid bodies, triggers, large worlds, tilemaps, the picture | [fundamentals-more.md](references/fundamentals-more.md) |
+| Enemies, companions, bosses, crowds | [ai-behavior.md](references/ai-behavior.md), then the engine's section of [ai-engines.md](references/ai-engines.md) |
+| Moving characters, creatures and faces | [animation.md](references/animation.md) and the "Animation" rows of [fundamentals-more.md](references/fundamentals-more.md); in Unreal also [animation-unreal.md](references/animation-unreal.md) |
+| Art, models, levels, interface or sound that is generated or looks it | [slop.md](references/slop.md) |
+| Story, dialogue, item texts, hints, store page | [slop-text.md](references/slop-text.md) |
 
-The project's own layout wins where it has one.
+**To brief**, turn the matching rows into numbers with units, edge cases, what must not happen, and the clip or test that proves it.
+
+> Dash: 4.5 m in 0.18 s, then 0.6 s cooldown. Pressed up to 0.1 s early, it still fires. Never through a wall: swept capsule. Proof: the
+> same recorded input at 30 and 144 frames a second ends within 2 percent.
+
+**To audit:**
+
+1. Choose the rows: mark each *to check*, *the engine does it* or *not here*, with the reason.
+2. Collect evidence: file and line or setting, then a clip or number from play. Use the project's own capture and measure
+   commands ([toolset.md](references/toolset.md)); without them, those in [engines.md](references/engines.md), "A clip from play" and
+   "Measuring a frame". Look at a clip as one sheet, here three seconds as 30 pictures:
+
+   ```sh
+   ffmpeg -i <clip> -vf "fps=10,scale=480:-1,tile=6x5" -frames:v 1 sheet.png
+   ```
+
+3. Report worst first: row, place, evidence, what the player notices, the fix, and which rows were not proved. Write the result of every row
+   with the date into `docs/tech.md`, under the topic.
+4. Fix only what was asked for or belongs to the milestone, at its cause. Repeat the run that showed the fault until it passes or the user
+   accepts it, and update that row.
+
+> `tunnelling`: fails. `Bullet.cs:41` moves 2.4 m a step without a sweep; `captures/wall.mp4` shows 7 of 50 shots pass a 0.2 m wall. Fix:
+> sweep the path.
 
 ## Rules in every step
 
-- **Ask with a recommendation.** Use the harness's selection UI, at most four questions a round, the recommended option first and
-  marked, each option saying what it leads to. Never ask what the survey, the repository or an earlier answer already says.
-- **Never favor a service or an engine for its own sake.** Show what each is good at, what is left on it and what its licence allows,
-  then let the user choose.
-- **Money and accounts are the user's.** Never buy, top up, subscribe or accept terms. Paid generation follows the spending rule the
-  user chose. Keys are never printed, logged or committed.
-- **Look before you claim.** A script that ran proves nothing about how something looks, moves or sounds. Capture it from the
-  gameplay camera, view it at full size, and compare it with the approved concept.
-- **Impeccable leads everything visual**: the look, every menu and screen, their audits and their documents.
-- **No slop, in pictures or words.** Generated text, art and menus are drafts. A reviewer that did not make them reads or views them before
-  they count as done, and Impeccable's audit is run at every checkpoint with 20 of 20 as the aim.
-- **Prove a technique here before a plan rests on it.** Engine features can be experimental, unsupported on a platform, or broken in
-  one build. Try the smallest scene that uses it on this machine first.
-- **Run quietly.** Start engines, editors and games without sound and without taking the user's focus.
+- **The project's own layout wins** over the paths named here.
+- **Ask with a recommendation**, in the harness's selection UI, at most four questions a round, the recommended option first and marked,
+  each saying what it leads to.
+- **Never buy, subscribe, accept terms** or generate outside the spending rule.
+- **Nothing is done before it was checked in the running game**: what is seen, captured from the gameplay camera and viewed at full size
+  beside its concept; what is heard, recorded in play and checked as in [slop.md](references/slop.md), "Sound". What was generated also
+  needs a reviewer that did not make it, with the slop pages.
+- **Run quietly**: engines, editors and games start without sound and without taking the user's focus.

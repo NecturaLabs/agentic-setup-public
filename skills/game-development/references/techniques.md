@@ -8,7 +8,7 @@ prompts and reviews ("contact shadows under the feet", not "better shadows").
 - How to choose
 - What usually decides
 - The list: light, shadow, reflection, ray tracing, materials, geometry, air, water, foliage, camera, anti-aliasing, animation,
-  effects, game feel, audio, world, performance
+  AI behavior, effects, game feel, audio, world, performance
 
 ## How to choose
 
@@ -112,11 +112,18 @@ Camera Shake, White Balance.
 TAA (Temporal Anti-Aliasing), TSR (Temporal Super Resolution), DLSS, FSR, XeSS, MSAA, FXAA, SMAA, Temporal Reprojection, Jitter, Motion
 Vectors, Dynamic Resolution, Frame Generation.
 
-**Animation and characters.** *Settle: where do the moves come from, how many characters at once, how close are faces?*
-Skeletal Animation, Control Rig, IK (Inverse Kinematics), Full-Body IK, Foot IK / Foot Placement, Motion Matching, Animation Blending,
-Blend Spaces, State Machines, Root Motion, Motion Warping, Procedural Animation, Additive Animation, Ragdoll, Physical Animation, Cloth
-Simulation, Hair / Groom, Strand Hair, Facial Animation, Blend Shapes / Morph Targets, Eye Shading, Skin Shading, Secondary Motion,
-Retargeting.
+**Animation and characters.** *Settle: where do the moves come from, how many characters at once, how close are faces?* Skeletal Animation,
+Root Motion or Movement by Code, Inertialization, Dead Blending, Distance Matching, Stride and Orientation Warping, Sync Markers, Foot
+Locking, Control Rig, IK (Inverse Kinematics), Full-Body IK, Foot IK / Foot Placement, Motion Matching, Animation Blending, Blend Spaces,
+State Machines, Motion Warping, Procedural Animation, Additive Animation, Ragdoll, Physical Animation, Cloth Simulation, Hair / Groom,
+Strand Hair, Facial Animation, Blend Shapes / Morph Targets, Eye Shading, Skin Shading, Secondary Motion, Retargeting, Animation Budget,
+Animation Compression, Baked Crowd Animation, Paired Animation, Generated Motion.
+
+**AI behavior.** *Settle: who decides for itself, how many at once, and what should the player notice about them?*
+State Machine, Hierarchical State Machine, Behavior Tree, State Tree, Utility AI, GOAP, HTN Planning, Blackboard, Sight Cones, Hearing,
+Last Known Position, Alert Levels, Navigation Mesh, Navigation Links, Flow Field, Local Avoidance (RVO / ORCA), Steering, Spatial Queries,
+Cover System, Smart Objects, Attack Tokens, Squad Roles, Barks, AI Director, Dynamic Difficulty, Companion AI, Crowd Simulation, AI Level of
+Detail, Time Slicing, Learned Agents, Language-Model Characters.
 
 **Effects and physics.** *Settle: which effects carry information, and what may a player break, push or drive?*
 Particle Systems, GPU Particles, Niagara-style VFX, Flipbook Textures, Soft Particles, Fluid Simulation, Smoke / Fire Simulation,

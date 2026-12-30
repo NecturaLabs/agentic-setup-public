@@ -53,18 +53,29 @@ holds on all of them); a claim not backed by what was run.
 1. **Is it already said or shown?** A restatement goes.
 2. **Would the reader miss it?** If nothing goes wrong without it, delete it. Deleting beats rewording.
 3. **Is it the plain way to say it?** What happened, what to do, in the project's own words.
+4. **Is it still true?** After a rewrite compare every number, name and claim with the version before: the smoother
+   sentence may say something else.
 
 ## Signs to look for
 
-From [Wikipedia's Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing):
+From [Wikipedia's Signs of AI writing](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) and
+[Graphite's counts for each model](https://graphite.io/research/ai-tells), read in December 2026. The signs change with every
+model: the famous words of 2023 are rare now, and the habits below replaced them.
 
-- **Inflated importance:** crucial, pivotal, vital, key, robust, seamless, comprehensive, leverage,
-  delve, landscape, showcase, underscores, highlights, ensures.
+- **Saying that it matters:** "this matters because", "why X matters", "worth noting", "the key point". Write the
+  consequence instead: "if the save fails, you lose two hours".
+- **Calm praise:** practical, steady, dependable, thoughtful, genuine, meaningful, clear. It rates and does not describe.
+- **Loud praise:** crucial, pivotal, robust, seamless, comprehensive, leverage, delve, showcase, underscores.
 - **Avoiding "is" and "has":** serves as, stands as, features, boasts, offers.
-- **Negative parallels:** "not just X, but Y", "not X, it's Y".
+- **Correcting what nobody thought:** "not just X, but Y", "not X, it's Y", "rather than simply", "less like X, more like Y".
+- **Announcing and summing up:** "this guide explains", "the result is a …", "in plain terms", "taken together", "the takeaway".
+- **Assuring instead of reporting:** "ensured compliance", "improved clarity and robustness", "all claims verified". Say what
+  changed, and name a check only if it was run.
+- **Even rhythm:** every sentence and paragraph equally long. Vary it by what the thought needs, not with random fragments.
 - **Trailing clauses that add a claim:** ", ensuring…", ", making it…", ", which means…".
 - **Reflex threes** and lists padded to look complete.
-- **Hedges and fillers:** please note, it's worth noting, simply, just, great question, happy to.
+- **Hedges and fillers:** please note, great question, happy to, "may help in some cases". A casual "just" or "pretty" is how
+  people write, and an honest limit ("not tested on Linux") stays.
 - **Praise and thanks as padding:** "Thanks for this", "solid work", "saved us a lot of digging",
   "great catch". One short, specific thanks at the end of a reply to a contributor is expected.
 - **Chat leftovers:** "Certainly", "I hope this helps", "let me know if", emoji, stray `**`,
@@ -76,7 +87,7 @@ UI copy: one plain fact per line, no welcome text, no tooltip that repeats its l
 
 ## What is fine
 
-- **Signs alone.** One word in a plain, useful sentence is fine. Judge the line, never its origin;
+- **Signs alone.** One word in a plain, useful sentence is fine, and so is a dash. Judge the line, never its origin;
   never call text AI-written and never suggest evading a detector.
 - **Facts that change a decision:** what is lost, that it cannot be undone, what was not verified,
   how to recover. Keep the fact and trim the sentence.

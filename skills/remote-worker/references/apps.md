@@ -20,7 +20,7 @@ Set up only what the owner uses. Checked against the vendors' documentation in D
 | Antigravity | `agy -p` | Antigravity app 2.33 or newer | `agy remote-control start` |
 | T3 Code | runs the agents above | links the machine, so agents delegate to it | its own apps |
 
-The [network guide](network.md) has the alias. An app is for the owner's own sessions on that machine. An agent that offloads work uses T3 Code or
+An app is for the owner's own sessions on that machine. An agent that offloads work uses T3 Code or
 `remote-work.sh`, and asks first either way. Sessions opened in an app start in a folder of the account: `push` the project first, then choose `~/work/<project>`.
 
 Each app gives the other machine some reach back into the owner's account or computer, so connect it only to a machine the owner trusts.

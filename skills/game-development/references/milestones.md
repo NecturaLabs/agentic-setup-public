@@ -10,7 +10,7 @@ This order suits most games. Cut it for a prototype.
 | 0 | **Foundation** | Project, tools, checks, one empty scene in a packaged build | Build, test, capture and package each run from one command |
 | 1 | **Finished corner** | One small place in final quality with one character and the interface | Beside its approved concept, the user says yes; the frame target holds |
 | 2 | **Core loop** | What the player does most of the time, in plain shapes, with real controls, sound and feedback | The user plays it for ten minutes and wants to go on; input reaches the screen within the agreed time |
-| 3 | **First playable** | Both together: the version the brief describes, start to end | Ten runs without a fault; every tool gate green on the weakest device |
+| 3 | **First playable** | Both together: the version the brief describes, start to end | Ten full runs on the weakest device without a fault and with no frame over the target; every tool gate green |
 | 4 | **Content** | The rest of the levels, characters, modes and sounds | Every item passes the asset, look and performance checks |
 | 5 | **Release** | Options, accessibility, languages, store page, saved games, crash reports | The store's rules and the brief are met on every platform |
 
@@ -24,14 +24,16 @@ measure, compare, report.
 
 1. **Gate.** Does the evidence meet it? A gate that was missed is said plainly.
 2. **Brief.** Does the game still match `docs/game-brief.md`? Name every drift, and ask whether the brief or the game is right.
-3. **Look.** Capture the fixed cameras and compare them with `DESIGN.md` and the concepts. For the interface, run Impeccable's `audit`
-   on every menu, screen and the HUD, in the running game: see "Clean audits" below.
+3. **Look.** Capture the fixed cameras and compare them with `DESIGN.md` and the concepts. For the interface, run Impeccable's `audit` on
+   every menu, screen and the HUD, in the running game: see "Clean audits" below. Run the audit of the slop page on every picture, model,
+   sound and level that is new.
 4. **Words.** Have the text reviewer read everything a player reads or hears that is new since the last check: interface, dialogue,
    items, quests, hints, store page. Fix it, and have the changed lines read again.
 5. **Techniques.** Compare *In use* in `docs/tech.md` with the running game, not with the settings file. An engine can switch a feature
    off silently on a platform, a quality level or a material. Decide every *Later* that was due now.
-6. **Fundamentals.** From milestone 2 on, run the audit in the fundamentals page for what is new or changed, all of it the first time. After an
-   engine upgrade, check every row marked *the engine does it* again.
+6. **Fundamentals.** From milestone 2 on, run the audit in the two fundamentals pages for what is new or changed, all of it the first time.
+   After an engine upgrade, check every row marked *the engine does it* again. Where characters decide for themselves, run the audit of the
+   page for AI behavior as well, and where characters or creatures move, that of the page for animation.
 7. **Budget.** Measure the fixed route on the weakest target. Write the numbers beside the last ones.
 8. **Services and spending.** Run the survey with balances again. Show what was spent, on what, and what was thrown away. Ask whether the
    services, their order and the spending rule still suit the user.
@@ -56,5 +58,5 @@ point is a deviation from the look or a piece of slop that players will see.
 
 ## The report
 
-Report in one page: gate passed or not, the audit score beside the last one, the numbers, the drifts, and the few decisions only the user can make, each with your
-recommendation. Then change the documents to what was decided.
+Report in one page: gate passed or not, the audit score beside the last one, the numbers, the drifts, and the few decisions only the user
+can make, each with your recommendation. Then change the documents to what was decided.

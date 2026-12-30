@@ -24,8 +24,13 @@ scope on screen, over one glass frame".
 The user's own direction comes first: a design system, a brand or a stated taste. These two are for a product that has
 none. Both share everything under "For every app" below. Pick one per product and keep it.
 
+Both are neutral bases, not a look of their own: Inter with indigo, and Geist on near-black glass, are familiar defaults of generated
+apps. Before building, add at least one choice that only this product could have, such as the accent, artwork, type or density
+taken from its own material, and write down why. "Make it distinctive" or "avoid the AI look" is not such a choice: it swaps one
+default for the next.
+
 - **A: quiet console** (the recipe below). An internal tool, admin panel or dashboard used at a
-  desk: dense tables, a sidebar of pages, Inter, an indigo accent that marks what can be pressed.
+  desk: dense tables, a sidebar of pages, Inter, one accent that marks what can be pressed.
   On its own, A is only a floor and can look flat: neutral greys, an accent that means only "clickable",
   a narrow type ramp, small images and no motion. Keep A's structure and
   states, then give the product its character from its own material: its artwork at real sizes
@@ -74,8 +79,8 @@ Adapt the values; keep the structure.
   L 0.982), `hover`, `border` (L 0.925), `border-strong` (L 0.87), `text` (L 0.22), `text-2`
   (L 0.46), `text-3` (L 0.52). Chroma 0.002-0.008, one hue. Dark: frame L 0.16, panel L 0.19,
   border L 0.27, text L 0.95, text-2 L 0.74.
-- One accent (indigo, about `oklch(0.53 0.18 270)`), used for the primary button, links, focus
-  ring, caret and selection. Pick a hue the product's own brand or rival does not own.
+- One accent, about `oklch(0.53 0.18 <hue>)`, used for the primary button, links, focus ring, caret and selection. Take the hue from
+  the product's brand or subject, not from a rival's. Indigo (hue 270) is the default of generated apps: only with a reason.
 - State hues `ok`, `warn`, `danger`, each always on its word, as text or a badge with a 10% tint
   of itself and a 25% inset ring.
 - Check every text pair with `scripts/contrast.py` (WCAG 4.5:1 for text, 3:1 for the focus ring)
@@ -216,6 +221,10 @@ These hold in either direction.
 - Placeholder sections for unbuilt features.
 - Mono outside paths, code and identifiers; a second accent, or a second meaning for the one
   accent; a grey outside the scale.
+- Habits that appear whatever the subject: small capitals above headings, "A · B · C" lines, an arrow after every link, a pulsing
+  dot that shows no live state, a coloured bar on one side of a card, one coloured or italic word in a heading, numbers on things without
+  an order, and cream with a serif and terracotta. They came with the models of 2026; the next ones will have others.
+- Invented figures, ratings, logos and quotes, a control that does nothing, and a claim ("accessible", "responsive") nobody checked.
 - Colour washes or gradients behind a page, gradient text, chunky raised buttons, anything that
   loops forever.
 

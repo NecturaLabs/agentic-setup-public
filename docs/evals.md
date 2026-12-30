@@ -19,6 +19,22 @@ unreadable `sealed` folder: `chmod -R u+rwx` them before removing them.
 
 No full run has been recorded for 6.0.0 or later. The skills not listed here are unmeasured on this version.
 
+### 2026-12-30: `game-development`, `skill-evaluation` and `agent-instructions`, 6.10.0
+
+Claude Code 2.1.358, three runs per case, `--ablation none`, run from a copy of the tree because the tool refuses hard-linked build files.
+
+| Skill | Cases passing all three runs |
+|---|---|
+| `game-development` | 5 of 5 |
+| `skill-evaluation` | 5 of 5, after two cases were repaired |
+| `agent-instructions` | 3 of 5; routing right in all 15 runs |
+
+- `skill-evaluation-ambiguous` asked for the wording of a file that the empty workspace does not have. The prompt now asks the question itself.
+- The grader of `skill-evaluation-explicit` failed answers for judges "that never ran", which it cannot see. The traces show that two ran in each
+  run read. It now asks for what the answer shows: the faults, the edits, and what costs the points.
+- `agent-instructions` ran as the closest neighbor of the new skill, which took none of its requests. One run each of `-ambiguous` (too long an
+  answer) and `-negative` (a remark on the file) failed the grader of the answer. Neither the skill nor its cases were changed.
+
 ### 2026-12-22: six skills
 
 Claude Code 2.1.354, Opus, three runs per case, `--ablation none` (with the plugin only, so there is no baseline to compare).

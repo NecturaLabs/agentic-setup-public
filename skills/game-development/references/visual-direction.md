@@ -2,6 +2,7 @@
 
 ## Contents
 
+- Who leads
 - 1. Gather what is already decided
 - 2. Show directions
 - 3. Prove the pick with a concept set
@@ -43,7 +44,7 @@ shop and settings are Operate.
 Run Impeccable's direction round with its decision page, and let its script deal the directions. Give it the look, the references and the
 refusals from the brief as fixed points. When the user has already settled the whole look, Impeccable skips the round: then show two or
 three readings of *that* look instead, as concepts on the same page or as files. Either way the user picks from pictures, and the choices
-are truly different, not one style in several colors.
+are truly different in shape and light, not one style in several colors and not the usual look of the image model.
 
 **What every card's picture must be**, in place of Impeccable's rules for a finished web page:
 
@@ -52,6 +53,9 @@ are truly different, not one style in several colors.
 - **The same moment on every card**: the same place, characters and action, so only the style differs.
 - **Something this engine and hardware can draw** at the frame target. Say on the card what it will cost in work and in frame time.
 - **Free of generated interface.** Image models draw fake menus with false text. Leave the interface out here.
+
+A request for one card: "Play camera, 12 m up at 50 degrees, 16:9. The knight parries two wolves at the ford, at dusk. Flat gouache shapes,
+one warm light from the left. No interface, no letters." The next card changes the style and the light and nothing else.
 
 Each card also says in words: the idea, its palette, its materials and light, what is hard about it, and which assets it would need
 (owned, free, generated, by hand).
@@ -74,8 +78,9 @@ One picture is not a style. For the picked direction make:
 | The interface during play, and one menu | **Built for real** (a page in the engine's screen shape, with the real font and words) and laid over a concept. Never a generated picture |
 | A material sheet | The six to ten surfaces that make up most of the screen |
 
-Look at every picture yourself first: wrong hands, melted details, changing costumes, a style that drifts between pictures. Redo those
-before the user sees them. Then show the whole set side by side and ask for a yes or changes. **Only a clear yes passes gate 2.**
+Look at every picture yourself first, with the list for pictures on the slop page: details nobody could build, light from two sides, letters
+in the background, scale, marks that change between pictures, one style that drifts. Hands are the least of it now. Redo those before the
+user sees them. Then show the whole set side by side and ask for a yes or changes. **Only a clear yes passes gate 2.**
 
 Generated concepts guide the work. They are not assets, and nobody else's character, logo or screenshot goes into a prompt or an
 upload without the right to use it.

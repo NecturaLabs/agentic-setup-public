@@ -64,8 +64,10 @@ A free plan often gives output that a sold game cannot use. Check the user's pla
 
 Read on 2026-12-29 and shortened. Open the vendor's current terms for every service that will be used, and record link and date.
 
-Stores have rules too. **Steam** asks for a description of generated content that players see or hear, made beforehand or live. itch.io
-asks for a tag. Google Play wants a way to report content that an app generates live. Check the store's current page while planning.
+Stores have rules too. **Steam** asks for a description of generated content that players see or hear, made beforehand or live. itch.io asks
+on the project's page, and enforces it for assets, soundtracks and other things that are not games. Google Play and the Microsoft Store want
+a way to report content that an app generates live. In the EU, players are told of generated pictures, sound or video that pass for real
+people, places or events. Contests and game jams often forbid generated art and sound. Check the store's current page while planning.
 
 ## Spending
 
@@ -81,7 +83,8 @@ Then, whichever was picked:
 - Read the balance before the first paid call of a session and before each batch. Use the service's own estimate where it has one.
 - One request per asset. Never repeat a call because its answer was slow: look for the finished job first.
 - Note what each asset cost, the refused ones included. After two failures of one asset, change the request or the method.
-- Buying, topping up and upgrading are the user's own steps. Say what is missing and where to get it.
+- When something would have to be bought, topped up or upgraded, tell the user what is missing and where to get it.
+- Keys are never printed, logged or committed.
 
 ## Where an asset comes from
 
@@ -109,11 +112,12 @@ an input or training material. Check before an asset is uploaded anywhere.
 - **State the target**: size in engine units, triangle count, texture size, material slots, pivot, rig, and how near the camera comes.
 - **Build real shapes.** Purpose-made meshes with bevels, clean topology and proper UVs. A pile of overlapping boxes and balls is a
   placeholder and must be named one.
-- **Generated models are raw material.** Check the back, the underside, hands, faces, thin parts, floating pieces, holes, melted
-  textures and light baked into the color. Reduce, fix UVs, split parts that move, add levels of detail and collision.
+- **Generated things are raw material.** The slop page says what to look for in pictures, textures, models, motion and sound, how to find it
+  and in which order to repair it. Models at least: the back, the underside, thin parts, floating pieces, holes, and light baked into the
+  color.
+- **Name every placeholder as one**, in the file and in the ledger. The release build fails while one is left.
 - **Fetch at once.** Services delete results, some after three days.
-- **Animation**: weight, anticipation, arcs, follow-through and uneven timing. Look at single frames for sliding feet, clipping and
-  broken joints.
+- **Animation**: the page for animation has the timing, the cleanup in order, and the measurements for sliding feet and jumps between poses.
 - **Sound**: equal loudness within a group, several versions of anything heard often, nothing that tires the ear.
 - **Look at it yourself**: front, side, back and from the gameplay camera, in the game's light, beside its neighbors and its concept.
   Say what could not be checked.
@@ -121,5 +125,6 @@ an input or training material. Check before an asset is uploaded anywhere.
 ## The ledger
 
 `docs/assets.md` has a row for everything that enters the game: asset, where it is used, source and link, author, licence and its date,
-service with plan, prompt or picture it was made from, cost, what was changed, whether it ships. It answers the store's questions and
-finds what must be replaced when a licence changes. The import tool adds the row, so nobody has to remember.
+service with plan, prompt or picture it was made from, cost, what was changed, whether it ships. It answers the store's questions and finds
+what must be replaced when a licence changes. What the store page says about generated content comes from it, and is the same everywhere:
+players forgive a disclosed use far more easily than one they find. The import tool adds the row, so nobody has to remember.

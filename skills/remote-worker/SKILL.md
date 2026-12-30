@@ -31,8 +31,10 @@ owner's yes in chat, and carry on with other work here meanwhile.
 ## Before the first job
 
 `scripts/remote-work.sh status` says whether a machine is set up and how busy it is. If it reports that none is set up, read
-[references/setup.md](references/setup.md) and propose the setup. It covers upkeep and removal too, [references/network.md](references/network.md) the network (Tailscale unless the owner wants
-another), and [references/apps.md](references/apps.md) how to connect Claude, Codex, Antigravity (terminal or desktop app) and T3 Code.
+[references/setup.md](references/setup.md) and propose the setup; it also covers upkeep and removal. For the setup itself, and whenever the
+network or a connected agent or app changes later, read [references/network.md](references/network.md) for the network and its SSH alias
+(Tailscale unless the owner wants another), and in [references/apps.md](references/apps.md) the part on the agents and apps the owner chose
+(Claude, Codex, Antigravity, T3 Code).
 
 ## Choose the route
 
