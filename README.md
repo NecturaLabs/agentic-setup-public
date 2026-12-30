@@ -68,7 +68,7 @@ These two need Hyprland; the second also needs kitty.
 ## What else is here
 
 - **[Agents' sweatshop](cli/sweatshop/):** the program behind the `agent-sweatshop` skill, written in Rust and TypeScript. [Install it](docs/installation.md#agents-sweatshop) only if you want the page.
-- **[Marketplace](.claude-plugin/marketplace.json):** these skills, six small plugins of our own (the `sysres` and `session-control` mods, and connectors for Blender, Godot, Meshy and TypeScript 7), and third-party skills pinned to a commit of their own repositories.
+- **[Marketplace](.claude-plugin/marketplace.json):** these skills, six small plugins of our own (the `sysres` and `session-control` mods, and connectors for Blender, Godot, Meshy and TypeScript 7), and third-party skills, installed from the newest version in their own repositories.
 - **[Instructions](instructions/README.md):** a working agreement for agents, and example project files.
 - **[Setup](setup/):** settings profiles, worker agents, hooks, a scheduler for heavy jobs, and settings for other harnesses.
 - **[Lint](https://github.com/NecturaLabs/lint-standards):** shared lint configs, included as a submodule.

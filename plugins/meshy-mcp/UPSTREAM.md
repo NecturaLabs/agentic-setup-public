@@ -7,15 +7,15 @@ and keeps in its secure credential store, never in `settings.json` or this direc
 
 | Piece | Upstream | Revision | License |
 |---|---|---|---|
-| MCP server `@meshy-ai/meshy-mcp-server` | https://github.com/meshy-dev/meshy-mcp-server | tag `v0.5.2`, commit `10e882abbb8b123f140556678e75f1012ccb69a2` | MIT |
+| MCP server `@meshy-ai/meshy-mcp-server` | https://github.com/meshy-dev/meshy-mcp-server | newest commit (`latest` in `setup/tools.tsv`) | MIT |
 
 The manifest and this file are NecturaLabs' own, under this repository's licence.
 
 ## Install the server
 
-Upstream documents only `npx`, which fetches whatever is newest at each start. This builds a pinned commit instead.
+Upstream documents only `npx`, which fetches whatever is newest at each start. This builds it from source instead.
 `scripts/tools.sh install meshy-mcp-server` (Node.js 22 or newer) clones the repository, checks
-out the pinned commit (`setup/tools.tsv`), moves the lockfile's advisories to the in-range
+out upstream's latest commit (`setup/tools.tsv`), moves the lockfile's advisories to the in-range
 versions an `npx` install would resolve (`npm audit fix`, never `--force`), builds, and links
 `meshy-mcp-server` into `~/.local/bin`.
 
@@ -34,7 +34,6 @@ only `TRANSPORT=http`; this connector uses stdio.
 
 ## Refresh
 
-`scripts/tools.sh status --remote meshy-mcp-server` lists upstream's newest tags. To move, change
-the `rev` in `setup/tools.tsv`, the revision here, the manifest and the marketplace entry; each
-machine then runs `scripts/tools.sh update meshy-mcp-server`. Switch to an official or Meshy
+`scripts/tools.sh update meshy-mcp-server` builds upstream's newest commit, and `status --remote`
+shows whether the build matches it. Switch to an official or Meshy
 marketplace plugin if one ships, and delete this connector.

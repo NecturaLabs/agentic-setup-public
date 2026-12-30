@@ -9,7 +9,7 @@ Contributions are welcome, from people and from people working with agents. Repo
 - A new skill, a removed one or a changed default: open an issue first. Every skill's description is loaded in every session of
   every user, so a new one has to earn that cost, and often fits better as a mode of an existing skill.
 
-These won't be merged: third-party skills or code copied in (add a pinned marketplace entry instead), checks that need the
+These won't be merged: third-party skills or code copied in (add a marketplace entry instead), checks that need the
 network or credentials, and anything naming a real person, private project or machine.
 
 ## Making a change

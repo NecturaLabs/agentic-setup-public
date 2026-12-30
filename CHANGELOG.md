@@ -9,12 +9,15 @@ follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `codex-agents-sync.py`: `CODEX_AGENTS_MODEL` takes a family such as `sol` and stands for its newest model, so nothing has to be changed when one
   comes out. Codex has no such alias. `--latest sol` prints the name for a command that needs it.
-- `i-have-adhd` in the marketplace, an optional skill by Ayoub Ghriss: answers with the next action first, numbered steps and no tangents. It is off
-  until you type `/i-have-adhd`, and stays on for the session until you say "stop adhd mode".
+- `i-have-adhd` in the marketplace, an optional plugin by Ayoub Ghriss: answers with the next action first, numbered steps and no tangents. It is off
+  until you type `/i-have-adhd`. Create the empty file `~/.claude/.i-have-adhd-always` to have it in every session.
 - `context-meter.py` and `sysres` read a `modelSettings` entry under an alias (`opus`), which Claude Code applies to the newest model.
 
 ### Changed
 
+- **Third-party plugins and MCP servers are no longer pinned.** The marketplace entries and `setup/tools.tsv` follow what their own repositories hold, so an
+  update can install code that nobody here has read. `docs/installation.md` says how to hold one back. The rubric of `skill-evaluation` and
+  the plugin that the evals load follow upstream too.
 - The Claude Code settings, hooks, agents and skills were checked against the current documentation, up to Claude Code 2.1.358 and Codex 0.180.0.
 - `codex-lanes` and the visual auditor start Codex with `--effort`, since `-c model_reasoning_effort` is deprecated.
 - `agent-orchestration`: the cost page names Opus 5.6 and Sonnet 5.6, and says that their effort multipliers are still those of 5.5.

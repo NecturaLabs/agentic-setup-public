@@ -36,7 +36,8 @@ macOS and Windows are untested. The skills are plain Markdown and should load th
 Codex: `codex plugin marketplace add NecturaLabs/agentic-setup-public`, then `codex plugin add necturalabs@necturalabs`.
 
 Update with `claude plugin marketplace update necturalabs`, then `claude plugin update necturalabs@necturalabs`, and restart
-the session. Third-party entries in the marketplace are pinned to a commit and move only when this repository moves the pin.
+the session. Third-party entries in the marketplace are not pinned: an update installs
+what their own repositories hold at that moment, which nobody here has read. To hold one back, don't update it.
 Remove with `claude plugin uninstall necturalabs@necturalabs`.
 
 ## Standard
@@ -244,10 +245,9 @@ agents to show their tasks while it runs. To remove it: `agent-sweatshop stop`, 
 
 ### MCP servers
 
-`scripts/tools.sh install <name>` builds a server listed in [`setup/tools.tsv`](../setup/tools.tsv) from its pinned upstream
-commit and links it into `~/.local/bin`. `AGENTSKILLS_TOOLS_DIR` moves the clones and builds. Only the server's own source is
-pinned: its dependencies come from npm or PyPI, `meshy-mcp-server` after `npm audit fix` moves the ones with advisories, and the
-Python dependencies at whatever version its requirements allow that day.
+`scripts/tools.sh install <name>` builds a server listed in [`setup/tools.tsv`](../setup/tools.tsv) from the newest upstream
+commit and links it into `~/.local/bin`. `AGENTSKILLS_TOOLS_DIR` moves the clones and builds. The build runs upstream's
+code of that day, with dependencies from npm or PyPI. To hold a server back, put a full commit in its row.
 
 ## Optional development layout: link a checkout
 

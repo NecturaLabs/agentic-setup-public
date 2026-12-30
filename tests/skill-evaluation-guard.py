@@ -211,9 +211,8 @@ class Evaluate(unittest.TestCase):
                 self.assertEqual(self.run_script("prepare", self.skill, other)[0], 2)
             self.assertFalse((other / "rubric").exists())
 
-    def test_the_rubric_comes_from_a_pinned_commit_and_stays_for_later_rounds(self):
-        self.assertRegex(evaluate.COMMIT, r"^[0-9a-f]{40}$")
-        self.assertIn(evaluate.COMMIT, evaluate.SOURCE)
+    def test_the_newest_rubric_is_fetched_once_and_stays_for_later_rounds(self):
+        self.assertIn("/product-plugins/HEAD/", evaluate.SOURCE)
         self.prepare()
         (self.work / "rubric/rubric.md").write_text("the first one")
         self.assertNotIn("keeps the rubric", self.prepare())

@@ -21,6 +21,6 @@ each harness is set up on its own.
   where they have one.
 - Look at what an install runs. A package that arrives through `npx`, a piped shell script or an unpinned branch executes code
   nobody has read: say so, and pin a version or a commit.
-- agentic-setup-public's `tools.sh` builds the servers listed in its tool manifest from a pinned commit.
+- agentic-setup-public's `tools.sh` builds the servers listed in its tool manifest from upstream's newest commit; a commit in the manifest holds one back.
 - Enabling is not installing: install, then confirm in the harness's own list.
 - Never edit an installed tool in place, because an update overwrites it. Override it through settings.

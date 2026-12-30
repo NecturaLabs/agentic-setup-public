@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Fetches the third-party plugins the routing evals load, at the commit the
-# marketplace pins (keep the two equal), printing the commit each was fetched at,
+# Fetches the third-party plugins the routing evals load, at the newest
+# commit, as the marketplace installs them, printing the commit each was fetched at,
 # into evals/<case>/.plugins/<name> for every case whose prompt.md lists that path (the eval runner
 # only loads a case-shipped plugin from inside its case). They are fetched from upstream, never
 # committed: evals/*/.plugins/ is ignored. Needs git and the network; run it before
@@ -9,16 +9,16 @@ set -euo pipefail
 
 REPO_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 
-# name, upstream repository, commit, skill directory inside it
+# name, upstream repository, skill directory inside it
 PLUGINS=(
-  "security-audit https://github.com/cloudflare/security-audit-skill.git c1c8a8c1471069fb0e188eeaff69b8e8db6564a8 skills/security-audit"
+  "security-audit https://github.com/cloudflare/security-audit-skill.git skills/security-audit"
 )
 
 for entry in "${PLUGINS[@]}"; do
-  read -r name url ref skill <<<"$entry"
+  read -r name url skill <<<"$entry"
   work=$(mktemp -d)
   git -C "$work" init -q
-  git -C "$work" fetch -q --depth 1 "$url" "$ref"
+  git -C "$work" fetch -q --depth 1 "$url" HEAD
   git -C "$work" checkout -q FETCH_HEAD
   sha=$(git -C "$work" rev-parse FETCH_HEAD)
   for prompt in "$REPO_ROOT"/evals/*/prompt.md; do

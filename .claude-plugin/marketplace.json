@@ -1,6 +1,6 @@
 {
   "name": "necturalabs",
-  "description": "NecturaLabs Agent Skills, plus a pinned entry for each third-party plugin they work with that no official or vendor marketplace carries. Third-party entries install straight from their upstream repositories; this repository redistributes none of their code.",
+  "description": "NecturaLabs Agent Skills, plus an entry for each third-party plugin they work with that no official or vendor marketplace carries. Third-party entries install the newest version straight from their upstream repositories; this repository redistributes none of their code.",
   "owner": {
     "name": "NecturaLabs",
     "url": "https://github.com/NecturaLabs"
@@ -13,12 +13,10 @@
     },
     {
       "name": "security-audit",
-      "description": "Cloudflare's security-audit skill, installed from cloudflare/security-audit-skill at c1c8a8c (MIT). Nothing is redistributed here.",
-      "version": "0.0.0+c1c8a8c",
+      "description": "Cloudflare's security-audit skill, installed from cloudflare/security-audit-skill (MIT). Nothing is redistributed here.",
       "source": {
         "source": "url",
-        "url": "https://github.com/cloudflare/security-audit-skill.git",
-        "sha": "c1c8a8c1471069fb0e188eeaff69b8e8db6564a8"
+        "url": "https://github.com/cloudflare/security-audit-skill.git"
       },
       "strict": false,
       "skills": [
@@ -30,13 +28,11 @@
     },
     {
       "name": "web-design-guidelines",
-      "description": "Vercel's web-design-guidelines skill (the Web Interface Guidelines as a UI audit), installed from vercel-labs/agent-skills at 063bee9. Upstream declares no license for it; nothing is redistributed here.",
-      "version": "0.0.0+063bee9",
+      "description": "Vercel's web-design-guidelines skill (the Web Interface Guidelines as a UI audit), installed from vercel-labs/agent-skills. Upstream declares no license for it; nothing is redistributed here.",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/vercel-labs/agent-skills.git",
-        "path": "skills",
-        "sha": "063bee94c3f4df8453406c830b0a7df0f2860278"
+        "path": "skills"
       },
       "strict": false,
       "skills": [
@@ -47,13 +43,11 @@
     },
     {
       "name": "modern-web-guidance",
-      "description": "Google Chrome's modern-web-guidance skill (Baseline-backed guides for modern HTML, CSS and client-side JavaScript, Apache-2.0), installed from GoogleChrome/modern-web-guidance at b31dc0a without its chrome-extensions skill. Nothing is redistributed here.",
-      "version": "0.0.0+b31dc0a",
+      "description": "Google Chrome's modern-web-guidance skill (Baseline-backed guides for modern HTML, CSS and client-side JavaScript, Apache-2.0), installed from GoogleChrome/modern-web-guidance without its chrome-extensions skill. Nothing is redistributed here.",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/GoogleChrome/modern-web-guidance.git",
-        "path": "skills",
-        "sha": "b31dc0a43ff5d19bcf386a3476a216f3b39a6f55"
+        "path": "skills"
       },
       "strict": false,
       "skills": [
@@ -65,12 +59,10 @@
     },
     {
       "name": "apple-design",
-      "description": "Apple Human Interface Guidelines design review skill, installed from dickwu/apple-design-skill at 914b6a3. Upstream declares no license; the guideline text is Apple's. Nothing is redistributed here.",
-      "version": "0.0.0+914b6a3",
+      "description": "Apple Human Interface Guidelines design review skill, installed from dickwu/apple-design-skill. Upstream declares no license; the guideline text is Apple's. Nothing is redistributed here.",
       "source": {
         "source": "url",
-        "url": "https://github.com/dickwu/apple-design-skill.git",
-        "sha": "914b6a377c22755597e4405e54911b996de822d7"
+        "url": "https://github.com/dickwu/apple-design-skill.git"
       },
       "strict": false,
       "skills": [
@@ -81,13 +73,11 @@
     },
     {
       "name": "vercel-react-best-practices",
-      "description": "Vercel's React and Next.js performance rules (skills/react-best-practices, MIT), installed from vercel-labs/agent-skills at 063bee9.",
-      "version": "0.0.0+063bee9",
+      "description": "Vercel's React and Next.js performance rules (skills/react-best-practices, MIT), installed from vercel-labs/agent-skills.",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/vercel-labs/agent-skills.git",
-        "path": "skills",
-        "sha": "063bee94c3f4df8453406c830b0a7df0f2860278"
+        "path": "skills"
       },
       "strict": false,
       "skills": [
@@ -99,13 +89,11 @@
     },
     {
       "name": "netlify-deploy",
-      "description": "Netlify's deploy and config skills only: create a site, configure it, check status. Installed from netlify/context-and-tools at dc9ebf1; the rest of the Netlify plugin is not installed.",
-      "version": "0.0.0+dc9ebf1",
+      "description": "Netlify's deploy and config skills only: create a site, configure it, check status. Installed from netlify/context-and-tools; the rest of the Netlify plugin is not installed.",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/netlify/context-and-tools.git",
-        "path": "skills",
-        "sha": "dc9ebf1b994420a4791e9d5d7cd68f62e07a0a41"
+        "path": "skills"
       },
       "strict": false,
       "skills": [
@@ -117,13 +105,11 @@
     },
     {
       "name": "cloudflare-dns",
-      "description": "Cloudflare's platform skill, used for DNS management. Installed from cloudflare/skills at 86505e4 (skills/cloudflare); the rest of the Cloudflare plugin is not installed.",
-      "version": "0.0.0+86505e4",
+      "description": "Cloudflare's platform skill, used for DNS management. Installed from cloudflare/skills (skills/cloudflare); the rest of the Cloudflare plugin is not installed.",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/cloudflare/skills.git",
-        "path": "skills",
-        "sha": "86505e44f87d801aa1864a3c4109e9a8ae5c409f"
+        "path": "skills"
       },
       "strict": false,
       "skills": [
@@ -134,12 +120,10 @@
     },
     {
       "name": "remotion",
-      "description": "Remotion's Agent Skills, installed from remotion-dev/skills at 4.0.529 (cf49eff). Upstream declares no license; Remotion itself is under the Remotion License. Nothing is redistributed here.",
-      "version": "4.0.529",
+      "description": "Remotion's Agent Skills, installed from remotion-dev/skills. Upstream declares no license; Remotion itself is under the Remotion License. Nothing is redistributed here.",
       "source": {
         "source": "url",
-        "url": "https://github.com/remotion-dev/skills.git",
-        "sha": "cf49eff5d4463b33966b6618c83f7295797dd028"
+        "url": "https://github.com/remotion-dev/skills.git"
       },
       "strict": false,
       "skills": [
@@ -150,31 +134,22 @@
     },
     {
       "name": "i-have-adhd",
-      "description": "Optional: answers shaped for a reader with ADHD: next action first, numbered steps, no tangents. Off until you type /i-have-adhd. Installed from ayghri/i-have-adhd at 658a9d0 (skills/i-have-adhd, MIT), without its session hook.",
-      "version": "0.5.0+658a9d0",
+      "description": "Optional: answers shaped for a reader with ADHD: next action first, numbered steps, no tangents. Off until you type /i-have-adhd, or in every session once ~/.claude/.i-have-adhd-always exists. Ayoub Ghriss's plugin (MIT), installed from ayghri/i-have-adhd.",
       "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/ayghri/i-have-adhd.git",
-        "path": "skills",
-        "sha": "658a9d0ff51e087300d864d8fa3569426337f997"
+        "source": "url",
+        "url": "https://github.com/ayghri/i-have-adhd.git"
       },
-      "strict": false,
-      "skills": [
-        "./i-have-adhd"
-      ],
       "homepage": "https://github.com/ayghri/i-have-adhd",
       "license": "MIT",
       "category": "productivity"
     },
     {
       "name": "vercel-composition-patterns",
-      "description": "Optional: React composition patterns that scale. Installed from vercel-labs/agent-skills at 063bee9 (skills/composition-patterns, MIT).",
-      "version": "0.0.0+063bee9",
+      "description": "Optional: React composition patterns that scale. Installed from vercel-labs/agent-skills (skills/composition-patterns, MIT).",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/vercel-labs/agent-skills.git",
-        "path": "skills",
-        "sha": "063bee94c3f4df8453406c830b0a7df0f2860278"
+        "path": "skills"
       },
       "strict": false,
       "skills": [
@@ -186,13 +161,11 @@
     },
     {
       "name": "vercel-react-view-transitions",
-      "description": "Optional: React View Transition API animations. Installed from vercel-labs/agent-skills at 063bee9 (skills/react-view-transitions, MIT).",
-      "version": "0.0.0+063bee9",
+      "description": "Optional: React View Transition API animations. Installed from vercel-labs/agent-skills (skills/react-view-transitions, MIT).",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/vercel-labs/agent-skills.git",
-        "path": "skills",
-        "sha": "063bee94c3f4df8453406c830b0a7df0f2860278"
+        "path": "skills"
       },
       "strict": false,
       "skills": [
@@ -204,13 +177,11 @@
     },
     {
       "name": "vercel-react-native-skills",
-      "description": "Optional: React Native and Expo best practices. Installed from vercel-labs/agent-skills at 063bee9 (skills/react-native-skills, MIT).",
-      "version": "0.0.0+063bee9",
+      "description": "Optional: React Native and Expo best practices. Installed from vercel-labs/agent-skills (skills/react-native-skills, MIT).",
       "source": {
         "source": "git-subdir",
         "url": "https://github.com/vercel-labs/agent-skills.git",
-        "path": "skills",
-        "sha": "063bee94c3f4df8453406c830b0a7df0f2860278"
+        "path": "skills"
       },
       "strict": false,
       "skills": [
@@ -223,7 +194,7 @@
     {
       "name": "blender-lab-mcp",
       "description": "Connects the official Blender Lab MCP server (projects.blender.org/lab/blender_mcp ff54e4d8, GPL-3.0, installed from upstream) to the harness.",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "source": "./plugins/blender-lab-mcp",
       "homepage": "https://www.blender.org/lab/mcp-server/",
       "license": "Apache-2.0",
@@ -232,7 +203,7 @@
     {
       "name": "godot-mcp-toolkit",
       "description": "Connects NPGameDev's Godot MCP Toolkit bridge (MIT, built from upstream) to the harness.",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "source": "./plugins/godot-mcp-toolkit",
       "homepage": "https://github.com/NPGameDev/godot-mcp-toolkit",
       "license": "Apache-2.0",
@@ -241,7 +212,7 @@
     {
       "name": "meshy-mcp",
       "description": "Connects Meshy's official MCP server 0.5.2 (MIT, built from upstream) to Claude Code, for text- and image-to-3D, rigging, animation and retexturing.",
-      "version": "0.5.2",
+      "version": "0.5.3",
       "source": "./plugins/meshy-mcp",
       "homepage": "https://www.meshy.ai",
       "license": "Apache-2.0",

@@ -40,8 +40,8 @@ defect this repository exists to avoid.
 Around them:
 
 - `plugins/` holds only files of our own: connector manifests whose servers users install from upstream, a language-server
-  config and the `sysres` and `session-control` Claude Code mods. Third-party plugins are marketplace entries pinned to a commit of their upstream
-  repository in `.claude-plugin/marketplace.json`; never commit their code here.
+  config and the `sysres` and `session-control` Claude Code mods. Third-party plugins are marketplace entries that follow their upstream
+  repository in `.claude-plugin/marketplace.json`, without `sha` or `version`, since either one stops updates; never commit their code here.
 - `cli/sweatshop/` is a Rust crate and a web page with its own `AGENTS.md`, behind the `agent-sweatshop` skill. A CI job tests it, not `npm test`.
 - `setup/` holds the optional settings, worker agents and hook scripts (`setup/claude/scripts/`, never under a `hooks/`
   directory).

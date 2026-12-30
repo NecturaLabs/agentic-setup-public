@@ -19,8 +19,8 @@ import sys
 import urllib.request
 from pathlib import Path
 
-COMMIT = "ab24bfcac705ee5761cc8a9103e46185bc4c67db"
-SOURCE = f"https://raw.githubusercontent.com/tesslio/product-plugins/{COMMIT}/default-skill-review/skills/skill-reviewer/references/"
+# The newest rubric, fetched once: the later rounds in a folder keep the one they started with.
+SOURCE = "https://raw.githubusercontent.com/tesslio/product-plugins/HEAD/default-skill-review/skills/skill-reviewer/references/"
 FILES = ("config.json", "rubrics/description.json", "rubrics/content.json")
 OWN_RUBRIC = Path(__file__).resolve().parent.parent / "references/rubric.md"
 # Shares of the total, and of each judge's part. The official files replace them when they are used.

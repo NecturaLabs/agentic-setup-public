@@ -130,7 +130,7 @@ the job. That sets two rules for this repository:
   `independent-review` owns scope, the uncontaminated brief, the evidence standard, adjudication and
   the stop rule, and uses the harness's reviewer as its review pass when one runs in a separate
   context. Security review is not a skill here: the marketplace offers
-  Cloudflare's `security-audit` (a pinned marketplace entry) beside the native security review, and the routing evals accept
+  Cloudflare's `security-audit` (a marketplace entry) beside the native security review, and the routing evals accept
   either where both satisfy the request, requiring `security-audit` only where it alone covers the
   surface, such as a dependency change.
 - **No skill takes a native name.** In Claude Code a personal or project skill replaces a bundled
